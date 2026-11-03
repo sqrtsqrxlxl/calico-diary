@@ -34,7 +34,7 @@ The local data directory is shown in **Data folder**. On Windows it defaults to 
 
 Each UTF-8 JSON file is an immutable transaction with `schema: 1`, a random event `id`, a logical microsecond `clock`, and `changes`. Slot keys are local calendar dates plus an index, e.g. `2026-11-03/18` means 09:00–09:30. Each slot holds one tag ID or `null` (clear). Tag records contain their ID, name, ARGB color, and archived status. Timezones do not shift recorded calendar blocks. All days intentionally contain 48 wall-clock slots, including daylight-saving transitions.
 
-Events are published via temporary files and rename. Partial files and Syncthing metadata are ignored. Malformed or unsupported event files are preserved and reported; they are not silently overwritten. Do not edit or delete individual event files, enable Syncthing ignore-delete behavior, or sync the app's private settings. Back up the entire selected folder. Version 0.1 retains the complete event history and does not compact it.
+Events are published via temporary files and rename. Partial files and Syncthing metadata are ignored. Malformed or unsupported event files are preserved and reported; they are not silently overwritten. Do not edit or delete individual event files, enable Syncthing ignore-delete behavior, or sync the app's private settings. Back up the entire selected folder. Version 1.0 retains the complete event history and does not compact it.
 
 ## Development
 
@@ -58,7 +58,19 @@ The native Android bridge can be compiled independently before APK packaging:
 
 That script downloads pinned Android API reference libraries and the Kotlin compiler into ignored `.tooling/`, then checks the native source against the installed Flutter embedding. This is a source compilation check, not a full Android Gradle build or device test.
 
-A full Android build needs the Android SDK, Build Tools, and the NDK version requested by Flutter. This machine did not have an Android SDK at implementation time. No APK or app bundle has been produced. Packaging and phone testing are the next step after review. The scaffold currently uses the debug signing key for local release builds; it is not configured for store publication.
+## Signed Android releases
+
+The app is versioned in `pubspec.yaml`. Release builds use a persistent RSA signing key, rather than the debug certificate. The key is stored privately in `.signing/kronoblok-release.jks`, with credentials in `android/key.properties`; both are ignored by Git. Back up both privately and reuse them for every update. The build does not fall back to a debug key.
+
+Install Android SDK Platform 36, Build Tools 36.0.0, platform-tools, and NDK 28.2.13676358. Java 17 is required. Then run:
+
+```powershell
+# First-time signing setup only; never replace an existing release key.
+./tools/create_signing_key.ps1
+./tools/build_release.ps1 -AndroidSdk <your-android-sdk-path>
+```
+
+The release script runs analysis and tests, builds a signed release APK and Android App Bundle, verifies signing and alignment, and writes versioned artifacts with SHA-256 checksums to `dist/<version>/`. The `.apk` is the file to install on your phone; the `.aab` is for distribution through an app store. With USB debugging enabled and the phone authorized, install using `adb install -r <apk-path>`. The first release still needs a real-phone smoke test for the Android folder picker and Syncthing folder access.
 
 Launcher icons can be regenerated with `python tools/make_icons.py` (requires Pillow). The Android folder permission and provider-specific atomic rename behavior still require a phone or emulator smoke test.
 

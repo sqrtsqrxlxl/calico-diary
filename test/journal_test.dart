@@ -91,7 +91,9 @@ void main() {
       expect(phone.state.slots, pc.state.slots);
       expect(phone.state.slots[slotKey(day, 18)], 'work');
       expect(phone.state.slots[slotKey(day, 20)], 'food');
-      expect(phone.state.slots[slotKey(day, 21)], 'rest');
+      // Offline edits have no causal order across devices. Their logical clocks
+      // may tie or advance within one wall-clock tick; both replicas must agree.
+      expect(phone.state.slots[slotKey(day, 21)], isIn(['life', 'rest']));
       expect(
         phone.state.totals(day, 1).values.fold<int>(0, (a, b) => a + b),
         4,
