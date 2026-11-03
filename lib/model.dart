@@ -1,0 +1,238 @@
+import 'dart:convert';
+import 'dart:math';
+
+String newId() {
+  final random = Random.secure();
+  return List.generate(
+    16,
+    (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
+}
+
+String dayKey(DateTime day) =>
+    '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+
+DateTime calendarDay(DateTime value) =>
+    DateTime(value.year, value.month, value.day);
+DateTime shiftDay(DateTime value, int days) =>
+    DateTime(value.year, value.month, value.day + days);
+String slotKey(DateTime day, int slot) =>
+    '${dayKey(day)}/${slot.toString().padLeft(2, '0')}';
+String slotTime(int slot) =>
+    '${(slot ~/ 2).toString().padLeft(2, '0')}:${slot.isEven ? '00' : '30'}';
+String hoursLabel(int blocks) =>
+    blocks.isEven ? '${blocks ~/ 2}h' : '${blocks ~/ 2}.5h';
+
+class ActivityTag {
+  const ActivityTag({
+    required this.id,
+    required this.name,
+    required this.color,
+    this.archived = false,
+  });
+  final String id;
+  final String name;
+  final int color;
+  final bool archived;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'color': color,
+    'archived': archived,
+  };
+  factory ActivityTag.fromJson(Map<String, dynamic> json) => ActivityTag(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    color: json['color'] as int,
+    archived: json['archived'] as bool,
+  );
+}
+
+class Change {
+  const Change(this.kind, this.key, this.value);
+  final String kind;
+  final String key;
+  final Object? value;
+  Map<String, dynamic> toJson() => {'kind': kind, 'key': key, 'value': value};
+}
+
+class JournalEvent {
+  const JournalEvent({
+    required this.id,
+    required this.clock,
+    required this.changes,
+  });
+  final String id;
+  final int clock;
+  final List<Change> changes;
+  String get filename => 'evt-$id.json';
+  String encode() =>
+      '${jsonEncode({'schema': 1, 'id': id, 'clock': clock, 'changes': changes.map((c) => c.toJson()).toList()})}\n';
+
+  factory JournalEvent.decode(String source, String filename) {
+    try {
+      final data = jsonDecode(source) as Map<String, dynamic>;
+      final id = data['id'] as String;
+      final clock = data['clock'] as int;
+      if (data['schema'] != 1 ||
+          !RegExp(r'^[a-f0-9]{32}$').hasMatch(id) ||
+          filename != 'evt-$id.json' ||
+          clock < 1) {
+        throw const FormatException('Invalid event header');
+      }
+      final changes = (data['changes'] as List).map((item) {
+        final kind = item['kind'] as String;
+        final key = item['key'] as String;
+        final value = item['value'];
+        if (kind == 'slot') {
+          final parts = key.split('/');
+          final date = parts.length == 2 ? DateTime.tryParse(parts[0]) : null;
+          final index = parts.length == 2 ? int.tryParse(parts[1]) : null;
+          if (date == null ||
+              dayKey(date) != parts[0] ||
+              index == null ||
+              index < 0 ||
+              index > 47 ||
+              slotKey(date, index) != key ||
+              (value != null && (value is! String || value.isEmpty))) {
+            throw const FormatException('Invalid slot');
+          }
+        } else if (kind == 'tag') {
+          final tag = ActivityTag.fromJson(
+            Map<String, dynamic>.from(value as Map),
+          );
+          if (key != tag.id ||
+              key.isEmpty ||
+              tag.name.trim().isEmpty ||
+              tag.name.length > 40 ||
+              tag.color < 0xff000000 ||
+              tag.color > 0xffffffff) {
+            throw const FormatException('Invalid tag');
+          }
+        } else {
+          throw const FormatException('Unknown change');
+        }
+        return Change(kind, key, value);
+      }).toList();
+      if (changes.isEmpty) throw const FormatException('Empty event');
+      return JournalEvent(id: id, clock: clock, changes: changes);
+    } catch (_) {
+      throw FormatException(
+        'Cannot read $filename. The file has been preserved.',
+      );
+    }
+  }
+}
+
+class JournalState {
+  final Map<String, ActivityTag> tags = {};
+  final Map<String, String> slots = {};
+  int clock = 0;
+
+  JournalState(Iterable<JournalEvent> events) {
+    final sorted = events.toList()
+      ..sort((a, b) {
+        final order = a.clock.compareTo(b.clock);
+        return order == 0 ? a.id.compareTo(b.id) : order;
+      });
+    for (final event in sorted) {
+      clock = max(clock, event.clock);
+      for (final change in event.changes) {
+        if (change.kind == 'tag') {
+          tags[change.key] = ActivityTag.fromJson(
+            Map<String, dynamic>.from(change.value as Map),
+          );
+        } else if (change.value == null) {
+          slots.remove(change.key);
+        } else {
+          slots[change.key] = change.value as String;
+        }
+      }
+    }
+  }
+
+  List<ActivityTag> get activeTags =>
+      tags.values.where((t) => !t.archived).toList()
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  ActivityTag? tagAt(DateTime day, int slot) => tags[slots[slotKey(day, slot)]];
+  Map<String, int> totals(DateTime start, int days) {
+    final result = <String, int>{};
+    for (var d = 0; d < days; d++) {
+      for (var s = 0; s < 48; s++) {
+        final id = slots[slotKey(shiftDay(start, d), s)];
+        if (id != null) result.update(id, (v) => v + 1, ifAbsent: () => 1);
+      }
+    }
+    return result;
+  }
+}
+
+const tagColors = <int>[
+  0xffdf7753,
+  0xffcfad60,
+  0xff93a779,
+  0xff5e9e8a,
+  0xff66a9b9,
+  0xff718dc3,
+  0xff9981b6,
+  0xffbc83a1,
+  0xffc66870,
+  0xffa58b74,
+  0xff7b8995,
+  0xff505f76,
+  0xffffb7a5,
+  0xffffd4a3,
+  0xffffe7a0,
+  0xffd6e5a2,
+  0xffafe0cb,
+  0xffa9e0e5,
+  0xffb1d5f5,
+  0xffc4c3ed,
+  0xffdfbde8,
+  0xfff4bfd4,
+  0xffe8d4c1,
+  0xffd7dce0,
+  0xffe94f64,
+  0xffef7c35,
+  0xffe4b52d,
+  0xff85b945,
+  0xff28a879,
+  0xff20a8ad,
+  0xff328ccc,
+  0xff5964ce,
+  0xff9459ce,
+  0xffce59a3,
+  0xffa66d48,
+  0xff52667a,
+  0xff923d4d,
+  0xffa9512c,
+  0xff92762e,
+  0xff4e743d,
+  0xff2f7061,
+  0xff306b80,
+  0xff365384,
+  0xff54437d,
+  0xff77466e,
+  0xff836a5b,
+  0xff9d9e94,
+  0xff343a40,
+];
+
+const presets = <String, List<ActivityTag>>{
+  'Everyday': [
+    ActivityTag(id: 'sleep', name: 'Sleep', color: 0xff9981b6),
+    ActivityTag(id: 'work', name: 'Work', color: 0xff718dc3),
+    ActivityTag(id: 'food', name: 'Food', color: 0xffcfad60),
+    ActivityTag(id: 'move', name: 'Move', color: 0xff93a779),
+    ActivityTag(id: 'life', name: 'Life', color: 0xffdf7753),
+    ActivityTag(id: 'rest', name: 'Rest', color: 0xff5e9e8a),
+  ],
+  'Focus': [
+    ActivityTag(id: 'deep-work', name: 'Deep work', color: 0xff505f76),
+    ActivityTag(id: 'learning', name: 'Learning', color: 0xff66a9b9),
+    ActivityTag(id: 'creating', name: 'Creating', color: 0xffbc83a1),
+    ActivityTag(id: 'admin', name: 'Admin', color: 0xffa58b74),
+    ActivityTag(id: 'break', name: 'Break', color: 0xff93a779),
+  ],
+};
