@@ -62,4 +62,44 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'launcher route paints a dragged range into its chosen JSON file',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final root = MemoryDirectory();
+      final initial = Journal(file: DataFile(root, 'Time/kronoblok.json'));
+      await initial.initialize();
+      initial.dispose();
+      final workspace = AppWorkspace();
+      await workspace.use(root);
+      await tester.pumpWidget(MyAppsApp(workspace: workspace));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kronoblok'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Food'));
+      await tester.pumpAndSettle();
+      final start = find.byKey(const ValueKey('slot-0'));
+      final end = find.byKey(const ValueKey('slot-7'));
+      await tester.drag(start, tester.getCenter(end) - tester.getCenter(start));
+      await tester.pumpAndSettle();
+      expect(
+        Journal.decode(root.files['Time/kronoblok.json']!).slots.length,
+        8,
+      );
+      await tester.tap(find.byTooltip('Applications'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Kronoblok'));
+      await tester.pumpAndSettle();
+      expect(find.text('4h'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 400));
+      workspace.dispose();
+    },
+  );
 }
