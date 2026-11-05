@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'model.dart';
@@ -23,6 +25,7 @@ class DayView extends StatefulWidget {
     required this.onToggleSelection,
     required this.onRange,
     required this.onSelectAll,
+    required this.onPaintRange,
   });
 
   final Journal journal;
@@ -39,6 +42,8 @@ class DayView extends StatefulWidget {
   final VoidCallback onToggleSelection;
   final VoidCallback onRange;
   final VoidCallback onSelectAll;
+  final Future<void> Function(DateTime day, List<int> slots, String? tagId)
+  onPaintRange;
 
   @override
   State<DayView> createState() => _DayViewState();
@@ -49,9 +54,202 @@ class _DayViewState extends State<DayView> {
   double swipeDistance = 0;
   final timelineScroll = ScrollController();
   final paletteScroll = ScrollController();
+  final contentKey = GlobalKey();
+  final viewportKey = GlobalKey();
+  bool scrollMode = false;
+  int? strokeStart, strokeEnd;
+  int? strokeAnchor;
+  String? strokeTag;
+  DateTime? strokeDay;
+  Offset? strokePosition;
+  Timer? edgeScroll;
+  bool savingStroke = false;
+  int strokeToken = 0;
+
+  bool get hasBrush =>
+      widget.erasing ||
+      widget.journal.state.tags[widget.brush]?.archived == false;
+  bool get canPaint =>
+      hasBrush && !widget.selecting && !scrollMode && !savingStroke;
+
+  @override
+  void didUpdateWidget(DayView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.brush != oldWidget.brush ||
+        widget.erasing != oldWidget.erasing) {
+      scrollMode = false;
+    }
+    if (strokeStart != null &&
+        (dayKey(widget.day) != dayKey(strokeDay!) ||
+            !hasBrush ||
+            widget.selecting ||
+            widget.brush != oldWidget.brush ||
+            widget.erasing != oldWidget.erasing)) {
+      _clearStroke();
+    }
+  }
+
+  int? _slotAt(Offset global) {
+    final box = contentKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || box.size.height == 0) return null;
+    final point = box.globalToLocal(global);
+    // The hour labels form a separate, always-scrollable gutter.
+    if (point.dx < 30 || point.dx > box.size.width) return null;
+    final row = (point.dy / (box.size.height / 24)).floor().clamp(0, 23);
+    final column = point.dx < 30 + (box.size.width - 30) / 2 ? 0 : 1;
+    return row * 2 + column;
+  }
+
+  void _startStroke(int slot, DragStartDetails details) {
+    if (!canPaint) return;
+    setState(() {
+      strokeToken++;
+      strokeStart = slot;
+      strokeEnd = _slotAt(details.globalPosition) ?? slot;
+      strokeTag = widget.erasing ? null : widget.brush;
+      strokeDay = widget.day;
+      strokePosition = details.globalPosition;
+    });
+    edgeScroll = Timer.periodic(
+      const Duration(milliseconds: 32),
+      (_) => _scrollAtEdge(),
+    );
+  }
+
+  void _updateStroke(Offset position) {
+    if (strokeStart == null || savingStroke) return;
+    strokePosition = position;
+    final slot = _slotAt(position);
+    if (slot != null && slot != strokeEnd) {
+      setState(() {
+        strokeEnd = slot;
+      });
+    }
+  }
+
+  void _scrollAtEdge() {
+    if (strokeStart == null ||
+        savingStroke ||
+        strokePosition == null ||
+        !timelineScroll.hasClients) {
+      return;
+    }
+    final box = viewportKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final point = box.globalToLocal(strokePosition!);
+    if (point.dx < 30 || point.dx > box.size.width) return;
+    const edge = 40.0;
+    final double speed;
+    if (point.dy < edge) {
+      speed = -12 * ((edge - point.dy) / edge).clamp(0.0, 1.0);
+    } else if (point.dy > box.size.height - edge) {
+      speed = 12 * ((point.dy - box.size.height + edge) / edge).clamp(0.0, 1.0);
+    } else {
+      return;
+    }
+    final next = (timelineScroll.offset + speed).clamp(
+      0.0,
+      timelineScroll.position.maxScrollExtent,
+    );
+    if (next != timelineScroll.offset) {
+      timelineScroll.jumpTo(next);
+      _updateStroke(strokePosition!);
+    }
+  }
+
+  void _clearStroke() {
+    edgeScroll?.cancel();
+    edgeScroll = null;
+    strokeStart = null;
+    strokeEnd = null;
+    strokeTag = null;
+    strokeDay = null;
+    strokePosition = null;
+    savingStroke = false;
+    strokeToken++;
+  }
+
+  void _cancelStroke() {
+    if (strokeStart != null) setState(_clearStroke);
+  }
+
+  Future<void> _finishStroke() async {
+    if (strokeStart == null || savingStroke) return;
+    edgeScroll?.cancel();
+    edgeScroll = null;
+    final first = min(strokeStart!, strokeEnd!),
+        last = max(strokeStart!, strokeEnd!);
+    final token = strokeToken, date = strokeDay!, tag = strokeTag;
+    setState(() {
+      savingStroke = true;
+    });
+    try {
+      await widget.onPaintRange(
+        date,
+        List.generate(last - first + 1, (index) => first + index),
+        tag,
+      );
+    } finally {
+      if (mounted && strokeToken == token) setState(_clearStroke);
+    }
+  }
+
+  void _chooseBrush(String? tag) {
+    setState(() {
+      scrollMode = false;
+    });
+    widget.onBrush(tag);
+  }
+
+  Widget _dateSwipe(Widget child, {Key? key}) => GestureDetector(
+    key: key,
+    behavior: HitTestBehavior.opaque,
+    onHorizontalDragStart: (_) {
+      swipeDistance = 0;
+    },
+    onHorizontalDragUpdate: (details) {
+      swipeDistance += details.delta.dx;
+    },
+    onHorizontalDragEnd: (details) {
+      final velocity = details.primaryVelocity ?? 0;
+      if (swipeDistance.abs() >= 60 || velocity.abs() >= 350) {
+        final direction = swipeDistance.abs() >= 60 ? swipeDistance : velocity;
+        _changeDay(shiftDay(widget.day, direction < 0 ? 1 : -1));
+      }
+    },
+    child: child,
+  );
+
+  Widget _paintSurface(Widget child) => RawGestureDetector(
+    gestures: {
+      if (canPaint)
+        _PaintDragRecognizer:
+            GestureRecognizerFactoryWithHandlers<_PaintDragRecognizer>(
+              _PaintDragRecognizer.new,
+              (recognizer) {
+                recognizer.isPaintPosition = (position) =>
+                    _slotAt(position) != null;
+                recognizer.onDown = (details) {
+                  strokeAnchor = _slotAt(details.globalPosition);
+                };
+                recognizer.onStart = (details) {
+                  if (strokeAnchor != null) {
+                    _startStroke(strokeAnchor!, details);
+                  }
+                };
+                recognizer.onUpdate = (details) =>
+                    _updateStroke(details.globalPosition);
+                recognizer.onEnd = (_) => _finishStroke();
+                recognizer.onCancel = _cancelStroke;
+              },
+            ),
+    },
+    child: child,
+  );
 
   @override
   void dispose() {
+    edgeScroll?.cancel();
     timelineScroll.dispose();
     paletteScroll.dispose();
     super.dispose();
@@ -72,7 +270,7 @@ class _DayViewState extends State<DayView> {
       child: LayoutBuilder(
         builder: (context, bounds) => Column(
           children: [
-            _dateBar(),
+            _dateSwipe(_dateBar(), key: const ValueKey('day-date-swipe')),
             AnimatedSize(
               duration: const Duration(milliseconds: 180),
               alignment: Alignment.topCenter,
@@ -107,25 +305,8 @@ class _DayViewState extends State<DayView> {
             _tools(),
             const SizedBox(height: 6),
             Expanded(
-              child: GestureDetector(
-                key: const ValueKey('day-swipe'),
-                behavior: HitTestBehavior.opaque,
-                onHorizontalDragStart: (_) {
-                  swipeDistance = 0;
-                },
-                onHorizontalDragUpdate: (details) {
-                  swipeDistance += details.delta.dx;
-                },
-                onHorizontalDragEnd: (details) {
-                  final velocity = details.primaryVelocity ?? 0;
-                  if (swipeDistance.abs() >= 60 || velocity.abs() >= 350) {
-                    final direction = swipeDistance.abs() >= 60
-                        ? swipeDistance
-                        : velocity;
-                    _changeDay(shiftDay(widget.day, direction < 0 ? 1 : -1));
-                  }
-                },
-                child: Row(
+              child: _dateSwipe(
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(
@@ -143,43 +324,51 @@ class _DayViewState extends State<DayView> {
                           return Scrollbar(
                             controller: timelineScroll,
                             thumbVisibility: wide,
-                            child: SingleChildScrollView(
-                              key: const ValueKey('day-timeline'),
-                              controller: timelineScroll,
-                              child: Column(
-                                children: [
-                                  for (var hour = 0; hour < 24; hour++)
-                                    SizedBox(
-                                      key: ValueKey('hour-row-$hour'),
-                                      height: rowHeight,
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 3,
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            SizedBox(
-                                              width: 22,
-                                              child: Text(
-                                                '$hour',
-                                                textAlign: TextAlign.right,
-                                                style: const TextStyle(
-                                                  fontSize: 11,
-                                                  color: muted,
+                            child: SizedBox(
+                              key: viewportKey,
+                              child: SingleChildScrollView(
+                                key: const ValueKey('day-timeline'),
+                                controller: timelineScroll,
+                                child: _paintSurface(
+                                  Column(
+                                    key: contentKey,
+                                    children: [
+                                      for (var hour = 0; hour < 24; hour++)
+                                        SizedBox(
+                                          key: ValueKey('hour-row-$hour'),
+                                          height: rowHeight,
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: 3,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                SizedBox(
+                                                  width: 22,
+                                                  child: Text(
+                                                    '$hour',
+                                                    textAlign: TextAlign.right,
+                                                    style: const TextStyle(
+                                                      fontSize: 11,
+                                                      color: muted,
+                                                    ),
+                                                  ),
                                                 ),
-                                              ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: _block(hour * 2),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Expanded(
+                                                  child: _block(hour * 2 + 1),
+                                                ),
+                                              ],
                                             ),
-                                            const SizedBox(width: 8),
-                                            Expanded(child: _block(hour * 2)),
-                                            const SizedBox(width: 4),
-                                            Expanded(
-                                              child: _block(hour * 2 + 1),
-                                            ),
-                                          ],
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                ],
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
                           );
@@ -195,6 +384,7 @@ class _DayViewState extends State<DayView> {
                     ),
                   ],
                 ),
+                key: const ValueKey('day-swipe'),
               ),
             ),
           ],
@@ -307,19 +497,40 @@ class _DayViewState extends State<DayView> {
               onPressed: widget.onToggleSelection,
               icon: const Icon(Icons.close, size: 18),
             ),
-          ] else
+          ] else ...[
+            if (hasBrush)
+              IconButton(
+                tooltip: scrollMode ? 'Paint blocks' : 'Scroll timeline',
+                onPressed: () => setState(() {
+                  _clearStroke();
+                  scrollMode = !scrollMode;
+                }),
+                icon: Icon(
+                  scrollMode ? Icons.brush_outlined : Icons.pan_tool_outlined,
+                  size: 18,
+                ),
+                color: scrollMode ? accent : ink,
+              ),
             TextButton.icon(
               onPressed: widget.onToggleSelection,
               icon: const Icon(Icons.checklist_rounded, size: 17),
               label: const Text('Select'),
             ),
+          ],
         ],
       ),
     );
   }
 
   Widget _block(int slot) {
-    final tag = widget.journal.state.tagAt(widget.day, slot);
+    final preview =
+        strokeStart != null &&
+        dayKey(widget.day) == dayKey(strokeDay!) &&
+        slot >= min(strokeStart!, strokeEnd!) &&
+        slot <= max(strokeStart!, strokeEnd!);
+    final tag = preview
+        ? widget.journal.state.tags[strokeTag]
+        : widget.journal.state.tagAt(widget.day, slot);
     final night = slot < 12 || slot >= 36;
     final base = tag == null ? Colors.white : Color(tag.color);
     final color = night
@@ -344,8 +555,8 @@ class _DayViewState extends State<DayView> {
       label: label,
       button: true,
       selected: selected,
-      onTap: () => widget.onTap(slot),
-      onLongPress: () => widget.onLongPress(slot),
+      onTap: savingStroke ? null : () => widget.onTap(slot),
+      onLongPress: savingStroke ? null : () => widget.onLongPress(slot),
       excludeSemantics: true,
       child: Tooltip(
         message: label,
@@ -356,8 +567,8 @@ class _DayViewState extends State<DayView> {
           child: InkWell(
             key: ValueKey('slot-$slot'),
             borderRadius: BorderRadius.circular(4),
-            onTap: () => widget.onTap(slot),
-            onLongPress: () => widget.onLongPress(slot),
+            onTap: savingStroke ? null : () => widget.onTap(slot),
+            onLongPress: savingStroke ? null : () => widget.onLongPress(slot),
             child: Container(
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 5),
@@ -410,7 +621,7 @@ class _DayViewState extends State<DayView> {
                 label: tag.name,
                 color: Color(tag.color),
                 selected: !widget.erasing && widget.brush == tag.id,
-                onTap: () => widget.onBrush(tag.id),
+                onTap: () => _chooseBrush(tag.id),
               ),
             ),
           const SizedBox(height: 8),
@@ -421,7 +632,7 @@ class _DayViewState extends State<DayView> {
               color: muted,
               icon: Icons.backspace_outlined,
               selected: widget.erasing,
-              onTap: () => widget.onBrush(null),
+              onTap: () => _chooseBrush(null),
             ),
           ),
           const SizedBox(height: 6),
@@ -436,6 +647,48 @@ class _DayViewState extends State<DayView> {
       ),
     ),
   );
+}
+
+class _PaintDragRecognizer extends PanGestureRecognizer {
+  bool Function(Offset) isPaintPosition = (_) => false;
+  int? _pointer;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      _pointer == null &&
+      isPaintPosition(event.position) &&
+      super.isPointerAllowed(event);
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    _pointer = event.pointer;
+    super.addAllowedPointer(event);
+  }
+
+  @override
+  void rejectGesture(int pointer) {
+    super.rejectGesture(pointer);
+    if (_pointer == pointer) _pointer = null;
+  }
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind kind,
+    double? slop,
+  ) {
+    // Match the parent scroll/date recognizers' threshold so slow strokes win
+    // as reliably as fast ones, while taps and long presses remain available.
+    return globalDistanceMoved.abs() > computeHitSlop(kind, gestureSettings);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    // Flutter reports a recognized pan's pointer cancellation as an end.
+    // Discard the preview first so system interruptions cannot save a stroke.
+    if (event is PointerCancelEvent) onCancel?.call();
+    super.handleEvent(event);
+    if (event is PointerUpEvent || event is PointerCancelEvent) _pointer = null;
+  }
 }
 
 class _PaletteButton extends StatelessWidget {

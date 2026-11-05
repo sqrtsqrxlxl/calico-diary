@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Drag across Kronoblok half-hour cells to paint or erase a time range, with a live preview and one undo step per stroke.
+- Hold a painting stroke near the timeline edges to scroll through the day.
+- Scroll using the hour gutter or hand tool, and swipe the date bar to change days without painting.
+- Cancelled gestures and failed saves leave the existing data intact.
+
 ## 2.1.0 — 2026-11-05
 
 - Added Media Log as the third application in My Apps.

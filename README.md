@@ -47,6 +47,8 @@ Plain Tasks discovers existing text files in the chosen folder. On Windows, if a
 
 Kronoblok retains its 24-row/two-column timeline, tag painting, range selection, undo, week view, starter sets, 48 color swatches, HSL picker, and hex color entry. Night hours are dimmed from 18:00 to 06:00. Phone timeline rows are at least 40 logical pixels tall and scroll vertically. The Windows app opens in a phone-shaped portrait window by default; resize or maximize it for the desktop layout.
 
+Choose a tag, then drag from one half-hour block to another to paint the inclusive time range. The range previews while dragging and saves on release; one Undo reverses the whole stroke. Eraser works the same way. Hold near the top or bottom of the timeline to scroll while painting. To scroll without painting, drag the hour labels or use the hand button; choosing a tag returns to painting. Swipe the date bar or use its arrows to change days.
+
 Plain Tasks retains task lists, nested categories, dependencies, My Day/Upcoming/Completed/Everything, search, stars, due/reminder fields, source editing, folding, and undo. Reminder fields are metadata; they do not schedule notifications.
 
 ## Media Log data and compatibility

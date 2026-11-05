@@ -151,7 +151,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(journal.state.slots[slotKey(target, 0)], 'food');
       await tester.fling(
-        find.byKey(const ValueKey('day-timeline')),
+        find.byKey(const ValueKey('day-date-swipe')),
         const Offset(-150, 0),
         800,
       );
@@ -161,7 +161,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(journal.state.slots[slotKey(shiftDay(target, 1), 1)], 'food');
       await tester.fling(
-        find.byKey(const ValueKey('day-timeline')),
+        find.byKey(const ValueKey('day-date-swipe')),
         const Offset(150, 0),
         800,
       );
