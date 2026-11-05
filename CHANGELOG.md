@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1 — 2026-11-05
+
+- Increased phone timeline rows to at least 40 logical pixels for larger half-hour cells.
+- Open the Windows preview in a phone-shaped portrait window by default; resizing still enables the desktop layout.
+
 ## 2.0.0 — 2026-11-05
 
 - Combined Kronoblok and Plain Tasks in one My Apps launcher and Flutter project.

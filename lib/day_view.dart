@@ -131,8 +131,15 @@ class _DayViewState extends State<DayView> {
                     Expanded(
                       child: LayoutBuilder(
                         builder: (context, timelineBounds) {
-                          final rowHeight = (timelineBounds.maxHeight / 24)
-                              .clamp(wide ? 18.0 : 24.0, 36.0);
+                          final rowHeight = wide
+                              ? (timelineBounds.maxHeight / 24).clamp(
+                                  18.0,
+                                  36.0,
+                                )
+                              : (timelineBounds.maxHeight / 24).clamp(
+                                  40.0,
+                                  48.0,
+                                );
                           return Scrollbar(
                             controller: timelineScroll,
                             thumbVisibility: wide,
