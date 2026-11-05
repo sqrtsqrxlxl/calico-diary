@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kronoblok/suite.dart';
+import 'package:kronoblok/workspace.dart';
+import 'package:kronoblok/storage.dart';
+import 'support/memory_directory.dart';
+
+void main() {
+  for (final size in [const Size(390, 844), const Size(1280, 800)]) {
+    testWidgets(
+      'launcher opens both apps, saves in place, and returns to menu at $size',
+      (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final root = MemoryDirectory();
+        final initial = Journal(file: DataFile(root, 'Time/kronoblok.json'));
+        await initial.initialize();
+        initial.dispose();
+        root.files['Todo/tasks.txt'] =
+            '<Todo-List>\nMy Day\n===Tasks===\n[] Buy tea\n';
+        final workspace = AppWorkspace();
+        await workspace.use(root);
+        await tester.pumpWidget(MyAppsApp(workspace: workspace));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Kronoblok'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Food'));
+        await tester.tap(find.byKey(const ValueKey('slot-0')));
+        await tester.pumpAndSettle();
+        expect(
+          Journal.decode(root.files['Time/kronoblok.json']!).slots.length,
+          1,
+        );
+        await tester.tap(find.byTooltip('Applications'));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Plain Tasks'));
+        await tester.pumpAndSettle();
+        expect(find.text('Buy tea'), findsOneWidget);
+        await tester.tap(find.byType(Checkbox).first);
+        await tester.pumpAndSettle();
+        expect(root.files['Todo/tasks.txt'], contains('[x] Buy tea'));
+        await tester.tap(find.byTooltip('Applications'));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+        expect(find.text('My Apps'), findsOneWidget);
+        expect(find.text('Kronoblok'), findsOneWidget);
+        expect(root.files.length, 2);
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.byTooltip('Data folder'));
+        await tester.pumpAndSettle();
+        expect(find.text('Time'), findsOneWidget);
+        expect(find.text('Todo'), findsOneWidget);
+        expect(find.text('Disconnect'), findsNothing);
+        expect(find.text('LOCAL COPY'), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+        workspace.dispose();
+      },
+    );
+  }
+}

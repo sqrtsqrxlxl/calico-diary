@@ -58,7 +58,7 @@ bool FlutterWindow::OnCreate() {
       DWORD options = 0;
       dialog->GetOptions(&options);
       dialog->SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
-      dialog->SetTitle(L"Kronoblok data folder");
+      dialog->SetTitle(L"My App Data folder");
       dialog->SetOkButtonLabel(L"Use folder");
       hr = dialog->Show(GetHandle());
       if (hr == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {

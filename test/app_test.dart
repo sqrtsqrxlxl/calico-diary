@@ -4,7 +4,7 @@ import 'package:kronoblok/app.dart';
 import 'package:kronoblok/model.dart';
 import 'package:kronoblok/storage.dart';
 
-import 'journal_test.dart' show MemoryFolder;
+import 'support/memory_directory.dart';
 
 Future<Journal> launch(
   WidgetTester tester, {
@@ -14,7 +14,7 @@ Future<Journal> launch(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  final journal = Journal(local: MemoryFolder());
+  final journal = Journal(file: DataFile(MemoryDirectory(), 'kronoblok.json'));
   await journal.initialize();
   await tester.pumpWidget(KronoblokApp(journal: journal));
   await tester.pumpAndSettle();

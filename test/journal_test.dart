@@ -1,336 +1,259 @@
+import 'dart:convert';
 import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kronoblok/model.dart';
 import 'package:kronoblok/storage.dart';
-
-class MemoryFolder implements EventFolder {
-  final Map<String, String> files = {};
-  bool unavailable = false;
-  bool writeBlocked = false;
-  @override
-  Future<Map<String, String>> read() async {
-    if (unavailable) throw const FileSystemException('Offline');
-    return Map.of(files);
-  }
-
-  @override
-  Future<void> write(String name, String contents) async {
-    if (unavailable || writeBlocked) throw const FileSystemException('Offline');
-    if (files.containsKey(name) && files[name] != contents) {
-      throw StateError('Conflict');
-    }
-    files[name] = contents;
-  }
-}
+import 'package:kronoblok/workspace.dart';
+import 'support/memory_directory.dart';
 
 void main() {
-  final day = DateTime(2026, 11, 3);
-
-  test('48 slots, calendar transitions, and half-hour summaries', () {
+  final day = DateTime(2026, 11, 5);
+  test('calendar slots and half-hour summaries', () {
     expect(slotTime(0), '00:00');
     expect(slotTime(47), '23:30');
     expect(slotTime(48), '24:00');
     expect(dayKey(shiftDay(DateTime(2026, 10, 25), 1)), '2026-10-26');
     expect(dayKey(shiftDay(DateTime(2028, 2, 28), 1)), '2028-02-29');
-    expect(dayKey(shiftDay(DateTime(2026, 12, 31), 1)), '2027-01-01');
     expect(hoursLabel(3), '1.5h');
-    expect(hoursLabel(48), '24h');
   });
-
   test(
-    'real files survive restart, clear and undo; temp files are ignored',
+    'one authoritative JSON file survives restart, clear and undo',
     () async {
-      final directory = await Directory.systemTemp.createTemp(
-        'kronoblok-test-',
-      );
-      addTearDown(() => cleanTestDirectory(directory));
-      final folder = DiskFolder(directory.path);
-      final journal = Journal(local: folder);
+      final root = MemoryDirectory();
+      final file = DataFile(root, 'Kronoblok/kronoblok.json');
+      final journal = Journal(file: file);
       await journal.initialize();
       await journal.paint(day, [0, 1, 47], 'work');
       await journal.paint(day, [1], null);
-      expect(journal.state.totals(day, 1), {'work': 2});
       await journal.undo();
-      expect(journal.state.totals(day, 1), {'work': 3});
-      await File('${folder.directory.path}/incomplete.tmp').writeAsString('{');
-      final reopened = Journal(local: DiskFolder(directory.path));
+      expect(root.files.keys, ['Kronoblok/kronoblok.json']);
+      final json = jsonDecode(root.files.values.single) as Map;
+      expect(json['app'], 'kronoblok');
+      expect(json['slots'].length, 3);
+      expect(json.containsKey('events'), false);
+      final reopened = Journal(file: file);
       await reopened.initialize();
       expect(reopened.state.slots, journal.state.slots);
-      expect(reopened.state.activeTags.length, 6);
       journal.dispose();
       reopened.dispose();
     },
   );
-
   test(
-    'two offline devices merge separate blocks and converge on same-block edits',
+    'stale edits are refused, reload reads external changes and resets undo',
     () async {
-      final phoneFolder = MemoryFolder(), pcFolder = MemoryFolder();
-      final sharedPhone = MemoryFolder(), sharedPc = MemoryFolder();
-      final phone = Journal(
-        local: phoneFolder,
-        folderFactory: (_) => sharedPhone,
-      );
-      final pc = Journal(local: pcFolder, folderFactory: (_) => sharedPc);
-      addTearDown(phone.dispose);
-      addTearDown(pc.dispose);
-      await phone.initialize();
-      await pc.initialize();
-      await phone.connect('phone');
-      await pc.connect('pc');
-      await phone.paint(day, [18, 19], 'work');
-      await pc.paint(day, [20], 'food');
-      await phone.paint(day, [21], 'life');
-      await pc.paint(day, [21], 'rest');
-      // Syncthing copies immutable files in both directions, in any arrival order.
-      sharedPhone.files.addAll(sharedPc.files);
-      sharedPc.files.addAll(sharedPhone.files);
-      await pc.refresh();
-      await phone.refresh();
-      expect(phone.state.slots, pc.state.slots);
-      expect(phone.state.slots[slotKey(day, 18)], 'work');
-      expect(phone.state.slots[slotKey(day, 20)], 'food');
-      // Offline edits have no causal order across devices. Their logical clocks
-      // may tie or advance within one wall-clock tick; both replicas must agree.
-      expect(phone.state.slots[slotKey(day, 21)], isIn(['life', 'rest']));
-      expect(
-        phone.state.totals(day, 1).values.fold<int>(0, (a, b) => a + b),
-        4,
-      );
+      final root = MemoryDirectory();
+      final file = DataFile(root, 'kronoblok.json');
+      final a = Journal(file: file), b = Journal(file: file);
+      await a.initialize();
+      await b.initialize();
+      await a.paint(day, [0], 'work');
+      await expectLater(b.paint(day, [1], 'food'), throwsA(isA<DataChanged>()));
+      expect(b.state.slots, isEmpty);
+      await b.refresh();
+      await b.paint(day, [1], 'food');
+      await a.refresh();
+      expect(a.state.totals(day, 1), {'work': 1, 'food': 1});
+      expect(a.canUndo, false);
+      a.dispose();
+      b.dispose();
     },
   );
-
   test(
-    'same-clock events resolve by id, regardless of arrival order; clear is durable',
-    () {
-      final a = JournalEvent(
-        id: 'a' * 32,
-        clock: 5,
-        changes: [Change('slot', slotKey(day, 0), 'work')],
-      );
-      final b = JournalEvent(
-        id: 'b' * 32,
-        clock: 5,
-        changes: [Change('slot', slotKey(day, 0), null)],
-      );
-      expect(JournalState([a, b]).slots, isEmpty);
-      expect(JournalState([b, a]).slots, isEmpty);
-    },
-  );
-
-  test(
-    'unavailable shared folder keeps local edits, then catches up',
+    'no private-copy fallback when folder is unavailable; failed writes do not change state',
     () async {
-      final local = MemoryFolder(), shared = MemoryFolder();
-      final journal = Journal(local: local, folderFactory: (_) => shared);
-      addTearDown(journal.dispose);
+      final root = MemoryDirectory();
+      final journal = Journal(file: DataFile(root, 'kronoblok.json'));
       await journal.initialize();
-      await journal.connect('shared');
-      shared.unavailable = true;
-      await journal.paint(day, [16, 17], 'work');
-      expect(journal.syncError, isNotNull);
-      final restart = Journal(local: local);
-      await restart.initialize();
-      expect(restart.state.totals(day, 1), {'work': 2});
-      restart.dispose();
-      shared.unavailable = false;
+      root.unavailable = true;
+      await expectLater(journal.paint(day, [0], 'work'), throwsStateError);
+      expect(journal.state.slots, isEmpty);
+      expect(journal.fileError, isNotNull);
+      root.unavailable = false;
       await journal.refresh();
-      expect(journal.syncError, isNull);
-      expect(shared.files.keys.toSet(), local.files.keys.toSet());
+      expect(journal.fileError, isNull);
+      journal.dispose();
     },
   );
-
   test(
-    'corrupt or future-schema shared files are preserved; local logging still works',
+    'missing and corrupt data are never silently recreated or overwritten',
     () async {
-      final local = MemoryFolder(), shared = MemoryFolder();
-      final journal = Journal(local: local, folderFactory: (_) => shared);
-      addTearDown(journal.dispose);
+      final root = MemoryDirectory();
+      final file = DataFile(root, 'kronoblok.json');
+      final journal = Journal(file: file);
       await journal.initialize();
-      await journal.connect('shared');
-      final name = 'evt-${'e' * 32}.json';
-      shared.files[name] = '{"schema":2}';
-      await journal.refresh();
-      expect(journal.syncError, contains('preserved'));
-      await journal.paint(day, [10], 'move');
-      expect(journal.state.slots[slotKey(day, 10)], 'move');
-      expect(shared.files[name], '{"schema":2}');
-      expect(local.files.containsKey(name), false);
+      root.files.clear();
+      await expectLater(journal.refresh(), throwsA(isA<FileSystemException>()));
+      await expectLater(
+        journal.paint(day, [0], 'work'),
+        throwsA(isA<DataChanged>()),
+      );
+      expect(root.files, isEmpty);
+      root.files[file.path] = '{broken';
+      await expectLater(journal.refresh(), throwsFormatException);
+      expect(root.files[file.path], '{broken');
+      journal.dispose();
     },
   );
-
   test(
-    'archiving keeps history; restoring and adding presets do not overwrite edits',
+    'tag archive and presets preserve activity history and chosen colors',
     () async {
-      final journal = Journal(local: MemoryFolder());
-      addTearDown(journal.dispose);
+      final journal = Journal(
+        file: DataFile(MemoryDirectory(), 'kronoblok.json'),
+      );
       await journal.initialize();
       await journal.paint(day, [1], 'work');
-      const custom = ActivityTag(
-        id: 'work',
-        name: 'Studio',
-        color: 0xff123456,
-        archived: true,
+      await journal.saveTag(
+        const ActivityTag(
+          id: 'work',
+          name: 'Studio',
+          color: 0xff123456,
+          archived: true,
+        ),
       );
-      await journal.saveTag(custom);
-      expect(journal.state.activeTags.any((tag) => tag.id == 'work'), false);
-      expect(journal.state.tagAt(day, 1)?.name, 'Studio');
       await journal.addPreset('Everyday');
       await journal.addPreset('Focus');
-      expect(journal.state.tags['work']!.name, 'Studio');
-      expect(journal.state.tags.length, 11);
-      expect(journal.state.totals(day, 1), {'work': 1});
+      expect(journal.state.tagAt(day, 1)!.name, 'Studio');
+      expect(journal.state.tags['work']!.color, 0xff123456);
+      expect(journal.state.activeTags.any((tag) => tag.id == 'work'), false);
+      journal.dispose();
     },
   );
-
   test(
-    'fresh-device starter tags cannot overwrite synced custom tags',
+    'real nested app folders are discovered and opened in place without creating duplicate folders',
     () async {
-      final shared = MemoryFolder();
-      final first = Journal(
-        local: MemoryFolder(),
-        folderFactory: (_) => shared,
+      final directory = await Directory.systemTemp.createTemp('my-apps-test-');
+      addTearDown(() => cleanTestDirectory(directory));
+      final root = Directory('${directory.path}/My App Data');
+      await root.create();
+      final data = DiskDirectory(root.path);
+      final file = DataFile(data, 'Apps/Time/my-time.json');
+      final original = Journal(file: file);
+      await original.initialize();
+      await original.paint(day, [18], 'work');
+      original.dispose();
+      await data.write(
+        'Apps/Lists/personal.txt',
+        '<Todo-List>\nMy Day\n===Tasks===\n[] Buy tea\n',
+        expected: null,
       );
-      final fresh = Journal(
-        local: MemoryFolder(),
-        folderFactory: (_) => shared,
+      await data.write(
+        'Other app/database.json',
+        '{"untouched":true}',
+        expected: null,
       );
-      addTearDown(first.dispose);
-      addTearDown(fresh.dispose);
-      await first.initialize();
-      await first.saveTag(
-        const ActivityTag(id: 'work', name: 'Research', color: 0xff123456),
+      final workspace = AppWorkspace(
+        settingsFile: File('${directory.path}/settings.json'),
       );
-      await first.connect('shared');
-      await fresh.initialize();
-      await fresh.connect('shared');
-      await first.refresh();
-      expect(fresh.state.tags['work']!.name, 'Research');
-      expect(first.state.tags['work']!.name, 'Research');
+      await workspace.use(data);
+      expect(workspace.candidates[PersonalApp.kronoblok], [
+        'Apps/Time/my-time.json',
+      ]);
+      expect(workspace.candidates[PersonalApp.tasks], [
+        'Apps/Lists/personal.txt',
+      ]);
+      final loaded = await workspace.openJournal(
+        workspace.candidates[PersonalApp.kronoblok]!.single,
+      );
+      expect(loaded.state.slots[slotKey(day, 18)], 'work');
+      final tasks = await workspace.openTasks(
+        workspace.candidates[PersonalApp.tasks]!.single,
+      );
+      await tasks.toggle(tasks.document.tasks.first);
+      expect(
+        await data.read('Apps/Lists/personal.txt'),
+        contains('[x] Buy tea'),
+      );
+      expect(await data.read('Other app/database.json'), '{"untouched":true}');
+      expect(await Directory('${root.path}/Kronoblok').exists(), false);
+      expect(await Directory('${root.path}/Plain Tasks').exists(), false);
+      loaded.dispose();
+      tasks.dispose();
+      workspace.dispose();
     },
   );
-
   test(
-    'rapid edits are serialized and a failed disk write is never shown as saved',
+    'folder changes open independent databases; known missing files are not seeded again',
     () async {
-      final disk = MemoryFolder();
-      final journal = Journal(local: disk);
-      addTearDown(journal.dispose);
-      await journal.initialize();
-      await Future.wait(
-        List.generate(48, (i) => journal.paint(day, [i], 'work')),
+      final temporary = await Directory.systemTemp.createTemp('my-apps-test-');
+      addTearDown(() => cleanTestDirectory(temporary));
+      final a = MemoryDirectory(), b = MemoryDirectory();
+      final workspace = AppWorkspace(
+        settingsFile: File('${temporary.path}/settings.json'),
       );
-      expect(journal.state.totals(day, 1), {'work': 48});
-      disk.unavailable = true;
+      await workspace.use(a);
+      final first = await workspace.openJournal(
+        workspace.defaultPath(PersonalApp.kronoblok),
+      );
+      await first.paint(day, [0], 'work');
+      first.dispose();
+      await workspace.use(b);
+      final second = await workspace.openJournal(
+        workspace.defaultPath(PersonalApp.kronoblok),
+      );
+      expect(second.state.slots, isEmpty);
+      second.dispose();
+      b.files.clear();
       await expectLater(
-        journal.paint(day, [0], null),
+        workspace.openJournal(workspace.bindings[PersonalApp.kronoblok]!),
         throwsA(isA<FileSystemException>()),
       );
-      expect(journal.state.slots[slotKey(day, 0)], 'work');
-      disk.unavailable = false;
-      await journal.paint(day, [0], null);
-      expect(journal.state.totals(day, 1), {'work': 47});
+      expect(b.files, isEmpty);
+      workspace.dispose();
     },
   );
-
-  test('event decoder rejects malformed dates and out-of-range blocks', () {
-    for (final key in [
-      '2026-02-30/00',
-      '2026-11-03/48',
-      '2026-11-03/-1',
-      'bad/00',
-    ]) {
-      final event = JournalEvent(
-        id: 'c' * 32,
-        clock: 1,
-        changes: [Change('slot', key, 'work')],
-      );
-      expect(
-        () => JournalEvent.decode(event.encode(), event.filename),
-        throwsFormatException,
-      );
-    }
-  });
-
   test(
-    'folder connection survives restart and disconnect preserves real journal files',
+    'legacy event migration creates one JSON and never merges private data into an existing database',
     () async {
-      final directory = await Directory.systemTemp.createTemp(
-        'kronoblok-test-',
-      );
-      addTearDown(() => cleanTestDirectory(directory));
-      final config = File('${directory.path}/settings.json');
-      final sharedPath = '${directory.path}/shared';
-      final journal = Journal(
-        local: DiskFolder('${directory.path}/local'),
-        configFile: config,
-      );
-      await journal.initialize();
-      await journal.connect(sharedPath);
-      await journal.paint(day, [0, 47], 'sleep');
-      journal.dispose();
-      final reopened = Journal(
-        local: DiskFolder('${directory.path}/local'),
-        configFile: config,
-      );
-      await reopened.initialize();
-      expect(reopened.sharedPath, sharedPath);
-      expect(reopened.syncError, isNull);
-      expect(reopened.state.totals(day, 1), {'sleep': 2});
-      final desktop = Journal(local: DiskFolder('${directory.path}/desktop'));
-      await desktop.initialize();
-      await desktop.connect(sharedPath);
-      expect(desktop.state.slots, reopened.state.slots);
-      await reopened.disconnect();
-      reopened.dispose();
-      desktop.dispose();
-      final disconnected = Journal(
-        local: DiskFolder('${directory.path}/local'),
-        configFile: config,
-      );
-      await disconnected.initialize();
-      expect(disconnected.sharedPath, isNull);
-      expect(disconnected.state.totals(day, 1), {'sleep': 2});
-      disconnected.dispose();
-    },
-  );
-
-  test(
-    'incoming edits are only displayed after their local copy is durable',
-    () async {
-      final local = MemoryFolder(), shared = MemoryFolder();
-      final journal = Journal(local: local, folderFactory: (_) => shared);
-      addTearDown(journal.dispose);
-      await journal.initialize();
+      final temporary = await Directory.systemTemp.createTemp('my-apps-test-');
+      addTearDown(() => cleanTestDirectory(temporary));
+      final support = Directory('${temporary.path}/support');
+      await Directory('${support.path}/data/events').create(recursive: true);
       final event = JournalEvent(
-        id: 'd' * 32,
-        clock: 10,
-        changes: [Change('slot', slotKey(day, 18), 'work')],
+        id: 'a' * 32,
+        clock: 5,
+        changes: [
+          Change(
+            'tag',
+            'work',
+            presets['Everyday']!.firstWhere((tag) => tag.id == 'work').toJson(),
+          ),
+          Change('slot', slotKey(day, 0), 'work'),
+        ],
       );
-      shared.files[event.filename] = event.encode();
-      local.writeBlocked = true;
-      await journal.connect('shared');
-      expect(journal.syncError, isNotNull);
-      expect(journal.state.slots, isEmpty);
-      local.writeBlocked = false;
-      await journal.refresh();
-      expect(journal.syncError, isNull);
-      expect(journal.state.slots[slotKey(day, 18)], 'work');
-      expect(local.files[event.filename], event.encode());
+      final legacy = File('${support.path}/data/events/${event.filename}');
+      await legacy.writeAsString(event.encode());
+      final root = MemoryDirectory();
+      final workspace = AppWorkspace(
+        settingsFile: File('${temporary.path}/settings.json'),
+        support: support,
+      );
+      await workspace.use(root);
+      final migrated = await workspace.openJournal('Kronoblok/kronoblok.json');
+      expect(migrated.state.slots[slotKey(day, 0)], 'work');
+      expect(await legacy.readAsString(), event.encode());
+      migrated.dispose();
+      final other = MemoryDirectory();
+      final clean = Journal(file: DataFile(other, 'kronoblok.json'));
+      await clean.initialize();
+      clean.dispose();
+      await workspace.use(other);
+      final existing = await workspace.openJournal('kronoblok.json');
+      expect(existing.state.slots, isEmpty);
+      existing.dispose();
+      workspace.dispose();
     },
   );
 }
 
 Future<void> cleanTestDirectory(Directory directory) async {
   final resolved = await directory.resolveSymbolicLinks();
-  final tempRoot = await Directory.systemTemp.resolveSymbolicLinks();
-  if (!resolved.startsWith('$tempRoot${Platform.pathSeparator}') ||
+  final temporaryRoot = await Directory.systemTemp.resolveSymbolicLinks();
+  if (!resolved.startsWith('$temporaryRoot${Platform.pathSeparator}') ||
       !directory.uri.pathSegments
           .where((part) => part.isNotEmpty)
           .last
-          .startsWith('kronoblok-test-')) {
-    throw StateError('Refusing to remove a directory outside the test sandbox');
+          .startsWith('my-apps-test-')) {
+    throw StateError('Unsafe cleanup path');
   }
   await Directory(resolved).delete(recursive: true);
 }

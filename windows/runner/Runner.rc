@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "app.kronoblok" "\0"
-            VALUE "FileDescription", "Kronoblok" "\0"
+            VALUE "FileDescription", "My Apps" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "kronoblok" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 app.kronoblok. All rights reserved." "\0"
-            VALUE "OriginalFilename", "kronoblok.exe" "\0"
-            VALUE "ProductName", "Kronoblok" "\0"
+            VALUE "OriginalFilename", "my_apps.exe" "\0"
+            VALUE "ProductName", "My Apps" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

@@ -1,0 +1,376 @@
+class SourceLine {
+  SourceLine(this.text, this.ending);
+  final String text;
+  final String ending;
+}
+
+class TaskGroup {
+  TaskGroup(this.list, this.headings, this.address, this.start);
+  final String list;
+  final List<String> headings;
+  final String address;
+  final int start;
+  int end = 0;
+  String get label => [list, ...headings].join(' / ');
+}
+
+class TodoTask {
+  TodoTask({
+    required this.line,
+    required this.title,
+    required this.done,
+    required this.deferred,
+    required this.group,
+    required this.checkStart,
+    required this.checkEnd,
+    required this.stars,
+    this.due,
+    this.notify,
+    this.reference,
+    this.referenceTitle,
+  });
+  final int line, checkStart, checkEnd, stars;
+  final String title;
+  final bool done, deferred;
+  final TaskGroup group;
+  final String? due, notify, reference, referenceTitle;
+  TodoTask? parent;
+  String? warning;
+  bool get waiting =>
+      !done && deferred && (parent == null || !parent!.done || warning != null);
+  DateTime? get dueDate => parseTaskDate(due);
+}
+
+DateTime? parseTaskDate(String? input) {
+  if (input == null) return null;
+  var text = input.trim();
+  final zone = RegExp(r'\s+GMT([+-])(\d{1,2})(?::(\d{2}))?$').firstMatch(text);
+  if (zone != null) {
+    text =
+        '${text.substring(0, zone.start)}${zone[1]}${zone[2]!.padLeft(2, '0')}:${zone[3] ?? '00'}';
+  }
+  try {
+    return DateTime.parse(text);
+  } on FormatException {
+    return null;
+  }
+}
+
+class TodoDocument {
+  TodoDocument._(this.source);
+  final String source;
+  final List<SourceLine> lines = [];
+  final List<TodoTask> tasks = [];
+  final List<TaskGroup> groups = [];
+  final List<String> warnings = [];
+  static final _task = RegExp(
+    r'^(\s*)(?:\{([^|}]+?)(?:\s*\|\s*"(.*?)")?\s*\}\s*)?(->\s*)?\[([ xX]?)\]\s*(.*)$',
+  );
+
+  factory TodoDocument.parse(String source) {
+    final doc = TodoDocument._(source);
+    for (final m in RegExp(r'([^\r\n]*)(\r\n|\r|\n|$)').allMatches(source)) {
+      if (m.start == source.length) break;
+      doc.lines.add(SourceLine(m[1]!, m[2]!));
+    }
+    var list = 'My list';
+    var expectTitle = true;
+    final headings = <String>[];
+    final counters = [0, 0, 0];
+    TodoTask? previous;
+    TaskGroup? group;
+    void closeGroup(int end) {
+      if (group != null) group!.end = end;
+    }
+
+    TaskGroup ensureGroup(int start) {
+      if (group != null) return group!;
+      group = TaskGroup(
+        list,
+        List.of(headings),
+        [list, ...counters.take(headings.length)].join('/'),
+        start,
+      );
+      doc.groups.add(group!);
+      return group!;
+    }
+
+    for (var i = 0; i < doc.lines.length; i++) {
+      var raw = doc.lines[i].text;
+      final bom = i == 0 && raw.startsWith('\uFEFF') ? 1 : 0;
+      if (bom == 1) raw = raw.substring(1);
+      final text = raw.trim();
+      if (text.isEmpty ||
+          text.startsWith('#') ||
+          text == '<Todo-List>' ||
+          text == '</Todo-List>') {
+        continue;
+      }
+      if (text == '---') {
+        closeGroup(i);
+        group = null;
+        expectTitle = true;
+        previous = null;
+        headings.clear();
+        counters.fillRange(0, 3, 0);
+        continue;
+      }
+      final h = RegExp(r'^(={1,3})(.*?)\1$').firstMatch(text);
+      if (h != null) {
+        closeGroup(i);
+        group = null;
+        previous = null;
+        expectTitle = false;
+        final depth = 4 - h[1]!.length;
+        while (headings.length < depth) {
+          headings.add('Untitled');
+        }
+        headings[depth - 1] = h[2]!.trim();
+        headings.removeRange(depth, headings.length);
+        counters[depth - 1]++;
+        for (var d = depth; d < 3; d++) {
+          counters[d] = 0;
+        }
+        ensureGroup(i + 1);
+        continue;
+      }
+      final m = _task.firstMatch(raw);
+      if (m != null) {
+        expectTitle = false;
+        final fields = m[6]!.split(';');
+        String? metadata(String key) {
+          for (final field in fields.skip(1)) {
+            if (field.trim().startsWith('$key ')) {
+              return field.trim().substring(key.length + 1).trim();
+            }
+          }
+          return null;
+        }
+
+        final starField = fields
+            .skip(1)
+            .map((s) => s.trim())
+            .where((s) => RegExp(r'^\*+$').hasMatch(s));
+        final checkStart = raw.indexOf(
+          '[',
+          m[2] == null ? 0 : raw.indexOf('}') + 1,
+        );
+        final task = TodoTask(
+          line: i,
+          title: fields.first.trim(),
+          done: m[5]!.toLowerCase() == 'x',
+          deferred: m[4] != null,
+          group: ensureGroup(i),
+          checkStart: checkStart + bom,
+          checkEnd: raw.indexOf(']', checkStart) + 1 + bom,
+          stars: starField.isEmpty ? 0 : starField.first.length,
+          due: metadata('due'),
+          notify: metadata('notify'),
+          reference: m[2]?.trim(),
+          referenceTitle: m[3],
+        );
+        if (task.deferred && task.reference == null) task.parent = previous;
+        doc.tasks.add(task);
+        previous = task;
+        continue;
+      }
+      if (expectTitle) {
+        list = text;
+        expectTitle = false;
+        ensureGroup(i + 1);
+      } else {
+        doc.warnings.add(
+          'Line ${i + 1}: kept as text, but not recognised as a task or heading.',
+        );
+      }
+    }
+    closeGroup(doc.lines.length);
+    final byAddress = <String, List<TodoTask>>{};
+    final byName = <(String, String), List<TodoTask>>{};
+    for (final task in doc.tasks) {
+      byAddress.putIfAbsent(task.group.address, () => []).add(task);
+      byName.putIfAbsent((task.group.address, task.title), () => []).add(task);
+      if (task.due != null && task.dueDate == null) {
+        doc.warnings.add('Line ${task.line + 1}: unrecognised due date.');
+      }
+    }
+    for (final task in doc.tasks.where((t) => t.deferred)) {
+      if (task.reference != null) {
+        final matches = task.referenceTitle == null
+            ? byAddress[task.reference] ?? <TodoTask>[]
+            : byName[(task.reference!, task.referenceTitle!)] ?? <TodoTask>[];
+        if (matches.length == 1) {
+          task.parent = matches.single;
+        } else {
+          task.warning = matches.isEmpty
+              ? 'Parent not found'
+              : 'Parent reference is ambiguous';
+        }
+      }
+      if (task.parent == null) task.warning ??= 'No parent in this section';
+    }
+    final visited = <TodoTask>{};
+    for (final task in doc.tasks) {
+      final path = <TodoTask>[];
+      final inPath = <TodoTask, int>{};
+      TodoTask? current = task;
+      while (current != null && !visited.contains(current)) {
+        if (inPath.containsKey(current)) {
+          for (final member in path.skip(inPath[current]!)) {
+            member.warning = 'Circular dependency';
+          }
+          break;
+        }
+        inPath[current] = path.length;
+        path.add(current);
+        current = current.parent;
+      }
+      visited.addAll(path);
+    }
+    for (final task in doc.tasks.where((t) => t.warning != null)) {
+      doc.warnings.add('Line ${task.line + 1}: ${task.warning}.');
+    }
+    return doc;
+  }
+
+  String toggle(TodoTask task) {
+    final line = lines[task.line];
+    final replacement = line.text.replaceRange(
+      task.checkStart,
+      task.checkEnd,
+      task.done ? '[]' : '[x]',
+    );
+    return [
+      for (var i = 0; i < lines.length; i++)
+        '${i == task.line ? replacement : lines[i].text}${lines[i].ending}',
+    ].join();
+  }
+
+  String editTask(TodoTask task, String replacement) => [
+    for (var i = 0; i < lines.length; i++)
+      '${i == task.line ? replacement : lines[i].text}${lines[i].ending}',
+  ].join();
+
+  String updateTask(
+    TodoTask task, {
+    required String title,
+    required String due,
+    required String notify,
+    required int stars,
+  }) {
+    final raw = lines[task.line].text;
+    final tail = raw.substring(task.checkEnd);
+    final spacing = RegExp(r'^\s*').firstMatch(tail)![0]!;
+    final fields = tail.split(';');
+    final values = {
+      'due': due.trim(),
+      'notify': notify.trim(),
+      'stars': '*' * stars,
+    };
+    final seen = <String>{};
+    final next = <String>['${spacing.isEmpty ? ' ' : spacing}${title.trim()}'];
+    for (final field in fields.skip(1)) {
+      final trimmed = field.trim();
+      final key = trimmed.startsWith('due ')
+          ? 'due'
+          : trimmed.startsWith('notify ')
+          ? 'notify'
+          : RegExp(r'^\*+$').hasMatch(trimmed)
+          ? 'stars'
+          : null;
+      if (key == null) {
+        next.add(field);
+        continue;
+      }
+      if (seen.add(key) && values[key]!.isNotEmpty) {
+        next.add(' ${key == 'stars' ? '' : '$key '}${values[key]}');
+      }
+    }
+    for (final key in values.keys) {
+      if (!seen.contains(key) && values[key]!.isNotEmpty) {
+        next.add(' ${key == 'stars' ? '' : '$key '}${values[key]}');
+      }
+    }
+    final replacements = <int, String>{
+      task.line: raw.substring(0, task.checkEnd) + next.join(';'),
+    };
+    // Explicit links use names: keep their targets intact when a parent is renamed.
+    if (title.trim() != task.title) {
+      for (final child in tasks.where(
+        (t) => t.reference != null && t.parent == task,
+      )) {
+        final childRaw = replacements[child.line] ?? lines[child.line].text;
+        final begin = childRaw.indexOf('{');
+        final end = childRaw.indexOf('}', begin);
+        replacements[child.line] = childRaw.replaceRange(
+          begin,
+          end + 1,
+          '{${task.group.address} | "${title.trim()}"}',
+        );
+      }
+    }
+    return [
+      for (var i = 0; i < lines.length; i++)
+        '${replacements[i] ?? lines[i].text}${lines[i].ending}',
+    ].join();
+  }
+
+  String get newline =>
+      lines.map((l) => l.ending).where((s) => s.isNotEmpty).firstOrNull ?? '\n';
+
+  String _insert(int index, String text) {
+    final before = lines.take(index).map((l) => l.text + l.ending).join();
+    final after = lines.skip(index).map((l) => l.text + l.ending).join();
+    return '$before${before.isEmpty || before.endsWith('\n') || before.endsWith('\r') ? '' : newline}$text$after';
+  }
+
+  String addCategory(String title, {TaskGroup? parent}) {
+    final name = title.trim();
+    if (name.isEmpty || name.contains(RegExp(r'[\r\n]'))) {
+      throw const FormatException('Enter a name on one line.');
+    }
+    if (parent != null && parent.headings.length >= 3) {
+      throw const FormatException('There are three heading levels.');
+    }
+    var end = lines.indexWhere((l) => l.text.trim() == '</Todo-List>');
+    if (end < 0) end = lines.length;
+    if (parent == null) {
+      return _insert(
+        end,
+        '${groups.isEmpty ? '' : '$newline---$newline$newline'}$name$newline$newline',
+      );
+    }
+    for (var i = parent.start; i < end; i++) {
+      final text = lines[i].text.trim();
+      final heading = RegExp(r'^(={1,3})(.*?)\1$').firstMatch(text);
+      if (text == '---' ||
+          (heading != null &&
+              4 - heading[1]!.length <= parent.headings.length)) {
+        end = i;
+        break;
+      }
+    }
+    final mark = '=' * (3 - parent.headings.length);
+    return _insert(end, '$newline$mark$name$mark$newline');
+  }
+
+  String add(
+    String title,
+    TaskGroup? group, {
+    String due = '',
+    String notify = '',
+    int stars = 0,
+  }) {
+    final newline =
+        lines.map((l) => l.ending).where((s) => s.isNotEmpty).firstOrNull ??
+        '\n';
+    final task =
+        '[] ${title.trim()}${due.trim().isEmpty ? '' : '; due ${due.trim()}'}${notify.trim().isEmpty ? '' : '; notify ${notify.trim()}'}${stars == 0 ? '' : '; ${'*' * stars}'}';
+    if (group == null) {
+      return '$source${source.isEmpty || source.endsWith('\n') ? '' : newline}$task$newline';
+    }
+    final before = lines.take(group.end).map((l) => l.text + l.ending).join();
+    final after = lines.skip(group.end).map((l) => l.text + l.ending).join();
+    return '$before${before.isEmpty || before.endsWith('\n') || before.endsWith('\r') ? '' : newline}$task$newline$after';
+  }
+}

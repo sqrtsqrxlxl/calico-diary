@@ -1,77 +1,66 @@
-# Kronoblok
+# My Apps
 
-A local-first Flutter activity journal for Android and Windows. Every day has 48 half-hour blocks. No account, server, analytics, onboarding copy, or fabricated activity history.
+One Flutter project and one Android/Windows application containing **Kronoblok** and **Plain Tasks**. The home screen is an application picker; the grid button inside each app returns to that menu.
 
-## Use
+The canonical project is this repository. Plain Tasks source, tests, and syntax documentation were consolidated from the neighbouring `35.08 Todo List` project into `lib/apps/plain_tasks/`, `test/plain_tasks/`, and `docs/plain_tasks/`. The original folder is retained as a source backup; it is not a runtime dependency.
 
-- Choose a tag in the right-hand palette, then tap blocks to paint them. Tap a block without an active brush to open its tag picker.
-- Long-press a block, or use **Select**, to select several blocks. Select two endpoints and choose **Range** to include the blocks between them. Choose a tag to fill the selection.
-- Use the eraser to clear blocks. **Undo** (or Ctrl+Z on Windows) reverses the last local block edit. Undo history lasts for the current session.
-- The day timeline has 24 hourly rows, two half-hour cells per row, and hour labels in the left margin. Hours 18–23 and 0–5 are subtly dimmed. Tap the date heading to expand or collapse the calendar; use the arrows or swipe horizontally to change days. **Week** shows a seven-day overview; tap a week column to open that day.
-- **Tags** manages names, 48 preset swatches, a draggable HSL saturation/lightness panel with a hue slider, and custom six-digit hex colors. Archive a tag to remove it from the palette while preserving its history; archived tags can be restored.
-- **Everyday** is included initially. **Focus** is an optional second starter set. Applying a starter set only adds missing tags; it does not reset colors, rename existing tags, or populate time blocks.
+## Data files
 
-## Sync with Syncthing
+Choose **Data folder** and select your existing `My App Data` folder. The app reads its structure, including nested subfolders, and discovers existing app data. You may also choose an individual app's folder. Existing recognized files are opened where they are; the app does not create another `My App Data` wrapper or mount a drive.
 
-1. Create a dedicated folder such as `Documents/Kronoblok` on each device and pair those folders in Syncthing using send-and-receive mode.
-2. In Kronoblok, open the folder icon and choose that same local folder on each device. Android uses the system folder picker and retains permission across restarts. Choose a normal shared-storage subfolder, rather than Android/data or the storage root.
-3. Keep the complete `events` subfolder synced. The app refreshes the folder every 15 seconds while open, when resumed, and after local edits. **Refresh** also imports changes immediately.
-
-Kronoblok does not run or configure Syncthing. The app saves edits locally first, then mirrors them to the selected folder. If that folder is unavailable, logging continues on the device and pending edits are copied when access returns. Disconnecting or changing folders keeps the local journal. Connecting a different folder merges its history with the local journal.
-
-Different blocks merge independently. For conflicting changes to the same block or tag, the later logical timestamp wins; the event ID breaks equal-time ties. Keep device clocks reasonably aligned. Clear operations are retained, so an old device cannot resurrect a block merely by syncing an earlier file.
-
-The local data directory is shown in **Data folder**. On Windows it defaults to `%LOCALAPPDATA%/Kronoblok/data`. Android's private copy is inside the app's files directory; the user-selected shared folder is the portable copy. Before uninstalling, make sure the shared folder has received all edits. Uninstalling removes Android's private copy.
-
-## Data format
+For a new, empty folder, opening each app creates:
 
 ```text
-<selected folder>/
-  events/
-    evt-<32-character event ID>.json
-    ...
+My App Data/
+  Kronoblok/
+    kronoblok.json
+  Plain Tasks/
+    tasks.txt
 ```
 
-Each UTF-8 JSON file is an immutable transaction with `schema: 1`, a random event `id`, a logical microsecond `clock`, and `changes`. Slot keys are local calendar dates plus an index, e.g. `2026-11-03/18` means 09:00–09:30. Each slot holds one tag ID or `null` (clear). Tag records contain their ID, name, ARGB color, and archived status. Timezones do not shift recorded calendar blocks. All days intentionally contain 48 wall-clock slots, including daylight-saving transitions.
+- **Kronoblok:** one readable UTF-8 JSON file containing tags and half-hour records. It has `schema: 1`, `app: kronoblok`, a revision, a logical clock, `tags`, and `slots`. A slot key such as `2026-11-05/18` means 09:00–09:30. The complete current state is stored in this file; no new event files are created.
+- **Plain Tasks:** one UTF-8 text file in the original task syntax. Existing task text, headings, metadata, and dependencies are retained. See [task syntax](docs/plain_tasks/SYNTAX.md).
 
-Events are published via temporary files and rename. Partial files and Syncthing metadata are ignored. Malformed or unsupported event files are preserved and reported; they are not silently overwritten. Do not edit or delete individual event files, enable Syncthing ignore-delete behavior, or sync the app's private settings. Back up the entire selected folder. Version 1.0 retains the complete event history and does not compact it.
+If several databases for the same app are found, opening that app asks which file to use. The folder browser shows the selected folder's real contents. Other app folders are left untouched.
+
+The selected files are authoritative. The app keeps only the open document in memory. It writes edits back to the selected file and remembers the folder and relative filenames in private `workspace.json` settings. There is no private database mirror, connected-folder state, or disconnect action. If the folder is unavailable, saving fails visibly; it never silently saves somewhere else. Missing or corrupt files are preserved rather than reset.
+
+## Syncthing
+
+Pair the `My App Data` folders on your devices in Syncthing, then select each device's local folder in My Apps. Syncthing transfers the ordinary JSON and text files. The app rereads the active files periodically and when resumed.
+
+Let Syncthing finish before switching devices to edit. These are whole-file documents: simultaneous offline edits can produce a Syncthing conflict file, which needs manual resolution. The app refuses stale writes it can detect; it does not claim to merge simultaneous offline databases. Enable Syncthing versioning for history if desired. Do not sync the private device settings, signing keys, or build folders.
+
+Windows writes a flushed temporary sibling file, checks the previous contents again, and replaces the original. Android accesses the selected folder through its system document provider and resolves the relative filename on each read/write. It uses a temporary sibling and a recoverable rename sequence; provider replacement is not a cross-device transaction. Permission to the selected Android folder persists across restarts. No broad storage permission or virtual filesystem is used.
+
+## Upgrade from the separate apps
+
+The Android package ID and release signing key are unchanged from Kronoblok 1.0.0. Installing My Apps 2.0.0 over that APK retains the old app data. Keep the old data until you have checked the migration.
+
+When there is no existing Kronoblok JSON file in the chosen folder, the app converts the previous private event journal and recognized legacy `events` folders into the new single JSON file. Conversion preserves tag edits and activity records. Original event files are left untouched as migration backups and receive no further writes. If a JSON database already exists, that database takes precedence: old private records are not mixed into it.
+
+Plain Tasks discovers existing text files in the chosen folder. On Windows, if a new tasks file is needed, it first checks the old Plain Tasks file setting; otherwise it uses the original scratchpad bundled with that project. On Android, select the folder containing the old tasks file, since another Android application's private settings cannot be read directly.
+
+## Apps
+
+Kronoblok retains its 24-row/two-column timeline, tag painting, range selection, undo, week view, starter sets, 48 color swatches, HSL picker, and hex color entry. Night hours are dimmed from 18:00 to 06:00.
+
+Plain Tasks retains task lists, nested categories, dependencies, My Day/Upcoming/Completed/Everything, search, stars, due/reminder fields, source editing, folding, and undo. Reminder fields are metadata; they do not schedule notifications.
 
 ## Development
 
-Flutter stable 3.44.2 / Dart 3.12.2 were used. There are no third-party runtime Dart plugins. The native bridges only provide the application data path and folder access: Android uses the Storage Access Framework; Windows uses the system folder dialog. Android targets API 36, minimum API 24, with Java 17.
+Flutter 3.44.2 / Dart 3.12.2, with Android API 36, minimum API 24, Java 17, NDK 28.2.13676358, and CMake 3.22.1. There are no third-party Dart runtime plugins.
 
 ```powershell
 flutter pub get
 flutter analyze
 flutter test
-flutter run -d windows
 flutter build windows --release
+./tools/build_release.ps1 -AndroidSdk <your-android-sdk>
 ```
 
-The desktop executable is `build/windows/x64/runner/Release/kronoblok.exe`. Keep the DLLs and `data` directory beside it when copying the application; `data` beside the executable contains Flutter runtime assets, while the activity journal is stored at the separate location above.
+Windows builds `build/windows/x64/runner/Release/my_apps.exe`. Keep it with its DLLs and runtime `data` directory. That runtime directory contains Flutter assets; it is unrelated to the folder you select for your personal data.
 
-The native Android bridge can be compiled independently before APK packaging:
+Release APKs and AABs are versioned under `dist/<version>/`, with SHA-256 checksums. Install the APK on your phone; AAB is the store-distribution bundle. The persistent release key and credentials remain in ignored `.signing/kronoblok-release.jks` and `android/key.properties`. Back up both privately and reuse them for updates. Do not regenerate the key.
 
-```powershell
-./tools/check_android_native.ps1
-```
-
-That script downloads pinned Android API reference libraries and the Kotlin compiler into ignored `.tooling/`, then checks the native source against the installed Flutter embedding. This is a source compilation check, not a full Android Gradle build or device test.
-
-## Signed Android releases
-
-The app is versioned in `pubspec.yaml`. Release builds use a persistent RSA signing key, rather than the debug certificate. The key is stored privately in `.signing/kronoblok-release.jks`, with credentials in `android/key.properties`; both are ignored by Git. Back up both privately and reuse them for every update. The build does not fall back to a debug key.
-
-Install Android SDK Platform 36, Build Tools 36.0.0, platform-tools, and NDK 28.2.13676358. Java 17 is required. Then run:
-
-```powershell
-# First-time signing setup only; never replace an existing release key.
-./tools/create_signing_key.ps1
-./tools/build_release.ps1 -AndroidSdk <your-android-sdk-path>
-```
-
-The release script runs analysis and tests, builds a signed release APK and Android App Bundle, verifies signing and alignment, and writes versioned artifacts with SHA-256 checksums to `dist/<version>/`. The `.apk` is the file to install on your phone; the `.aab` is for distribution through an app store. With USB debugging enabled and the phone authorized, install using `adb install -r <apk-path>`. The first release still needs a real-phone smoke test for the Android folder picker and Syncthing folder access.
-
-Launcher icons can be regenerated with `python tools/make_icons.py` (requires Pillow). The Android folder permission and provider-specific atomic rename behavior still require a phone or emulator smoke test.
-
-References: [Flutter Android deployment](https://docs.flutter.dev/deployment/android), [Android shared document storage](https://developer.android.com/training/data-storage/shared/documents-files), [Kotlin compiler options](https://kotlinlang.org/docs/compiler-reference.html).
+`tools/check_android_native.ps1` independently compiles the Android folder bridge against the installed Flutter embedding. `tools/make_icons.py` regenerates geometric launcher icons using Pillow.

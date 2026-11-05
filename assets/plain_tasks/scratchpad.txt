@@ -1,0 +1,29 @@
+<Todo-List>
+
+My Day
+
+===Section one===
+==Subheading one==
+=Subheading two=
+[] Buy foo; due 2026-11-03 12:23:34 GMT+0; notify 2026-11-03 08:12:12;
+[x] Foobar;
+-> [] Combine foo and foobar;
+# This is a comment.
+# -> means "Not currently active". They're not top of the lists, I don't need to do them at this point.
+# But they are upcoming things. Just not things I should focus on right now. So I don't get distracted.
+# By default their parent is on the previous line.
+-> [] Fools the bars; due 2026-12-10 16:33:23;
+
+===Section Two===
+[] Honoshi;;; *****;
+[] Love;;; **;
+# * means number of stars. Put stars to make tasks stand out.
+[x] Buy water
+
+---
+
+Title two
+
+===Section one===
+{My Day/1/1/1 | "Combine foo and foobar"} -> [] Bartender
+# If there is no parent above you'll need to specify the parent using this syntax

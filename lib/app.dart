@@ -25,7 +25,14 @@ class KronoblokApp extends StatelessWidget {
 }
 
 class JournalHome extends StatefulWidget {
-  const JournalHome({super.key, required this.journal});
+  const JournalHome({
+    super.key,
+    required this.journal,
+    this.onApps,
+    this.onDataFolder,
+  });
+  final VoidCallback? onApps;
+  final VoidCallback? onDataFolder;
   final Journal journal;
   @override
   State<JournalHome> createState() => _JournalHomeState();
@@ -48,7 +55,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     journal.addListener(_changed);
     timer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (!journal.busy) unawaited(_perform(journal.refresh));
+      if (!journal.busy) unawaited(journal.refresh().catchError((Object _) {}));
       if (mounted) setState(() {});
     });
   }
@@ -60,7 +67,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_perform(journal.refresh));
+      unawaited(journal.refresh().catchError((Object _) {}));
     }
   }
 
@@ -223,6 +230,12 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                       ),
                       child: Row(
                         children: [
+                          if (widget.onApps != null)
+                            IconButton(
+                              tooltip: 'Applications',
+                              onPressed: widget.onApps,
+                              icon: const Icon(Icons.apps_rounded),
+                            ),
                           const _BrandMark(),
                           const SizedBox(width: 10),
                           const Text(
@@ -234,18 +247,18 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                             ),
                           ),
                           const Spacer(),
-                          if (journal.syncError != null)
+                          if (journal.fileError != null)
                             IconButton(
-                              tooltip: 'Sync unavailable',
+                              tooltip: 'Data file unavailable',
                               onPressed: _settings,
                               icon: const Icon(
-                                Icons.cloud_off_outlined,
+                                Icons.error_outline,
                                 color: accent,
                               ),
                             ),
                           IconButton(
                             tooltip: 'Data folder',
-                            onPressed: _settings,
+                            onPressed: widget.onDataFolder ?? _settings,
                             icon: const Icon(Icons.folder_outlined, size: 22),
                           ),
                         ],
@@ -1007,149 +1020,39 @@ class _TagEditorState extends State<TagEditor> {
   );
 }
 
-class FolderSettings extends StatefulWidget {
+class FolderSettings extends StatelessWidget {
   const FolderSettings({super.key, required this.journal});
   final Journal journal;
   @override
-  State<FolderSettings> createState() => _FolderSettingsState();
-}
-
-class _FolderSettingsState extends State<FolderSettings> {
-  bool working = false;
-  String? error;
-  Future<void> _run(Future<void> Function() action) async {
-    setState(() {
-      working = true;
-      error = null;
-    });
-    try {
-      await action();
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          error = '$e';
-        });
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          working = false;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.journal,
-    builder: (context, _) {
-      final journal = widget.journal;
-      return SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 4, 24, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Data folder',
-                  style: TextStyle(fontSize: 25, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Icon(
-                      journal.syncError != null
-                          ? Icons.cloud_off_outlined
-                          : journal.sharedPath == null
-                          ? Icons.phone_android_outlined
-                          : Icons.check_circle_outline,
-                      size: 20,
-                      color: muted,
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      journal.busy
-                          ? 'Syncing…'
-                          : journal.syncError != null
-                          ? 'Sync unavailable'
-                          : journal.sharedPath == null
-                          ? 'Local only'
-                          : 'Folder connected',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                if (journal.sharedPath != null)
-                  SelectableText(
-                    journal.sharedPath!,
-                    style: const TextStyle(fontSize: 12, color: muted),
-                  ),
-                if (journal.local is DiskFolder) ...[
-                  const SizedBox(height: 20),
-                  const Text(
-                    'LOCAL COPY',
-                    style: TextStyle(
-                      fontSize: 10,
-                      letterSpacing: 1.4,
-                      color: muted,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  SelectableText(
-                    (journal.local as DiskFolder).directory.parent.path,
-                    style: const TextStyle(fontSize: 12, color: muted),
-                  ),
-                ],
-                if (error != null || journal.syncError != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 20),
-                    child: Text(
-                      error ?? journal.syncError!,
-                      style: const TextStyle(fontSize: 12, color: accent),
-                    ),
-                  ),
-                const SizedBox(height: 26),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: working
-                          ? null
-                          : () => _run(() async {
-                              final path = await journal.pickFolder();
-                              if (path != null) await journal.connect(path);
-                            }),
-                      icon: const Icon(Icons.folder_open, size: 18),
-                      label: Text(
-                        journal.sharedPath == null
-                            ? 'Choose folder'
-                            : 'Change folder',
-                      ),
-                    ),
-                    if (journal.sharedPath != null)
-                      OutlinedButton.icon(
-                        onPressed: working ? null : () => _run(journal.refresh),
-                        icon: const Icon(Icons.sync, size: 18),
-                        label: const Text('Refresh'),
-                      ),
-                    if (journal.sharedPath != null)
-                      TextButton(
-                        onPressed: working
-                            ? null
-                            : () => _run(journal.disconnect),
-                        child: const Text('Disconnect'),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+  Widget build(BuildContext context) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Data file',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
           ),
-        ),
-      );
-    },
+          const SizedBox(height: 18),
+          SelectableText(journal.file.displayPath),
+          if (journal.fileError != null) ...[
+            const SizedBox(height: 12),
+            Text(journal.fileError!, style: const TextStyle(color: accent)),
+          ],
+          const SizedBox(height: 18),
+          OutlinedButton.icon(
+            onPressed: () async {
+              try {
+                await journal.refresh();
+              } catch (_) {}
+            },
+            icon: const Icon(Icons.refresh),
+            label: const Text('Reload'),
+          ),
+        ],
+      ),
+    ),
   );
 }

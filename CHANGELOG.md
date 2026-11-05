@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0 — 2026-11-05
+
+- Combined Kronoblok and Plain Tasks in one My Apps launcher and Flutter project.
+- Added a shared data-folder browser that discovers app files in existing subfolders.
+- Replaced Kronoblok's private/mirrored event stores with one authoritative JSON file in the selected folder.
+- Plain Tasks opens its existing text file in place, retaining task syntax, hierarchy, dependencies, search, and editing.
+- Existing Kronoblok events can be converted once to JSON; originals are preserved and existing JSON databases take precedence.
+- Missing, changed, or inaccessible files raise an error instead of silently using a private copy or recreating deleted data.
+- Retained the Android package ID and release key so this APK updates Kronoblok 1.0.0 in place.
+
 ## 1.0.0 — 2026-11-03
 
 - Android and Windows activity journal with 48 half-hour blocks per day.

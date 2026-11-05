@@ -1,0 +1,173 @@
+import 'package:flutter/material.dart';
+import 'document.dart';
+
+class CategoryNode {
+  CategoryNode(this.title, this.list, this.address, this.level);
+  final String title, list, address;
+  final int level;
+  TaskGroup? group;
+  final List<CategoryNode> children = [];
+}
+
+List<CategoryNode> categoryTree(TodoDocument document) {
+  final roots = <CategoryNode>[];
+  final nodes = <String, CategoryNode>{};
+  for (final group in document.groups) {
+    var node = nodes[group.list];
+    if (node == null) {
+      node = CategoryNode(group.list, group.list, group.list, 0);
+      roots.add(node);
+      nodes[group.list] = node;
+    }
+    final path = group.address
+        .substring(group.list.length)
+        .split('/')
+        .where((s) => s.isNotEmpty)
+        .toList();
+    var address = group.list;
+    for (var i = 0; i < group.headings.length; i++) {
+      address = '$address/${path[i]}';
+      var child = nodes[address];
+      if (child == null) {
+        child = CategoryNode(group.headings[i], group.list, address, i + 1);
+        node!.children.add(child);
+        nodes[address] = child;
+      }
+      node = child;
+    }
+    node!.group = group;
+  }
+  return roots;
+}
+
+class SectionTree extends StatefulWidget {
+  const SectionTree({
+    super.key,
+    required this.document,
+    required this.onSelected,
+    this.selected,
+    this.onAdd,
+    this.onlyList,
+  });
+  final TodoDocument document;
+  final String? selected, onlyList;
+  final ValueChanged<CategoryNode> onSelected;
+  final ValueChanged<CategoryNode>? onAdd;
+  @override
+  State<SectionTree> createState() => _SectionTreeState();
+}
+
+class _SectionTreeState extends State<SectionTree> {
+  final folded = <String>{};
+  @override
+  Widget build(BuildContext context) {
+    final nodes = <CategoryNode>[];
+    void walk(CategoryNode node) {
+      nodes.add(node);
+      if (!folded.contains(node.address)) {
+        for (final child in node.children) {
+          walk(child);
+        }
+      }
+    }
+
+    for (final root in categoryTree(widget.document)) {
+      if (widget.onlyList == null || root.list == widget.onlyList) walk(root);
+    }
+    return ListView.builder(
+      padding: EdgeInsets.zero,
+      itemCount: nodes.length,
+      itemBuilder: (context, i) {
+        final node = nodes[i];
+        return Padding(
+          padding: EdgeInsets.only(left: node.level * 10.0),
+          child: Material(
+            color: node.address == widget.selected
+                ? const Color(0xFFE2E9DE)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(6),
+            child: Row(
+              children: [
+                if (node.children.isNotEmpty)
+                  IconButton(
+                    tooltip:
+                        '${folded.contains(node.address) ? 'Expand' : 'Fold'} tree ${node.title}',
+                    constraints: const BoxConstraints.tightFor(
+                      width: 24,
+                      height: 34,
+                    ),
+                    padding: EdgeInsets.zero,
+                    icon: Icon(
+                      folded.contains(node.address)
+                          ? Icons.chevron_right
+                          : Icons.expand_more,
+                      size: 17,
+                    ),
+                    onPressed: () => setState(() {
+                      if (!folded.add(node.address)) {
+                        folded.remove(node.address);
+                      }
+                    }),
+                  )
+                else
+                  const SizedBox(width: 24),
+                Expanded(
+                  child: InkWell(
+                    onTap: node.group == null
+                        ? null
+                        : () => widget.onSelected(node),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        children: [
+                          Icon(
+                            node.level == 0
+                                ? Icons.list_alt_rounded
+                                : Icons.segment,
+                            size: 14,
+                            color: const Color(0xFF748176),
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Tooltip(
+                              message: node.title,
+                              child: Text(
+                                node.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: node.level == 0
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (widget.onAdd != null &&
+                    node.level < 3 &&
+                    node.group != null)
+                  IconButton(
+                    tooltip:
+                        'Add ${node.level == 0 ? 'section' : 'subheading'} in ${node.title}',
+                    constraints: const BoxConstraints.tightFor(
+                      width: 24,
+                      height: 34,
+                    ),
+                    padding: EdgeInsets.zero,
+                    onPressed: () => widget.onAdd!(node),
+                    icon: const Icon(Icons.add, size: 15),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
