@@ -95,7 +95,10 @@ class AppWorkspace extends ChangeNotifier {
               matches[PersonalApp.kronoblok]!.add(entry.path);
             }
           } catch (_) {
-            if (entry.name.toLowerCase() == 'media-log.json') {
+            if ({
+              'media-log.json',
+              'mochalist.json',
+            }.contains(entry.name.toLowerCase())) {
               matches[PersonalApp.media]!.add(entry.path);
             }
             if (entry.name.toLowerCase() == 'kronoblok.json') {
@@ -144,7 +147,7 @@ class AppWorkspace extends ChangeNotifier {
   }
 
   String defaultPath(PersonalApp app) {
-    if (app == PersonalApp.media) return 'Media Log/media-log.json';
+    if (app == PersonalApp.media) return 'MochaList/mochalist.json';
     if (app == PersonalApp.kronoblok && legacyEventPaths.length == 1) {
       final parent = legacyEventPaths.single.split('/')..removeLast();
       return [...parent, 'kronoblok.json'].join('/');

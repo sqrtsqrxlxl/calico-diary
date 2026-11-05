@@ -3,5 +3,5 @@ import 'suite.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MyAppsApp());
+  runApp(const ToolboxApp());
 }

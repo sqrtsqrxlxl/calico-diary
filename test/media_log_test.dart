@@ -21,7 +21,7 @@ MediaEntry example({String id = 'stable-entry', double? rating}) => MediaEntry(
 );
 
 void main() {
-  testWidgets('Media Log opens from the shared launcher and returns to it', (
+  testWidgets('MochaList opens from the shared launcher and returns to it', (
     tester,
   ) async {
     final root = MemoryDirectory();
@@ -30,16 +30,16 @@ void main() {
         .encode();
     final workspace = AppWorkspace();
     await workspace.use(root);
-    await tester.pumpWidget(MyAppsApp(workspace: workspace));
+    await tester.pumpWidget(ToolboxApp(workspace: workspace));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Media Log'));
+    await tester.tap(find.text('MochaList'));
     await tester.pumpAndSettle();
     expect(find.text('The Trial'), findsOneWidget);
     await tester.tap(find.byTooltip('Applications'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    expect(find.text('My Apps'), findsOneWidget);
+    expect(find.text('Toolbox'), findsOneWidget);
     expect(root.files.length, 1);
     await tester.pumpWidget(const SizedBox());
     workspace.dispose();
@@ -48,7 +48,7 @@ void main() {
     'single-file persistence distinguishes unrated and zero; tag rename and undo preserve entry IDs',
     () async {
       final root = MemoryDirectory();
-      final file = DataFile(root, 'Media Log/media-log.json');
+      final file = DataFile(root, 'MochaList/media-log.json');
       final model = MediaController(file);
       await model.initialize();
       await model.saveEntry(example(rating: 0));
@@ -67,7 +67,7 @@ void main() {
       await reopened.removeEntry('stable-entry');
       await reopened.undo();
       expect(reopened.document.entries.single.id, 'stable-entry');
-      expect(root.files.keys, ['Media Log/media-log.json']);
+      expect(root.files.keys, ['MochaList/media-log.json']);
       model.dispose();
       reopened.dispose();
     },

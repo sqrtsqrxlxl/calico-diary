@@ -39,7 +39,7 @@ class MediaController extends ChangeNotifier {
     var source = await file.read();
     if (source == null) {
       if (!createIfMissing) {
-        throw const FileSystemException('Your Media Log database is missing.');
+        throw const FileSystemException('Your MochaList database is missing.');
       }
       source = MediaDocument.empty().encode();
       await file.write(source, expected: null);
@@ -50,7 +50,7 @@ class MediaController extends ChangeNotifier {
   Future<void> refresh() => _serial(() async {
     final source = await file.read();
     if (source == null) {
-      throw const FileSystemException('Your Media Log database is missing.');
+      throw const FileSystemException('Your MochaList database is missing.');
     }
     if (source == _source) return;
     final next = MediaDocument.decode(source);
@@ -59,7 +59,7 @@ class MediaController extends ChangeNotifier {
     _undo = null;
   });
   Future<void> _commit(MediaDocument next, {bool undo = false}) async {
-    if (_source == null) throw StateError('Open a Media Log database first.');
+    if (_source == null) throw StateError('Open a MochaList database first.');
     final encoded = next.encode();
     final checked = MediaDocument.decode(encoded);
     await file.write(encoded, expected: _source);

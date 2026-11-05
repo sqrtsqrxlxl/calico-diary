@@ -16,28 +16,31 @@ void main() {
     expect(dayKey(shiftDay(DateTime(2028, 2, 28), 1)), '2028-02-29');
     expect(hoursLabel(3), '1.5h');
   });
-  test(
-    'one authoritative JSON file survives restart, clear and undo',
-    () async {
-      final root = MemoryDirectory();
-      final file = DataFile(root, 'Kronoblok/kronoblok.json');
-      final journal = Journal(file: file);
-      await journal.initialize();
-      await journal.paint(day, [0, 1, 47], 'work');
-      await journal.paint(day, [1], null);
-      await journal.undo();
-      expect(root.files.keys, ['Kronoblok/kronoblok.json']);
-      final json = jsonDecode(root.files.values.single) as Map;
-      expect(json['app'], 'kronoblok');
-      expect(json['slots'].length, 3);
-      expect(json.containsKey('events'), false);
-      final reopened = Journal(file: file);
-      await reopened.initialize();
-      expect(reopened.state.slots, journal.state.slots);
-      journal.dispose();
-      reopened.dispose();
-    },
-  );
+  test('monthly JSON survives restart, clear and undo', () async {
+    final root = MemoryDirectory();
+    final file = DataFile(root, 'Kronoblok/kronoblok.json');
+    final journal = Journal(file: file);
+    await journal.initialize();
+    await journal.paint(day, [0, 1, 47], 'work');
+    await journal.paint(day, [1], null);
+    await journal.undo();
+    expect(root.files.keys, [
+      'Kronoblok/kronoblok.json',
+      'Kronoblok/kronoblok.months/2026-11.json',
+    ]);
+    final json = jsonDecode(root.files[file.path]!) as Map;
+    expect(json['app'], 'kronoblok');
+    expect(json['schema'], 2);
+    expect(json.containsKey('slots'), false);
+    final month = jsonDecode(root.files[journal.monthPath('2026-11')]!) as Map;
+    expect(month['slots'].length, 3);
+    expect(json.containsKey('events'), false);
+    final reopened = Journal(file: file);
+    await reopened.initialize();
+    expect(reopened.state.slots, journal.state.slots);
+    journal.dispose();
+    reopened.dispose();
+  });
   test(
     'stale edits are refused, reload reads external changes and resets undo',
     () async {

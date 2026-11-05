@@ -141,7 +141,7 @@ class MediaDocument {
               as Map<String, dynamic>;
       if (value['app'] != 'media_log' || value['schema'] != schema) {
         throw const FormatException(
-          'Unsupported Media Log database version. Update the app; the file has been preserved.',
+          'Unsupported MochaList database version. Update the app; the file has been preserved.',
         );
       }
       final tags = (value['tags'] as List)
@@ -164,7 +164,7 @@ class MediaDocument {
       rethrow;
     } catch (_) {
       throw const FormatException(
-        'Cannot read Media Log data. The file has been preserved.',
+        'Cannot read MochaList data. The file has been preserved.',
       );
     }
   }

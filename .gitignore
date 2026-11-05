@@ -36,6 +36,7 @@ migrate_working_dir/
 /.tooling/
 /dist/
 /.signing/
+/archives/
 
 # Symbolication related
 app.*.symbols

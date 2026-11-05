@@ -1,8 +1,8 @@
-# My Apps
+# Toolbox
 
-One Flutter project and one Android/Windows application containing **Kronoblok**, **Plain Tasks**, and **Media Log**. The home screen is an application picker; the grid button inside each app returns to that menu.
+One Flutter project and one Android/Windows application containing **Kronoblok**, **Plain Tasks**, and **MochaList**. The home screen is an application picker; the grid button inside each app returns to that menu.
 
-The canonical project is this repository. Plain Tasks source, tests, and syntax documentation were consolidated from the neighbouring `35.08 Todo List` project into `lib/apps/plain_tasks/`, `test/plain_tasks/`, and `docs/plain_tasks/`. The original folder is retained as a source backup; it is not a runtime dependency.
+The canonical project is this repository. Plain Tasks source, tests, and syntax documentation were consolidated from the neighbouring `35.08 Todo List` project into `lib/apps/plain_tasks/`, `test/plain_tasks/`, and `docs/plain_tasks/`. The old folder has been removed after preserving its source, Git metadata, and scratchpad in the ignored local `archives/plain-tasks-original.zip`; it is not a runtime dependency. The consolidated project folder is `35.09 Toolbox`.
 
 ## Data files
 
@@ -14,13 +14,16 @@ For a new, empty folder, opening each app creates:
 My App Data/
   Kronoblok/
     kronoblok.json
+    kronoblok.months/
+      2026-11.json
   Plain Tasks/
     tasks.txt
-  Media Log/
-    media-log.json
+  MochaList/
+    mochalist.json
 ```
 
-- **Kronoblok:** one readable UTF-8 JSON file containing tags and half-hour records. It has `schema: 1`, `app: kronoblok`, a revision, a logical clock, `tags`, and `slots`. A slot key such as `2026-11-05/18` means 09:00–09:30. The complete current state is stored in this file; no new event files are created.
+- **Kronoblok:** `kronoblok.json` contains tags and settings (`schema: 2`, `app: kronoblok`, `storage: monthly`). Its sibling `kronoblok.months/` folder contains `YYYY-MM.json` activity files (`schema: 1`, `app: kronoblok_month`). A slot key such as `2026-11-05/18` means 09:00–09:30. Painting or erasing writes only the affected month; tag changes write only settings. Empty months are retained after erasing. A custom settings filename such as `personal.json` uses `personal.months/` beside it.
+- **MochaList:** one JSON collection file; older `Media Log/media-log.json` files remain discoverable and are opened in place.
 - **Plain Tasks:** one UTF-8 text file in the original task syntax. Existing task text, headings, metadata, and dependencies are retained. See [task syntax](docs/plain_tasks/SYNTAX.md).
 
 If several databases for the same app are found, opening that app asks which file to use. The folder browser shows the selected folder's real contents. Other app folders are left untouched.
@@ -29,17 +32,19 @@ The selected files are authoritative. The app keeps only the open document in me
 
 ## Syncthing
 
-Pair the `My App Data` folders on your devices in Syncthing, then select each device's local folder in My Apps. Syncthing transfers the ordinary JSON and text files. The app rereads the active files periodically and when resumed.
+Pair the `My App Data` folders on your devices in Syncthing, then select each device's local folder in Toolbox. Syncthing transfers the ordinary JSON and text files. The app rereads the active files periodically and when resumed.
 
-Let Syncthing finish before switching devices to edit. These are whole-file documents: simultaneous offline edits can produce a Syncthing conflict file, which needs manual resolution. The app refuses stale writes it can detect; it does not claim to merge simultaneous offline databases. Enable Syncthing versioning for history if desired. Do not sync the private device settings, signing keys, or build folders.
+Let Syncthing finish before switching devices to edit. Each month is an independent document, so edits to different months do not rewrite the same activity file. Concurrent edits to the same month, tag settings, MochaList file, or tasks file can still produce a Syncthing conflict file requiring manual resolution. The app refuses stale writes it can detect; it does not merge simultaneous offline edits. Sync the entire app folder, including settings and all monthly files. Known monthly files disappearing during an open session produce an error; a month absent when first opening a folder is treated as untracked history, so let Syncthing finish before opening the app. Enable Syncthing versioning for history if desired. Do not sync the private device settings, signing keys, or build folders.
 
 Windows writes a flushed temporary sibling file, checks the previous contents again, and replaces the original. Android accesses the selected folder through its system document provider and resolves the relative filename on each read/write. It uses a temporary sibling and a recoverable rename sequence; provider replacement is not a cross-device transaction. Permission to the selected Android folder persists across restarts. No broad storage permission or virtual filesystem is used.
 
 ## Upgrade from the separate apps
 
-The Android package ID and release signing key are unchanged from Kronoblok 1.0.0. Installing My Apps 2.0.0 over that APK retains the old app data. Keep the old data until you have checked the migration.
+The Android package ID and release signing key are unchanged from Kronoblok 1.0.0. Installing Toolbox 2.2.0 over that APK retains the old app data. Keep the old data until you have checked the migration.
 
-When there is no existing Kronoblok JSON file in the chosen folder, the app converts the previous private event journal and recognized legacy `events` folders into the new single JSON file. Conversion preserves tag edits and activity records. Original event files are left untouched as migration backups and receive no further writes. If a JSON database already exists, that database takes precedence: old private records are not mixed into it.
+Opening an existing schema 1 Kronoblok JSON file splits its activity into monthly files and preserves its original contents as `kronoblok.json.v1-<revision>.bak`. The monthly files are written before the settings file switches to schema 2. An interrupted migration can resume; differing existing monthly files are refused rather than overwritten. Older APKs cannot read schema 2, so update both devices before continuing to edit.
+
+When no settings file exists, recognized legacy event journals can also migrate directly into monthly storage. Original event files remain untouched. An existing settings file always takes precedence over private legacy events.
 
 Plain Tasks discovers existing text files in the chosen folder. On Windows, if a new tasks file is needed, it first checks the old Plain Tasks file setting; otherwise it uses the original scratchpad bundled with that project. On Android, select the folder containing the old tasks file, since another Android application's private settings cannot be read directly.
 
@@ -51,11 +56,11 @@ Choose a tag, then drag from one half-hour block to another to paint the inclusi
 
 Plain Tasks retains task lists, nested categories, dependencies, My Day/Upcoming/Completed/Everything, search, stars, due/reminder fields, source editing, folding, and undo. Reminder fields are metadata; they do not schedule notifications.
 
-## Media Log data and compatibility
+## MochaList data and compatibility
 
-Media Log is a text-only collection for books, films, anime, plays, musicals, stage shows, and TV drama, with editable tags. Entries have a title, optional description, one tag, status, and optional 0–5 rating in increments of 0.5. Unrated and zero are distinct. Status sections are Wish list, In progress, Finished, On hold, and Dropped. Use the grouping button for tag sections, or the filter button to show one tag.
+MochaList is a text-only collection for books, films, anime, plays, musicals, stage shows, and TV drama, with editable tags. Entries have a title, optional description, one tag, status, and optional 0–5 rating in increments of 0.5. Unrated and zero are distinct. Status sections are Wish list, In progress, Finished, On hold, and Dropped. Use the grouping button for tag sections, or the filter button to show one tag.
 
-`Media Log/media-log.json` is the only authoritative Media Log database, discovered and saved through the same chosen-folder system as the other apps. Its data schema is independent of the APK version. Schema 1 stores `app: media_log`, a revision, `tags`, and `entries`. Entries and tags have stable IDs: editing titles, renaming tags, archiving tags, and app updates do not replace those IDs. Tag archiving retains existing entry links. Entry timestamps are UTC ISO-8601 strings; status IDs are `planned`, `in_progress`, `finished`, `on_hold`, and `dropped`. Ratings are null or numbers from 0 through 5 at half-point increments.
+For a new collection, `MochaList/mochalist.json` is the authoritative MochaList database. Existing Media Log files keep their original paths and `app: media_log` identity. Both are discovered and saved through the same chosen-folder system as the other apps. Its data schema is independent of the APK version. Schema 1 stores `app: media_log`, a revision, `tags`, and `entries`. Entries and tags have stable IDs: editing titles, renaming tags, archiving tags, and app updates do not replace those IDs. Tag archiving retains existing entry links. Entry timestamps are UTC ISO-8601 strings; status IDs are `planned`, `in_progress`, `finished`, `on_hold`, and `dropped`. Ratings are null or numbers from 0 through 5 at half-point increments.
 
 The reader/writer preserves unknown fields at database, entry, and tag level, so future metadata or import identifiers can be added without losing them on a subsequent edit. Unsupported schema versions are refused without rewriting the file. Future breaking format changes must use an explicit migration rather than reset user data. Undo reverses the most recent saved change in the current session; external reload clears undo to avoid replacing another device's changes.
 
@@ -73,7 +78,7 @@ flutter build windows --release
 ./tools/build_release.ps1 -AndroidSdk <your-android-sdk>
 ```
 
-Windows builds `build/windows/x64/runner/Release/my_apps.exe`. Keep it with its DLLs and runtime `data` directory. That runtime directory contains Flutter assets; it is unrelated to the folder you select for your personal data.
+Windows builds `build/windows/x64/runner/Release/toolbox.exe`. Keep it with its DLLs and runtime `data` directory. That runtime directory contains Flutter assets; it is unrelated to the folder you select for your personal data.
 
 Release APKs and AABs are versioned under `dist/<version>/`, with SHA-256 checksums. Install the APK on your phone; AAB is the store-distribution bundle. The persistent release key and credentials remain in ignored `.signing/kronoblok-release.jks` and `android/key.properties`. Back up both privately and reuse them for updates. Do not regenerate the key.
 

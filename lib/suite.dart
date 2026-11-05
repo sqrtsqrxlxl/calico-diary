@@ -6,12 +6,12 @@ import 'workspace.dart';
 import 'apps/plain_tasks/main.dart' as tasks;
 import 'apps/media_log/view.dart';
 
-class MyAppsApp extends StatelessWidget {
-  const MyAppsApp({super.key, this.workspace});
+class ToolboxApp extends StatelessWidget {
+  const ToolboxApp({super.key, this.workspace});
   final AppWorkspace? workspace;
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'My Apps',
+    title: 'Toolbox',
     debugShowCheckedModeBanner: false,
     theme: appTheme,
     home: AppLibrary(initialWorkspace: workspace),
@@ -200,7 +200,7 @@ class _AppLibraryState extends State<AppLibrary> {
                           const SizedBox(width: 10),
                           const Expanded(
                             child: Text(
-                              'My Apps',
+                              'Toolbox',
                               style: TextStyle(
                                 fontSize: 27,
                                 fontWeight: FontWeight.w600,
@@ -255,7 +255,7 @@ class _AppLibraryState extends State<AppLibrary> {
                             ),
                             const SizedBox(height: 14),
                             _AppCard(
-                              title: 'Media Log',
+                              title: 'MochaList',
                               icon: Icons.local_library_outlined,
                               color: const Color(0xff7181a4),
                               onTap: busy

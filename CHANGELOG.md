@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 2.2.0 — 2026-11-05
 
+- Renamed the suite to Toolbox and Media Log to MochaList, preserving existing data locations, stable IDs, Android package ID, and signing key.
+- Kronoblok now stores tags in schema 2 settings and activity in separate monthly JSON files; edits write only the affected month.
+- Automatic migration of schema 1 history, with a preserved original backup and resumable interrupted migration.
+- Consolidated the project as 35.09 Toolbox and archived the original Plain Tasks source before removing its separate folder.
 - Drag across Kronoblok half-hour cells to paint or erase a time range, with a live preview and one undo step per stroke.
 - Hold a painting stroke near the timeline edges to scroll through the day.
 - Scroll using the hour gutter or hand tool, and swipe the date bar to change days without painting.

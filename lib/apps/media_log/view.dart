@@ -160,7 +160,7 @@ class _MediaLogHomeState extends State<MediaLogHome>
                       ),
                       const Expanded(
                         child: Text(
-                          'Media Log',
+                          'MochaList',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
