@@ -1,0 +1,171 @@
+import 'dart:convert';
+import '../../model.dart' show newId;
+
+enum MediaStatus {
+  planned('planned', 'Wish list'),
+  active('in_progress', 'In progress'),
+  finished('finished', 'Finished'),
+  onHold('on_hold', 'On hold'),
+  dropped('dropped', 'Dropped');
+
+  const MediaStatus(this.id, this.label);
+  final String id, label;
+  static MediaStatus parse(Object? id) =>
+      values.firstWhere((status) => status.id == id);
+}
+
+class MediaTag {
+  const MediaTag({
+    required this.id,
+    required this.name,
+    this.archived = false,
+    this.extra = const {},
+  });
+  final String id, name;
+  final bool archived;
+  final Map<String, dynamic> extra;
+  Map<String, dynamic> toJson() => {
+    ...extra,
+    'id': id,
+    'name': name,
+    'archived': archived,
+  };
+  factory MediaTag.fromJson(Map<String, dynamic> value) {
+    final tag = MediaTag(
+      id: value['id'] as String,
+      name: value['name'] as String,
+      archived: value['archived'] as bool? ?? false,
+      extra: Map.of(value),
+    );
+    if (tag.id.isEmpty || tag.name.trim().isEmpty || tag.name.length > 80) {
+      throw const FormatException('Invalid tag');
+    }
+    return tag;
+  }
+}
+
+class MediaEntry {
+  const MediaEntry({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.tagId,
+    required this.status,
+    required this.createdAt,
+    required this.updatedAt,
+    this.rating,
+    this.extra = const {},
+  });
+  final String id, title, description, tagId, createdAt, updatedAt;
+  final MediaStatus status;
+  final double? rating;
+  final Map<String, dynamic> extra;
+  Map<String, dynamic> toJson() => {
+    ...extra,
+    'id': id,
+    'title': title,
+    'description': description,
+    'tagId': tagId,
+    'status': status.id,
+    'rating': rating,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+  };
+  factory MediaEntry.fromJson(Map<String, dynamic> value) {
+    final entry = MediaEntry(
+      id: value['id'] as String,
+      title: value['title'] as String,
+      description: value['description'] as String? ?? '',
+      tagId: value['tagId'] as String,
+      status: MediaStatus.parse(value['status']),
+      rating: (value['rating'] as num?)?.toDouble(),
+      createdAt: value['createdAt'] as String,
+      updatedAt: value['updatedAt'] as String,
+      extra: Map.of(value),
+    );
+    if (entry.id.isEmpty ||
+        entry.title.trim().isEmpty ||
+        entry.title.length > 300 ||
+        entry.description.length > 10000 ||
+        DateTime.tryParse(entry.createdAt) == null ||
+        DateTime.tryParse(entry.updatedAt) == null ||
+        (entry.rating != null &&
+            (!entry.rating!.isFinite ||
+                entry.rating! < 0 ||
+                entry.rating! > 5 ||
+                entry.rating! * 2 != (entry.rating! * 2).round()))) {
+      throw const FormatException('Invalid entry');
+    }
+    return entry;
+  }
+}
+
+class MediaDocument {
+  const MediaDocument({
+    required this.tags,
+    required this.entries,
+    this.extra = const {},
+  });
+  final List<MediaTag> tags;
+  final List<MediaEntry> entries;
+  final Map<String, dynamic> extra;
+  static const schema = 1;
+  factory MediaDocument.empty() => MediaDocument(
+    tags: [
+      for (final pair in const {
+        'book': 'Book',
+        'play': 'Play',
+        'stage-show': 'Stage show',
+        'musical': 'Musical',
+        'film': 'Film',
+        'anime': 'Anime',
+        'tv-drama': 'TV drama',
+        'other': 'Other',
+      }.entries)
+        MediaTag(id: pair.key, name: pair.value),
+    ],
+    entries: [],
+  );
+  MediaDocument copyWith({List<MediaTag>? tags, List<MediaEntry>? entries}) =>
+      MediaDocument(
+        tags: tags ?? this.tags,
+        entries: entries ?? this.entries,
+        extra: extra,
+      );
+  String encode() =>
+      '${const JsonEncoder.withIndent('  ').convert({...extra, 'schema': schema, 'app': 'media_log', 'revision': newId(), 'tags': tags.map((tag) => tag.toJson()).toList(), 'entries': entries.map((entry) => entry.toJson()).toList()})}\n';
+  factory MediaDocument.decode(String source) {
+    try {
+      final value =
+          jsonDecode(source.startsWith('\uFEFF') ? source.substring(1) : source)
+              as Map<String, dynamic>;
+      if (value['app'] != 'media_log' || value['schema'] != schema) {
+        throw const FormatException(
+          'Unsupported Media Log database version. Update the app; the file has been preserved.',
+        );
+      }
+      final tags = (value['tags'] as List)
+          .map(
+            (row) => MediaTag.fromJson(Map<String, dynamic>.from(row as Map)),
+          )
+          .toList();
+      final entries = (value['entries'] as List)
+          .map(
+            (row) => MediaEntry.fromJson(Map<String, dynamic>.from(row as Map)),
+          )
+          .toList();
+      if (tags.map((tag) => tag.id).toSet().length != tags.length ||
+          entries.map((entry) => entry.id).toSet().length != entries.length ||
+          entries.any((entry) => !tags.any((tag) => tag.id == entry.tagId))) {
+        throw const FormatException('Invalid or duplicate identifiers');
+      }
+      return MediaDocument(tags: tags, entries: entries, extra: Map.of(value));
+    } on FormatException {
+      rethrow;
+    } catch (_) {
+      throw const FormatException(
+        'Cannot read Media Log data. The file has been preserved.',
+      );
+    }
+  }
+}

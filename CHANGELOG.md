@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0 — 2026-11-05
+
+- Added Media Log as the third application in My Apps.
+- Text-only entries with title, description, editable media tags, five status sections, and optional half-point ratings from 0 to 5.
+- Search, tag filtering, grouping by tag or status, editing, deletion, and undo.
+- One authoritative media-log.json file in the selected data folder, with stable IDs, schema versioning, and preservation of unknown extension fields.
+- MyAnimeList/Bangumi and other website imports remain deferred.
+
 ## 2.0.1 — 2026-11-05
 
 - Increased phone timeline rows to at least 40 logical pixels for larger half-hour cells.

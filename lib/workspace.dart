@@ -7,8 +7,9 @@ import 'storage.dart';
 import 'model.dart';
 import 'apps/plain_tasks/storage.dart' as tasks;
 import 'apps/plain_tasks/controller.dart';
+import 'apps/media_log/controller.dart';
 
-enum PersonalApp { kronoblok, tasks }
+enum PersonalApp { kronoblok, tasks, media }
 
 class AppWorkspace extends ChangeNotifier {
   AppWorkspace({this.settingsFile, this.support, this.directory});
@@ -87,10 +88,16 @@ class AppWorkspace extends ChangeNotifier {
             final value = jsonDecode(
               source.startsWith('\uFEFF') ? source.substring(1) : source,
             );
+            if (value is Map && value['app'] == 'media_log') {
+              matches[PersonalApp.media]!.add(entry.path);
+            }
             if (value is Map && value['app'] == 'kronoblok') {
               matches[PersonalApp.kronoblok]!.add(entry.path);
             }
           } catch (_) {
+            if (entry.name.toLowerCase() == 'media-log.json') {
+              matches[PersonalApp.media]!.add(entry.path);
+            }
             if (entry.name.toLowerCase() == 'kronoblok.json') {
               matches[PersonalApp.kronoblok]!.add(entry.path);
             }
@@ -137,6 +144,7 @@ class AppWorkspace extends ChangeNotifier {
   }
 
   String defaultPath(PersonalApp app) {
+    if (app == PersonalApp.media) return 'Media Log/media-log.json';
     if (app == PersonalApp.kronoblok && legacyEventPaths.length == 1) {
       final parent = legacyEventPaths.single.split('/')..removeLast();
       return [...parent, 'kronoblok.json'].join('/');
@@ -206,6 +214,20 @@ class AppWorkspace extends ChangeNotifier {
       return journal;
     } catch (_) {
       journal.dispose();
+      rethrow;
+    }
+  }
+
+  Future<MediaController> openMedia(String path) async {
+    final controller = MediaController(DataFile(directory!, path));
+    try {
+      await controller.initialize(
+        createIfMissing: !bindings.containsKey(PersonalApp.media),
+      );
+      await remember(PersonalApp.media, path);
+      return controller;
+    } catch (_) {
+      controller.dispose();
       rethrow;
     }
   }

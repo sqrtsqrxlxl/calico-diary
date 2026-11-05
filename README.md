@@ -1,6 +1,6 @@
 # My Apps
 
-One Flutter project and one Android/Windows application containing **Kronoblok** and **Plain Tasks**. The home screen is an application picker; the grid button inside each app returns to that menu.
+One Flutter project and one Android/Windows application containing **Kronoblok**, **Plain Tasks**, and **Media Log**. The home screen is an application picker; the grid button inside each app returns to that menu.
 
 The canonical project is this repository. Plain Tasks source, tests, and syntax documentation were consolidated from the neighbouring `35.08 Todo List` project into `lib/apps/plain_tasks/`, `test/plain_tasks/`, and `docs/plain_tasks/`. The original folder is retained as a source backup; it is not a runtime dependency.
 
@@ -16,6 +16,8 @@ My App Data/
     kronoblok.json
   Plain Tasks/
     tasks.txt
+  Media Log/
+    media-log.json
 ```
 
 - **Kronoblok:** one readable UTF-8 JSON file containing tags and half-hour records. It has `schema: 1`, `app: kronoblok`, a revision, a logical clock, `tags`, and `slots`. A slot key such as `2026-11-05/18` means 09:00–09:30. The complete current state is stored in this file; no new event files are created.
@@ -46,6 +48,16 @@ Plain Tasks discovers existing text files in the chosen folder. On Windows, if a
 Kronoblok retains its 24-row/two-column timeline, tag painting, range selection, undo, week view, starter sets, 48 color swatches, HSL picker, and hex color entry. Night hours are dimmed from 18:00 to 06:00. Phone timeline rows are at least 40 logical pixels tall and scroll vertically. The Windows app opens in a phone-shaped portrait window by default; resize or maximize it for the desktop layout.
 
 Plain Tasks retains task lists, nested categories, dependencies, My Day/Upcoming/Completed/Everything, search, stars, due/reminder fields, source editing, folding, and undo. Reminder fields are metadata; they do not schedule notifications.
+
+## Media Log data and compatibility
+
+Media Log is a text-only collection for books, films, anime, plays, musicals, stage shows, and TV drama, with editable tags. Entries have a title, optional description, one tag, status, and optional 0–5 rating in increments of 0.5. Unrated and zero are distinct. Status sections are Wish list, In progress, Finished, On hold, and Dropped. Use the grouping button for tag sections, or the filter button to show one tag.
+
+`Media Log/media-log.json` is the only authoritative Media Log database, discovered and saved through the same chosen-folder system as the other apps. Its data schema is independent of the APK version. Schema 1 stores `app: media_log`, a revision, `tags`, and `entries`. Entries and tags have stable IDs: editing titles, renaming tags, archiving tags, and app updates do not replace those IDs. Tag archiving retains existing entry links. Entry timestamps are UTC ISO-8601 strings; status IDs are `planned`, `in_progress`, `finished`, `on_hold`, and `dropped`. Ratings are null or numbers from 0 through 5 at half-point increments.
+
+The reader/writer preserves unknown fields at database, entry, and tag level, so future metadata or import identifiers can be added without losing them on a subsequent edit. Unsupported schema versions are refused without rewriting the file. Future breaking format changes must use an explicit migration rather than reset user data. Undo reverses the most recent saved change in the current session; external reload clears undo to avoid replacing another device's changes.
+
+Website imports and MyAnimeList/Bangumi integration are deliberately deferred. No website access, thumbnail download, API client, account connection, or import UI is implemented.
 
 ## Development
 

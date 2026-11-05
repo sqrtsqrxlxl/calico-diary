@@ -4,6 +4,7 @@ import 'app.dart';
 import 'portable.dart';
 import 'workspace.dart';
 import 'apps/plain_tasks/main.dart' as tasks;
+import 'apps/media_log/view.dart';
 
 class MyAppsApp extends StatelessWidget {
   const MyAppsApp({super.key, this.workspace});
@@ -120,7 +121,7 @@ class _AppLibraryState extends State<AppLibrary> {
         );
         await Future<void>.delayed(const Duration(milliseconds: 300));
         journal.dispose();
-      } else {
+      } else if (app == PersonalApp.tasks) {
         final controller = await model.openTasks(path);
         if (!mounted) {
           controller.dispose();
@@ -138,6 +139,26 @@ class _AppLibraryState extends State<AppLibrary> {
                   Navigator.pop(routeContext);
                 },
               ),
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        controller.dispose();
+      } else {
+        final controller = await model.openMedia(path);
+        if (!mounted) {
+          controller.dispose();
+          return;
+        }
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (routeContext) => MediaLogHome(
+              controller: controller,
+              onApps: () => Navigator.pop(routeContext),
+              onDataFolder: () {
+                showFolders = true;
+                Navigator.pop(routeContext);
+              },
             ),
           ),
         );
@@ -231,6 +252,15 @@ class _AppLibraryState extends State<AppLibrary> {
                               onTap: busy
                                   ? null
                                   : () => _open(PersonalApp.tasks),
+                            ),
+                            const SizedBox(height: 14),
+                            _AppCard(
+                              title: 'Media Log',
+                              icon: Icons.local_library_outlined,
+                              color: const Color(0xff7181a4),
+                              onTap: busy
+                                  ? null
+                                  : () => _open(PersonalApp.media),
                             ),
                           ],
                         ),
