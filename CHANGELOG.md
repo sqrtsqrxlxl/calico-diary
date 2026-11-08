@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.2.1 — 2026-11-08
 
 - Removed Kronoblok drag painting and its hand/brush toggle; the timeline scrolls normally while tags or Eraser are selected.
 - Removed swipe date navigation. Use the previous/next buttons or the date calendar.
