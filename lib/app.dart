@@ -334,9 +334,6 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                               selection: selection,
                               onDayChanged: _go,
                               onTap: _tap,
-                              onPaintRange: (date, slots, tagId) => _perform(
-                                () => journal.paint(date, slots, tagId),
-                              ),
                               onLongPress: (slot) => setState(() {
                                 selecting = true;
                                 selection.add(slot);

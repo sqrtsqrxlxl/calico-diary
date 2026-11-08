@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Removed Kronoblok drag painting and its hand/brush toggle; the timeline scrolls normally while tags or Eraser are selected.
+- Removed swipe date navigation. Use the previous/next buttons or the date calendar.
+- Retained tap editing, long-press selection, range selection, erasing, and Undo.
+
 ## 2.2.0 — 2026-11-05
 
 - Renamed the suite to Toolbox and Media Log to MochaList, preserving existing data locations, stable IDs, Android package ID, and signing key.

@@ -128,7 +128,7 @@ void main() {
   );
 
   testWidgets(
-    'day: inline calendar collapses after selection; swipes change dates without painting',
+    'day: inline calendar collapses after selection; buttons change dates without painting',
     (tester) async {
       final journal = await launch(tester, size: const Size(360, 740));
       final now = calendarDay(DateTime.now());
@@ -150,21 +150,13 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('slot-0')));
       await tester.pumpAndSettle();
       expect(journal.state.slots[slotKey(target, 0)], 'food');
-      await tester.fling(
-        find.byKey(const ValueKey('day-date-swipe')),
-        const Offset(-150, 0),
-        800,
-      );
+      await tester.tap(find.byTooltip('Next day'));
       await tester.pumpAndSettle();
       expect(journal.state.slots.length, 1);
       await tester.tap(find.byKey(const ValueKey('slot-1')));
       await tester.pumpAndSettle();
       expect(journal.state.slots[slotKey(shiftDay(target, 1), 1)], 'food');
-      await tester.fling(
-        find.byKey(const ValueKey('day-date-swipe')),
-        const Offset(150, 0),
-        800,
-      );
+      await tester.tap(find.byTooltip('Previous day'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('slot-2')));
       await tester.pumpAndSettle();
