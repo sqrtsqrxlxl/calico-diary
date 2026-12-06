@@ -12,6 +12,12 @@ class TodoController extends ChangeNotifier {
   bool get canUndo => _undoBefore != null;
   bool get preview => store == null;
   Timer? _poll;
+  Future<void>? _reload;
+  bool _closed = false;
+
+  void _notify() {
+    if (!_closed) notifyListeners();
+  }
 
   void loadPreview(String source) {
     document = TodoDocument.parse(source);
@@ -39,12 +45,18 @@ class TodoController extends ChangeNotifier {
     }
   }
 
-  Future<void> refresh() async {
-    if (busy || store == null) return;
-    busy = true;
+  /// Rereads the file. Runs alongside the UI without claiming [busy], so the
+  /// periodic poll never makes an edit bounce; [save] waits for it instead.
+  Future<void> refresh() {
+    if (busy || store == null) return Future.value();
+    return _reload ??= _read().whenComplete(() => _reload = null);
+  }
+
+  Future<void> _read() async {
     var changed = false;
     try {
       final source = await store!.read();
+      if (_closed) return;
       if (source != document.source) {
         document = TodoDocument.parse(source);
         _undoBefore = null;
@@ -58,16 +70,18 @@ class TodoController extends ChangeNotifier {
       changed = error != message;
       error = message;
     } finally {
-      busy = false;
-      if (changed) notifyListeners();
+      if (changed) _notify();
     }
   }
 
   Future<bool> save(String expected, String next, {bool undo = false}) async {
     if (busy) return false;
     busy = true;
-    notifyListeners();
+    _notify();
     try {
+      // Let a reload that is already reading the file land first; if it
+      // brought in outside changes the check below rejects this edit.
+      await _reload;
       if (document.source != expected) throw const FileChanged();
       if (store != null) await store!.write(expected, next);
       document = TodoDocument.parse(next);
@@ -80,7 +94,7 @@ class TodoController extends ChangeNotifier {
       return false;
     } finally {
       busy = false;
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -95,6 +109,7 @@ class TodoController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _closed = true;
     _poll?.cancel();
     super.dispose();
   }

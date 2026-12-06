@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kronoblok/apps/plain_tasks/document.dart';
 
 void main() {
+  closingMarkerTests();
   test(
     'scratch pad: hierarchy, stars, metadata and cross-list dependencies',
     () {
@@ -116,5 +117,17 @@ void main() {
     expect(watch.elapsed.inSeconds, lessThan(5));
     // ignore: avoid_print
     print('Parsed 10,001 tasks in ${watch.elapsedMilliseconds} ms.');
+  });
+}
+
+// Regression: new tasks used to land after the closing marker.
+void closingMarkerTests() {
+  test('new tasks stay inside the closing marker', () {
+    const source = '<Todo-List>\nHome\n===One===\n[] A\n</Todo-List>\n';
+    final doc = TodoDocument.parse(source);
+    const expected = '<Todo-List>\nHome\n===One===\n[] A\n[] B\n</Todo-List>\n';
+    expect(doc.add('B', doc.groups.last), expected);
+    expect(doc.add('B', null), expected);
+    expect(TodoDocument.parse('[] A').add('B', null), '[] A\n[] B\n');
   });
 }

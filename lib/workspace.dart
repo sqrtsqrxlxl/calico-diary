@@ -59,10 +59,11 @@ class AppWorkspace extends ChangeNotifier {
     final found = <DataEntry>[];
     final matches = {for (final app in PersonalApp.values) app: <String>[]};
     final legacy = <String>[];
-    Future<void> scan(String path, int depth) async {
+    Future<void> scan(String path, int depth, {bool inspect = true}) async {
       final children = await next.list(path);
       for (final entry in children) {
         found.add(entry);
+        if (!inspect && !entry.isDirectory) continue;
         if (entry.isDirectory) {
           if (entry.name == 'events') {
             final oldFiles = await next.list(entry.path);
@@ -78,7 +79,13 @@ class AppWorkspace extends ChangeNotifier {
           }
           if (depth < 4 &&
               !{'build', 'node_modules', 'dist', '.git'}.contains(entry.name)) {
-            await scan(entry.path, depth + 1);
+            // Monthly history never holds an app's main file: show it in the
+            // browser, but do not read years of months on every scan.
+            await scan(
+              entry.path,
+              depth + 1,
+              inspect: inspect && !entry.name.endsWith('.months'),
+            );
           }
         } else if (entry.path.toLowerCase().endsWith('.json') &&
             !entry.name.contains('sync-conflict')) {

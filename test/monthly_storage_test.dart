@@ -22,6 +22,7 @@ class TrackedDirectory extends MemoryDirectory {
 }
 
 void main() {
+  scanTests();
   final november = DateTime(2026, 11, 30);
   final december = DateTime(2026, 12, 1);
 
@@ -248,4 +249,36 @@ void main() {
       journal.dispose();
     },
   );
+}
+
+class ReadCountingDirectory extends MemoryDirectory {
+  final List<String> reads = [];
+  @override
+  Future<String?> read(String path) {
+    reads.add(path);
+    return super.read(path);
+  }
+}
+
+void scanTests() {
+  test('folder scans list monthly history without reading it', () async {
+    final root = ReadCountingDirectory();
+    final journal = Journal(file: DataFile(root, 'Time/kronoblok.json'));
+    await journal.initialize();
+    await journal.paint(DateTime(2026, 11, 30), [0], 'food');
+    await journal.paint(DateTime(2026, 12, 1), [0], 'food');
+    journal.dispose();
+    root.reads.clear();
+    final workspace = AppWorkspace();
+    await workspace.use(root);
+    expect(workspace.candidates[PersonalApp.kronoblok], [
+      'Time/kronoblok.json',
+    ]);
+    expect(root.reads, ['Time/kronoblok.json']);
+    expect(
+      workspace.entries.map((entry) => entry.path),
+      contains('Time/kronoblok.months/2026-12.json'),
+    );
+    workspace.dispose();
+  });
 }

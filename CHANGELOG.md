@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Plain Tasks: an edit made while the three-second background reload was reading the file is no longer dropped; it waits for the reload instead.
+- Plain Tasks: new tasks are inserted before a closing `</Todo-List>` marker rather than after it.
+- Opening an app no longer rereads every Kronoblok monthly file while scanning the data folder.
+- Windows: the start-up window is kept inside the screen's work area on small or display-scaled monitors.
+
+
 ## 2.2.1 — 2026-11-08
 
 - Removed Kronoblok drag painting and its hand/brush toggle; the timeline scrolls normally while tags or Eraser are selected.

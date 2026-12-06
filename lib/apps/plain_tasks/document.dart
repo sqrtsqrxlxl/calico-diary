@@ -361,16 +361,13 @@ class TodoDocument {
     String notify = '',
     int stars = 0,
   }) {
-    final newline =
-        lines.map((l) => l.ending).where((s) => s.isNotEmpty).firstOrNull ??
-        '\n';
     final task =
         '[] ${title.trim()}${due.trim().isEmpty ? '' : '; due ${due.trim()}'}${notify.trim().isEmpty ? '' : '; notify ${notify.trim()}'}${stars == 0 ? '' : '; ${'*' * stars}'}';
-    if (group == null) {
-      return '$source${source.isEmpty || source.endsWith('\n') ? '' : newline}$task$newline';
-    }
-    final before = lines.take(group.end).map((l) => l.text + l.ending).join();
-    final after = lines.skip(group.end).map((l) => l.text + l.ending).join();
-    return '$before${before.isEmpty || before.endsWith('\n') || before.endsWith('\r') ? '' : newline}$task$newline$after';
+    // The last group runs to the end of the file, so keep the new task in
+    // front of an optional closing marker.
+    var end = lines.indexWhere((l) => l.text.trim() == '</Todo-List>');
+    if (end < 0) end = lines.length;
+    if (group != null && group.end < end) end = group.end;
+    return _insert(end, '$task$newline');
   }
 }

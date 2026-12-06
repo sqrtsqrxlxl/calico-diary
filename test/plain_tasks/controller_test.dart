@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kronoblok/apps/plain_tasks/controller.dart';
 import 'package:kronoblok/apps/plain_tasks/document.dart';
@@ -18,7 +20,45 @@ class MemoryStore implements TextStore {
   }
 }
 
+class SlowStore extends MemoryStore {
+  Completer<void>? gate;
+  @override
+  Future<String> read() async {
+    await gate?.future;
+    return text;
+  }
+}
+
 void main() {
+  test('an edit made during a background reload is not dropped', () async {
+    final store = SlowStore();
+    final model = TodoController()
+      ..store = store
+      ..document = TodoDocument.parse(store.text);
+    store.gate = Completer<void>();
+    final reload = model.refresh();
+    final toggle = model.toggle(model.document.tasks.first);
+    store.gate!.complete();
+    await Future.wait([reload, toggle]);
+    expect(model.error, isNull);
+    expect(store.text, contains('[x] A'));
+    expect(model.document.tasks.first.done, true);
+    model.dispose();
+  });
+
+  test('a reload finishing after dispose is ignored', () async {
+    final store = SlowStore();
+    final model = TodoController()
+      ..store = store
+      ..document = TodoDocument.parse(store.text);
+    store.gate = Completer<void>();
+    final reload = model.refresh();
+    store.text += '# another device\n';
+    model.dispose();
+    store.gate!.complete();
+    await reload;
+  });
+
   test('checkbox writes through, unlocks child and supports undo', () async {
     final store = MemoryStore();
     final model = TodoController()

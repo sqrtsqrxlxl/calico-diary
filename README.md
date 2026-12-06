@@ -40,7 +40,7 @@ Windows writes a flushed temporary sibling file, checks the previous contents ag
 
 ## Upgrade from the separate apps
 
-The Android package ID and release signing key are unchanged from Kronoblok 1.0.0. Installing Toolbox 2.2.0 over that APK retains the old app data. Keep the old data until you have checked the migration.
+The Android package ID and release signing key are unchanged from Kronoblok 1.0.0. Installing a Toolbox 2.x APK over it retains the old app data. Keep the old data until you have checked the migration.
 
 Opening an existing schema 1 Kronoblok JSON file splits its activity into monthly files and preserves its original contents as `kronoblok.json.v1-<revision>.bak`. The monthly files are written before the settings file switches to schema 2. An interrupted migration can resume; differing existing monthly files are refused rather than overwritten. Older APKs cannot read schema 2, so update both devices before continuing to edit.
 
@@ -50,7 +50,7 @@ Plain Tasks discovers existing text files in the chosen folder. On Windows, if a
 
 ## Apps
 
-Kronoblok retains its 24-row/two-column timeline, tag painting, range selection, undo, week view, starter sets, 48 color swatches, HSL picker, and hex color entry. Night hours are dimmed from 18:00 to 06:00. Phone timeline rows are at least 40 logical pixels tall and scroll vertically. The Windows app opens in a phone-shaped portrait window by default; resize or maximize it for the desktop layout.
+Kronoblok retains its 24-row/two-column timeline, tag painting, range selection, undo, week view, starter sets, 48 color swatches, HSL picker, and hex color entry. Night hours are dimmed from 18:00 to 06:00. Phone timeline rows are at least 40 logical pixels tall and scroll vertically. The Windows app opens in a phone-shaped portrait window by default, shrunk if needed to fit the screen; resize or maximize it for the desktop layout.
 
 Choose a tag, then tap individual half-hour blocks to paint them. Eraser also works by tapping. For a range, use Select, tap its endpoints, tap Range, then choose a tag or Eraser. Dragging the timeline scrolls without editing activity. Change dates with the previous/next buttons or tap the date to open its calendar; swiping does not change dates.
 
