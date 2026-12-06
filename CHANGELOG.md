@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Kronoblok 1.0.0 `events/evt-*.json` files are deleted after they are imported, once the new files are verified to contain them. Event folders beside an existing database are left untouched.
+
 - Plain Tasks: an edit made while the three-second background reload was reading the file is no longer dropped; it waits for the reload instead.
 - Plain Tasks: new tasks are inserted before a closing `</Todo-List>` marker rather than after it.
 - Opening an app no longer rereads every Kronoblok monthly file while scanning the data folder.
