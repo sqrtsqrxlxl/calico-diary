@@ -28,6 +28,10 @@ abstract class DataDirectory {
   Future<String?> read(String path);
   Future<void> write(String path, String contents, {required String? expected});
 
+  /// Deletes a file, or a folder only when it is already empty. A missing
+  /// entry is not an error; a folder with contents is never removed.
+  Future<void> remove(String path);
+
   static Future<DataDirectory> open(String location) async {
     if (!location.startsWith('content:')) return DiskDirectory(location);
     final label = await storageChannel.invokeMethod<String>('folderLabel', {
@@ -118,6 +122,23 @@ class DiskDirectory extends DataDirectory {
       if (await temp.exists()) await temp.delete();
     }
   }
+
+  @override
+  Future<void> remove(String path) async {
+    validateDataPath(path);
+    final target = _path(path);
+    switch (await FileSystemEntity.type(target, followLinks: false)) {
+      case FileSystemEntityType.notFound:
+        return;
+      case FileSystemEntityType.file:
+        await File(target).delete();
+      case FileSystemEntityType.directory:
+        // Not recursive: fails if anything, even a hidden file, is left.
+        await Directory(target).delete();
+      default:
+        throw FileSystemException('Refusing to remove a link', target);
+    }
+  }
 }
 
 class AndroidDirectory extends DataDirectory {
@@ -167,6 +188,15 @@ class AndroidDirectory extends DataDirectory {
       if (error.code == 'CONFLICT') throw const DataChanged();
       rethrow;
     }
+  }
+
+  @override
+  Future<void> remove(String path) async {
+    validateDataPath(path);
+    await storageChannel.invokeMethod('removeEntry', {
+      'uri': location,
+      'path': path,
+    });
   }
 }
 

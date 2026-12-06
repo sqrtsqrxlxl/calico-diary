@@ -182,9 +182,12 @@ class AppWorkspace extends ChangeNotifier {
     final file = DataFile(directory!, path);
     final exists = await file.read();
     JournalState? migration;
+    final imported = <(DataDirectory, String)>[];
+    final importedFolders = <(DataDirectory, String)>[];
     if (exists == null && !bindings.containsKey(PersonalApp.kronoblok)) {
       final events = <String, JournalEvent>{};
       Future<void> collect(DataDirectory root, String eventsPath) async {
+        importedFolders.add((root, eventsPath));
         for (final entry in await root.list(eventsPath)) {
           if (entry.isDirectory ||
               !RegExp(r'^evt-[a-f0-9]{32}\.json$').hasMatch(entry.name)) {
@@ -201,6 +204,7 @@ class AppWorkspace extends ChangeNotifier {
               }
             }
             events[event.id] = event;
+            imported.add((root, entry.path));
           }
         }
       }
@@ -220,11 +224,48 @@ class AppWorkspace extends ChangeNotifier {
         createIfMissing: !bindings.containsKey(PersonalApp.kronoblok),
         initial: migration,
       );
+      if (migration != null) {
+        await _removeImportedEvents(
+          migration,
+          journal.state,
+          imported,
+          importedFolders,
+        );
+      }
       await remember(PersonalApp.kronoblok, path);
       return journal;
     } catch (_) {
       journal.dispose();
       rethrow;
+    }
+  }
+
+  /// Deletes Kronoblok 1.0.0 event files once their history is in the new
+  /// file. Only files read for this import are touched, and only when the
+  /// saved journal holds every imported tag and slot. Anything else in the
+  /// events folders stays, and so does a folder that is not then empty.
+  /// Cleanup is best effort: a failure leaves files behind, never data lost.
+  static Future<void> _removeImportedEvents(
+    JournalState imported,
+    JournalState saved,
+    List<(DataDirectory, String)> files,
+    List<(DataDirectory, String)> folders,
+  ) async {
+    final complete =
+        imported.slots.entries.every(
+          (entry) => saved.slots[entry.key] == entry.value,
+        ) &&
+        imported.tags.keys.every(saved.tags.containsKey);
+    if (!complete) return;
+    for (final (root, path) in files) {
+      try {
+        await root.remove(path);
+      } catch (_) {}
+    }
+    for (final (root, path) in folders) {
+      try {
+        if ((await root.list(path)).isEmpty) await root.remove(path);
+      } catch (_) {}
     }
   }
 

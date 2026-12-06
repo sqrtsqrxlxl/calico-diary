@@ -26,6 +26,15 @@ class MemoryDirectory extends DataDirectory {
   }
 
   @override
+  Future<void> remove(String path) async {
+    if (unavailable || writeBlocked) throw StateError('Cannot remove');
+    if (files.remove(path) != null) return;
+    if (files.keys.any((key) => key.startsWith('$path/'))) {
+      throw StateError('Folder is not empty');
+    }
+  }
+
+  @override
   Future<List<DataEntry>> list([String path = '']) async {
     if (unavailable) throw StateError('Folder unavailable');
     final prefix = path.isEmpty ? '' : '$path/';

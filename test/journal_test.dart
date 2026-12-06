@@ -205,7 +205,7 @@ void main() {
     },
   );
   test(
-    'legacy event migration creates one JSON and never merges private data into an existing database',
+    'legacy event migration creates one JSON, removes the imported events, and never merges private data into an existing database',
     () async {
       final temporary = await Directory.systemTemp.createTemp('my-apps-test-');
       addTearDown(() => cleanTestDirectory(temporary));
@@ -233,8 +233,12 @@ void main() {
       await workspace.use(root);
       final migrated = await workspace.openJournal('Kronoblok/kronoblok.json');
       expect(migrated.state.slots[slotKey(day, 0)], 'work');
-      expect(await legacy.readAsString(), event.encode());
+      expect(await legacy.exists(), false);
+      expect(await Directory('${support.path}/data/events').exists(), false);
       migrated.dispose();
+      // Events that were not imported are left alone.
+      await legacy.parent.create();
+      await legacy.writeAsString(event.encode());
       final other = MemoryDirectory();
       final clean = Journal(file: DataFile(other, 'kronoblok.json'));
       await clean.initialize();
@@ -242,7 +246,60 @@ void main() {
       await workspace.use(other);
       final existing = await workspace.openJournal('kronoblok.json');
       expect(existing.state.slots, isEmpty);
+      expect(await legacy.readAsString(), event.encode());
       existing.dispose();
+      workspace.dispose();
+    },
+  );
+  test(
+    'events imported from the data folder are deleted; other files stay',
+    () async {
+      JournalEvent event(String id, int slot) => JournalEvent(
+        id: id * 32,
+        clock: 5,
+        changes: [
+          Change(
+            'tag',
+            'work',
+            presets['Everyday']!.firstWhere((tag) => tag.id == 'work').toJson(),
+          ),
+          Change('slot', slotKey(day, slot), 'work'),
+        ],
+      );
+      final shared = MemoryDirectory();
+      for (final (id, slot) in [('a', 0), ('b', 1)]) {
+        final value = event(id, slot);
+        shared.files['Time/events/${value.filename}'] = value.encode();
+      }
+      final workspace = AppWorkspace();
+      await workspace.use(shared);
+      expect(
+        workspace.defaultPath(PersonalApp.kronoblok),
+        'Time/kronoblok.json',
+      );
+      final journal = await workspace.openJournal('Time/kronoblok.json');
+      expect(journal.state.slots[slotKey(day, 0)], 'work');
+      expect(journal.state.slots[slotKey(day, 1)], 'work');
+      expect(
+        shared.files.keys.where((path) => path.startsWith('Time/events/')),
+        isEmpty,
+      );
+      expect(workspace.legacyEventPaths, isEmpty);
+      journal.dispose();
+      final reopened = await workspace.openJournal('Time/kronoblok.json');
+      expect(reopened.state.slots.length, 2);
+      reopened.dispose();
+
+      final kept = MemoryDirectory();
+      final value = event('c', 2);
+      kept.files['events/${value.filename}'] = value.encode();
+      kept.files['events/notes.txt'] = 'mine';
+      await workspace.use(kept);
+      final other = await workspace.openJournal('kronoblok.json');
+      expect(other.state.slots[slotKey(day, 2)], 'work');
+      expect(kept.files.containsKey('events/${value.filename}'), false);
+      expect(kept.files['events/notes.txt'], 'mine');
+      other.dispose();
       workspace.dispose();
     },
   );

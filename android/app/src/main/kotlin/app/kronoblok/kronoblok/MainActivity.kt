@@ -34,7 +34,7 @@ class MainActivity : FlutterActivity() {
                             } catch (e: Exception) { picker = null; result.error("picker", e.message, null) }
                         }
                     }
-                    "folderLabel", "listDirectory", "readFile", "writeFile" -> io.execute {
+                    "folderLabel", "listDirectory", "readFile", "writeFile", "removeEntry" -> io.execute {
                         try {
                             val tree = Uri.parse(requireNotNull(call.argument<String>("uri")))
                             val root = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
@@ -56,6 +56,19 @@ class MainActivity : FlutterActivity() {
                                     val folder = resolveDirectory(tree, root, parts.dropLast(1), false)
                                     val document = folder?.let { parent -> children(tree, parent).find { it.name == parts.last() } }
                                     if (document == null) null else read(document.uri)
+                                }
+                                "removeEntry" -> {
+                                    val parts = components(requireNotNull(call.argument<String>("path")))
+                                    require(parts.isNotEmpty())
+                                    val folder = resolveDirectory(tree, root, parts.dropLast(1), false)
+                                    val document = folder?.let { parent -> children(tree, parent).find { it.name == parts.last() } }
+                                    if (document != null) {
+                                        // Provider folder deletes are recursive, so only remove a folder that is
+                                        // already empty, counting hidden entries too.
+                                        check(!document.directory || children(tree, document.uri).isEmpty()) { "Folder is not empty" }
+                                        check(DocumentsContract.deleteDocument(contentResolver, document.uri)) { "Cannot remove ${parts.last()}" }
+                                    }
+                                    null
                                 }
                                 else -> {
                                     val parts = components(requireNotNull(call.argument<String>("path")))

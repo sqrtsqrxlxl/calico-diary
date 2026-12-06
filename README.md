@@ -44,7 +44,7 @@ The Android package ID and release signing key are unchanged from Kronoblok 1.0.
 
 Opening an existing schema 1 Kronoblok JSON file splits its activity into monthly files and preserves its original contents as `kronoblok.json.v1-<revision>.bak`. The monthly files are written before the settings file switches to schema 2. An interrupted migration can resume; differing existing monthly files are refused rather than overwritten. Older APKs cannot read schema 2, so update both devices before continuing to edit.
 
-When no settings file exists, recognized legacy event journals can also migrate directly into monthly storage. Original event files remain untouched. An existing settings file always takes precedence over private legacy events.
+When no settings file exists, recognized legacy event journals (Kronoblok 1.0.0 `events/evt-*.json` files, in the data folder or the app's private storage) migrate directly into monthly storage. Once the new files are saved and contain every imported tag and slot, the imported event files are deleted, along with their `events` folder if nothing else is left in it. Other files in that folder are kept. An existing settings file always takes precedence: events are then neither imported nor deleted, so an `events` folder left over from an earlier upgrade stays until you remove it yourself.
 
 Plain Tasks discovers existing text files in the chosen folder. On Windows, if a new tasks file is needed, it first checks the old Plain Tasks file setting; otherwise it uses the original scratchpad bundled with that project. On Android, select the folder containing the old tasks file, since another Android application's private settings cannot be read directly.
 
