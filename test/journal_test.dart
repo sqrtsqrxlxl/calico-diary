@@ -303,6 +303,44 @@ void main() {
       workspace.dispose();
     },
   );
+  test(
+    'a leftover events folder beside an existing journal is removed only once the journal holds it',
+    () async {
+      JournalEvent event(String id, int slot) => JournalEvent(
+        id: id * 32,
+        clock: 5,
+        changes: [
+          Change(
+            'tag',
+            'work',
+            presets['Everyday']!.firstWhere((tag) => tag.id == 'work').toJson(),
+          ),
+          Change('slot', slotKey(day, slot), 'work'),
+        ],
+      );
+      final root = MemoryDirectory();
+      final first = event('a', 0);
+      root.files['events/${first.filename}'] = first.encode();
+      final workspace = AppWorkspace();
+      await workspace.use(root);
+      (await workspace.openJournal('kronoblok.json')).dispose();
+      expect(root.files.keys.where((p) => p.startsWith('events/')), isEmpty);
+
+      // A synced copy brings the old file back after the import.
+      root.files['events/${first.filename}'] = first.encode();
+      // And one with history the journal does not have.
+      final unknown = event('b', 9);
+      root.files['other/events/${unknown.filename}'] = unknown.encode();
+      await workspace.use(root);
+      expect(workspace.legacyEventPaths, hasLength(2));
+      final journal = await workspace.openJournal('kronoblok.json');
+      expect(root.files.containsKey('events/${first.filename}'), false);
+      expect(root.files.containsKey('other/events/${unknown.filename}'), true);
+      expect(journal.state.slots.containsKey(slotKey(day, 9)), false);
+      journal.dispose();
+      workspace.dispose();
+    },
+  );
 }
 
 Future<void> cleanTestDirectory(Directory directory) async {

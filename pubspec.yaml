@@ -1,7 +1,7 @@
 name: kronoblok
 description: A local-first personal toolbox with time tracking, tasks, and MochaList.
 publish_to: none
-version: 2.2.1+6
+version: 2.3.0+8
 
 environment:
   sdk: ^3.12.2
@@ -19,3 +19,16 @@ flutter:
   uses-material-design: true
   assets:
     - assets/plain_tasks/scratchpad.txt
+  fonts:
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-400.ttf
+          weight: 400
+        - asset: assets/fonts/Nunito-500.ttf
+          weight: 500
+        - asset: assets/fonts/Nunito-600.ttf
+          weight: 600
+        - asset: assets/fonts/Nunito-700.ttf
+          weight: 700
+        - asset: assets/fonts/Nunito-800.ttf
+          weight: 800

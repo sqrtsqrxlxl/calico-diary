@@ -7,11 +7,65 @@ import 'model.dart';
 
 const storageChannel = MethodChannel('app.kronoblok/storage');
 
+/// Tells the Android home-screen widget where the data folder is and which
+/// files Plain Tasks and MochaList use. Elsewhere it does nothing.
+Future<void> configureHomeWidget({
+  String? folder,
+  String? tasks,
+  String? media,
+}) async {
+  if (!Platform.isAndroid) return;
+  try {
+    await storageChannel.invokeMethod<void>('widgetConfig', {
+      'folder': folder,
+      'tasks': tasks,
+      'media': media,
+    });
+  } catch (_) {}
+}
+
+/// Redraws the home-screen widget after the app changed one of its files.
+Future<void> refreshHomeWidget() async {
+  if (!Platform.isAndroid) return;
+  try {
+    await storageChannel.invokeMethod<void>('widgetRefresh');
+  } catch (_) {}
+}
+
 class DataChanged implements Exception {
   const DataChanged();
   @override
   String toString() =>
       'This file changed outside the app. Reload before saving.';
+}
+
+/// Turns an exception into a sentence a person can read: the message without
+/// its Dart class name, and the operating system's reason when there is one.
+String describeError(Object error) {
+  if (error is FileSystemException) {
+    final reason = error.osError?.message.trim() ?? '';
+    final message = error.message.trim();
+    if (reason.isEmpty) return message.isEmpty ? 'File error.' : message;
+    final head = message.endsWith('.')
+        ? message.substring(0, message.length - 1)
+        : message;
+    return head.isEmpty ? reason : '$head: $reason';
+  }
+  if (error is PlatformException) {
+    return error.message ?? 'The system refused the request (${error.code}).';
+  }
+  final text = '$error'
+      .replaceFirst(
+        RegExp(
+          r'^(Exception|Bad state|FormatException|Invalid argument\(s\)|'
+          r'Unsupported operation): ',
+        ),
+        '',
+      )
+      .trim();
+  return text.isEmpty || text == 'FormatException'
+      ? 'The file is not in a format this app understands.'
+      : text;
 }
 
 class DataEntry {

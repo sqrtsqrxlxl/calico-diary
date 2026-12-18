@@ -34,7 +34,7 @@ class Journal extends ChangeNotifier {
         fileError = null;
         return value;
       } catch (error) {
-        fileError = '$error';
+        fileError = describeError(error);
         rethrow;
       } finally {
         busy = false;

@@ -19,12 +19,12 @@ class HslColorPicker extends StatelessWidget {
         children: [
           Text(
             'S ${(value.saturation * 100).round()}%',
-            style: const TextStyle(fontSize: 11, color: muted),
+            style: TextStyle(fontSize: 11, color: muted),
           ),
           const Spacer(),
           Text(
             'L ${(value.lightness * 100).round()}%',
-            style: const TextStyle(fontSize: 11, color: muted),
+            style: TextStyle(fontSize: 11, color: muted),
           ),
         ],
       ),
@@ -83,7 +83,7 @@ class HslColorPicker extends StatelessWidget {
       const SizedBox(height: 8),
       Row(
         children: [
-          const Text('Hue', style: TextStyle(fontSize: 12, color: muted)),
+          Text('Hue', style: TextStyle(fontSize: 12, color: muted)),
           Expanded(
             child: Semantics(
               label: 'Hue',

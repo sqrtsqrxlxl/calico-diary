@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'document.dart';
+import '../../theme.dart' show accent, roseWash;
 
 class CategoryNode {
   CategoryNode(this.title, this.list, this.address, this.level);
@@ -83,9 +84,10 @@ class _SectionTreeState extends State<SectionTree> {
           padding: EdgeInsets.only(left: node.level * 10.0),
           child: Material(
             color: node.address == widget.selected
-                ? const Color(0xFFE2E9DE)
+                ? roseWash
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
             child: Row(
               children: [
                 if (node.children.isNotEmpty)
@@ -93,15 +95,15 @@ class _SectionTreeState extends State<SectionTree> {
                     tooltip:
                         '${folded.contains(node.address) ? 'Expand' : 'Fold'} tree ${node.title}',
                     constraints: const BoxConstraints.tightFor(
-                      width: 24,
-                      height: 34,
+                      width: 28,
+                      height: 38,
                     ),
                     padding: EdgeInsets.zero,
                     icon: Icon(
                       folded.contains(node.address)
                           ? Icons.chevron_right
                           : Icons.expand_more,
-                      size: 17,
+                      size: 18,
                     ),
                     onPressed: () => setState(() {
                       if (!folded.add(node.address)) {
@@ -110,24 +112,24 @@ class _SectionTreeState extends State<SectionTree> {
                     }),
                   )
                 else
-                  const SizedBox(width: 24),
+                  const SizedBox(width: 28),
                 Expanded(
                   child: InkWell(
                     onTap: node.group == null
                         ? null
                         : () => widget.onSelected(node),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Row(
                         children: [
                           Icon(
                             node.level == 0
                                 ? Icons.list_alt_rounded
                                 : Icons.segment,
-                            size: 14,
-                            color: const Color(0xFF748176),
+                            size: 15,
+                            color: accent,
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 7),
                           Expanded(
                             child: Tooltip(
                               message: node.title,
@@ -136,10 +138,10 @@ class _SectionTreeState extends State<SectionTree> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 14,
                                   fontWeight: node.level == 0
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
                                 ),
                               ),
                             ),
@@ -156,12 +158,12 @@ class _SectionTreeState extends State<SectionTree> {
                     tooltip:
                         'Add ${node.level == 0 ? 'section' : 'subheading'} in ${node.title}',
                     constraints: const BoxConstraints.tightFor(
-                      width: 24,
-                      height: 34,
+                      width: 32,
+                      height: 38,
                     ),
                     padding: EdgeInsets.zero,
                     onPressed: () => widget.onAdd!(node),
-                    icon: const Icon(Icons.add, size: 15),
+                    icon: const Icon(Icons.add, size: 16),
                   ),
               ],
             ),

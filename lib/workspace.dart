@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
@@ -68,11 +69,13 @@ class AppWorkspace extends ChangeNotifier {
           if (entry.name == 'events') {
             final oldFiles = await next.list(entry.path);
             found.addAll(oldFiles);
-            if (oldFiles.any(
-              (file) =>
-                  !file.isDirectory &&
-                  RegExp(r'^evt-[a-f0-9]{32}\.json$').hasMatch(file.name),
-            )) {
+            // An emptied events folder is left over too: tidy it as well.
+            if (oldFiles.isEmpty ||
+                oldFiles.any(
+                  (file) =>
+                      !file.isDirectory &&
+                      RegExp(r'^evt-[a-f0-9]{32}\.json$').hasMatch(file.name),
+                )) {
               legacy.add(entry.path);
             }
             continue;
@@ -143,7 +146,23 @@ class AppWorkspace extends ChangeNotifier {
     for (final app in PersonalApp.values) {
       candidates[app] = matches[app]!;
     }
+    _syncWidget();
     notifyListeners();
+  }
+
+  /// The widget shows the files the apps open: the remembered one, or the
+  /// only one found.
+  void _syncWidget() {
+    String? file(PersonalApp app) =>
+        bindings[app] ??
+        (candidates[app]!.length == 1 ? candidates[app]!.single : null);
+    unawaited(
+      configureHomeWidget(
+        folder: directory?.location,
+        tasks: file(PersonalApp.tasks),
+        media: file(PersonalApp.media),
+      ),
+    );
   }
 
   Future<void> rescan() async {
@@ -176,61 +195,62 @@ class AppWorkspace extends ChangeNotifier {
     }
     bindings[app] = path;
     await rescan();
+    _syncWidget();
   }
 
   Future<Journal> openJournal(String path) async {
     final file = DataFile(directory!, path);
     final exists = await file.read();
     JournalState? migration;
-    final imported = <(DataDirectory, String)>[];
-    final importedFolders = <(DataDirectory, String)>[];
-    if (exists == null && !bindings.containsKey(PersonalApp.kronoblok)) {
-      final events = <String, JournalEvent>{};
-      Future<void> collect(DataDirectory root, String eventsPath) async {
-        importedFolders.add((root, eventsPath));
-        for (final entry in await root.list(eventsPath)) {
-          if (entry.isDirectory ||
-              !RegExp(r'^evt-[a-f0-9]{32}\.json$').hasMatch(entry.name)) {
-            continue;
-          }
-          final source = await root.read(entry.path);
-          if (source != null) {
-            final event = JournalEvent.decode(source, entry.name);
-            if (events[event.id] case final previous?) {
-              if (previous.encode() != event.encode()) {
-                throw const FormatException(
-                  'Conflicting legacy files; originals preserved.',
-                );
-              }
+    final events = <String, JournalEvent>{};
+    final folders = <_LegacyFolder>[];
+    Future<void> collect(DataDirectory root, String eventsPath) async {
+      final folder = _LegacyFolder(root, eventsPath);
+      folders.add(folder);
+      for (final entry in await root.list(eventsPath)) {
+        if (entry.isDirectory ||
+            !RegExp(r'^evt-[a-f0-9]{32}\.json$').hasMatch(entry.name)) {
+          continue;
+        }
+        final source = await root.read(entry.path);
+        if (source != null) {
+          final event = JournalEvent.decode(source, entry.name);
+          if (events[event.id] case final previous?) {
+            if (previous.encode() != event.encode()) {
+              throw const FormatException(
+                'Conflicting legacy files; originals preserved.',
+              );
             }
-            events[event.id] = event;
-            imported.add((root, entry.path));
           }
+          events[event.id] = event;
+          folder.events.add(event);
+          folder.files.add(entry.path);
         }
       }
-
-      if (support != null &&
-          await Directory('${support!.path}/data/events').exists()) {
-        await collect(DiskDirectory('${support!.path}/data'), 'events');
-      }
-      for (final legacy in legacyEventPaths) {
-        await collect(directory!, legacy);
-      }
-      if (events.isNotEmpty) migration = JournalState(events.values);
     }
+
+    final hasLegacyAppFolder =
+        support != null &&
+        await Directory('${support!.path}/data/events').exists();
+    if (hasLegacyAppFolder) {
+      await collect(DiskDirectory('${support!.path}/data'), 'events');
+    }
+    for (final legacy in legacyEventPaths) {
+      await collect(directory!, legacy);
+    }
+    final importing =
+        exists == null && !bindings.containsKey(PersonalApp.kronoblok);
+    if (importing && events.isNotEmpty) migration = JournalState(events.values);
     final journal = Journal(file: file);
     try {
       await journal.initialize(
         createIfMissing: !bindings.containsKey(PersonalApp.kronoblok),
         initial: migration,
       );
-      if (migration != null) {
-        await _removeImportedEvents(
-          migration,
-          journal.state,
-          imported,
-          importedFolders,
-        );
+      // Each old event folder is removed once the journal holds all of its
+      // history, whether it was imported now or on an earlier run.
+      for (final folder in folders) {
+        await _removeImportedEvents(folder, journal.state);
       }
       await remember(PersonalApp.kronoblok, path);
       return journal;
@@ -240,33 +260,32 @@ class AppWorkspace extends ChangeNotifier {
     }
   }
 
-  /// Deletes Kronoblok 1.0.0 event files once their history is in the new
-  /// file. Only files read for this import are touched, and only when the
-  /// saved journal holds every imported tag and slot. Anything else in the
-  /// events folders stays, and so does a folder that is not then empty.
-  /// Cleanup is best effort: a failure leaves files behind, never data lost.
+  /// Deletes a Kronoblok 1.0.0 events folder's files once their history is
+  /// in the journal. Only the event files read are touched, and only when the
+  /// saved journal holds every tag and slot they describe. Anything else in
+  /// the folder stays, and so does a folder that is not then empty. Cleanup
+  /// is best effort: a failure leaves files behind, never data lost.
   static Future<void> _removeImportedEvents(
-    JournalState imported,
+    _LegacyFolder folder,
     JournalState saved,
-    List<(DataDirectory, String)> files,
-    List<(DataDirectory, String)> folders,
   ) async {
+    final history = JournalState(folder.events);
     final complete =
-        imported.slots.entries.every(
+        history.slots.entries.every(
           (entry) => saved.slots[entry.key] == entry.value,
         ) &&
-        imported.tags.keys.every(saved.tags.containsKey);
+        history.tags.keys.every(saved.tags.containsKey);
     if (!complete) return;
-    for (final (root, path) in files) {
+    for (final path in folder.files) {
       try {
-        await root.remove(path);
+        await folder.root.remove(path);
       } catch (_) {}
     }
-    for (final (root, path) in folders) {
-      try {
-        if ((await root.list(path)).isEmpty) await root.remove(path);
-      } catch (_) {}
-    }
+    try {
+      if ((await folder.root.list(folder.path)).isEmpty) {
+        await folder.root.remove(folder.path);
+      }
+    } catch (_) {}
   }
 
   Future<MediaController> openMedia(String path) async {
@@ -316,6 +335,15 @@ class AppWorkspace extends ChangeNotifier {
     await remember(PersonalApp.tasks, path);
     return controller;
   }
+}
+
+/// A Kronoblok 1.0.0 `events` folder and what was read from it.
+class _LegacyFolder {
+  _LegacyFolder(this.root, this.path);
+  final DataDirectory root;
+  final String path;
+  final List<JournalEvent> events = [];
+  final List<String> files = [];
 }
 
 class WorkspaceTextStore implements tasks.TextStore {

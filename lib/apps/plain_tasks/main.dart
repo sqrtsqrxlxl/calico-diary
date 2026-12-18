@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'controller.dart';
@@ -8,36 +7,33 @@ import 'outline.dart';
 import 'outline_view.dart';
 import 'task_editor.dart';
 import 'section_tree.dart';
+import '../../portable.dart' show describeError;
+import '../../theme.dart'
+    show
+        ErrorBanner,
+        HomeButton,
+        PebbleButton,
+        PillTabs,
+        SearchField,
+        burgundy,
+        ink,
+        muted,
+        onPrimary,
+        palette,
+        paper,
+        roseWash,
+        sand,
+        toolboxLocalizations,
+        toolboxTheme;
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(PlainTasksApp(initialPath: args.firstOrNull));
 }
 
-const ink = Color(0xFF283A35);
-const paper = Color(0xFFF8F7F2);
-const green = Color(0xFF486D59);
-const muted = Color(0xFF7A827A);
+Color get green => burgundy;
 
-final plainTasksTheme = ThemeData(
-  useMaterial3: true,
-  scaffoldBackgroundColor: paper,
-  colorScheme: ColorScheme.fromSeed(seedColor: green, surface: paper),
-  fontFamily: Platform.isWindows ? 'Segoe UI' : null,
-  textTheme: const TextTheme(
-    bodyMedium: TextStyle(color: ink),
-    bodyLarge: TextStyle(color: ink),
-  ),
-  inputDecorationTheme: InputDecorationTheme(
-    filled: true,
-    fillColor: Colors.white,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Color(0xFFE1E4DB)),
-    ),
-  ),
-  dividerColor: const Color(0xFFE4E6DE),
-);
+ThemeData get plainTasksTheme => toolboxTheme();
 
 class PlainTasksApp extends StatelessWidget {
   const PlainTasksApp({
@@ -56,6 +52,7 @@ class PlainTasksApp extends StatelessWidget {
     title: 'Plain Tasks',
     debugShowCheckedModeBanner: false,
     theme: plainTasksTheme,
+    localizationsDelegates: toolboxLocalizations,
     home: TaskHome(
       initialPath: initialPath,
       controller: controller,
@@ -112,7 +109,7 @@ class _TaskHomeState extends State<TaskHome> {
           : LocalTextStore(widget.initialPath!);
       if (store != null) await model.connect(store);
     } catch (e) {
-      model.error = 'Could not reopen your file: $e';
+      model.error = 'Could not reopen your file. ${describeError(e)}';
       changed();
     }
   }
@@ -138,7 +135,7 @@ class _TaskHomeState extends State<TaskHome> {
         selectedCategory = null;
       }
     } catch (e) {
-      model.error = e.toString();
+      model.error = describeError(e);
       changed();
     }
   }
@@ -195,10 +192,14 @@ class _TaskHomeState extends State<TaskHome> {
 
   Future<void> editTask({TodoTask? task}) async {
     final document = model.document;
+    // With no list chosen in the sidebar, a new task goes to the list being
+    // read rather than to whichever list happens to be last in the file.
+    final list = selectedList ?? activeList.value;
     final initialGroup = selectedCategory == null
         ? document.groups
-              .where((g) => selectedList == null || g.list == selectedList)
-              .lastOrNull
+                  .where((g) => list == null || g.list == list)
+                  .lastOrNull ??
+              document.groups.lastOrNull
         : document.groups
               .where((g) => g.address == selectedCategory)
               .firstOrNull;
@@ -218,6 +219,7 @@ class _TaskHomeState extends State<TaskHome> {
                   due: value.due,
                   notify: value.notify,
                   stars: value.stars,
+                  description: value.description,
                 )
               : document.updateTask(
                   task,
@@ -225,10 +227,30 @@ class _TaskHomeState extends State<TaskHome> {
                   due: value.due,
                   notify: value.notify,
                   stars: value.stars,
+                  description: value.description,
                 ),
         ),
       ),
     );
+  }
+
+  /// Deletes a task (from a swipe) and offers the way back.
+  Future<void> deleteTask(TodoTask task) async {
+    final document = model.document;
+    final saved = await model.save(document.source, document.deleteTask(task));
+    if (!saved || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Deleted “${task.title}”',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          action: SnackBarAction(label: 'Undo', onPressed: model.undo),
+        ),
+      );
   }
 
   Future<void> addCategory({TaskGroup? parent}) async {
@@ -240,6 +262,33 @@ class _TaskHomeState extends State<TaskHome> {
         : parent.headings.isEmpty
         ? 'Add section'
         : 'Add subheading';
+    Future<void> create(BuildContext dialog, StateSetter update) async {
+      final title = name.text.trim();
+      if (title.isEmpty ||
+          title.contains(RegExp(r'[\r\n]')) ||
+          (parent == null &&
+              (TodoDocument.parse('$title\n').groups.firstOrNull?.list !=
+                      title ||
+                  document.groups.any((g) => g.list == title)))) {
+        update(() => error = 'Enter a name that no other list uses.');
+        return;
+      }
+      final saved = await model.save(
+        document.source,
+        document.addCategory(title, parent: parent),
+      );
+      if (!dialog.mounted) return;
+      if (saved) {
+        setState(() {
+          selectedList = parent?.list ?? title;
+          selectedCategory = null;
+        });
+        Navigator.pop(dialog);
+      } else {
+        update(() => error = model.error);
+      }
+    }
+
     await showDialog<void>(
       context: context,
       builder: (dialog) => StatefulBuilder(
@@ -251,7 +300,13 @@ class _TaskHomeState extends State<TaskHome> {
               key: const ValueKey('category-name'),
               controller: name,
               autofocus: true,
-              decoration: InputDecoration(labelText: 'Name', errorText: error),
+              textCapitalization: TextCapitalization.sentences,
+              onSubmitted: (_) => create(dialog, update),
+              decoration: InputDecoration(
+                labelText: 'Name',
+                errorText: error,
+                errorMaxLines: 2,
+              ),
             ),
           ),
           actions: [
@@ -260,36 +315,7 @@ class _TaskHomeState extends State<TaskHome> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () async {
-                final title = name.text.trim();
-                if (title.isEmpty ||
-                    title.contains(RegExp(r'[\r\n]')) ||
-                    (parent == null &&
-                        (TodoDocument.parse(
-                                  '$title\n',
-                                ).groups.firstOrNull?.list !=
-                                title ||
-                            document.groups.any((g) => g.list == title)))) {
-                  update(
-                    () => error = 'Enter a unique plain name on one line.',
-                  );
-                  return;
-                }
-                final saved = await model.save(
-                  document.source,
-                  document.addCategory(title, parent: parent),
-                );
-                if (!dialog.mounted) return;
-                if (saved) {
-                  setState(() {
-                    selectedList = parent?.list ?? title;
-                    selectedCategory = null;
-                  });
-                  Navigator.pop(dialog);
-                } else {
-                  update(() => error = model.error);
-                }
-              },
+              onPressed: () => create(dialog, update),
               child: const Text('Create'),
             ),
           ],
@@ -304,18 +330,24 @@ class _TaskHomeState extends State<TaskHome> {
     final tasks = model.document.tasks;
     Widget destination(TaskView v, IconData icon, String label, int count) =>
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
+          padding: const EdgeInsets.symmetric(vertical: 2),
           child: ListTile(
-            dense: true,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
+            shape: const StadiumBorder(),
             selected: view == v,
-            selectedTileColor: const Color(0xFFE2E9DE),
-            selectedColor: ink,
-            leading: Icon(icon, size: 20),
-            title: Text(label),
-            trailing: Text('$count', style: const TextStyle(color: muted)),
+            selectedTileColor: roseWash,
+            selectedColor: burgundy,
+            leading: Icon(icon, size: 21),
+            title: Text(
+              label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: view == v ? FontWeight.w800 : FontWeight.w600,
+              ),
+            ),
+            trailing: Text(
+              '$count',
+              style: TextStyle(color: muted, fontWeight: FontWeight.w700),
+            ),
             onTap: () {
               setState(() => view = v);
               if (compact) Navigator.pop(context);
@@ -323,54 +355,59 @@ class _TaskHomeState extends State<TaskHome> {
           ),
         );
     return SizedBox(
-      width: 245,
+      width: 270,
       child: Material(
-        color: const Color(0xFFF0F1E9),
+        color: compact ? paper : palette.panel,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 34, 22, 20),
+          padding: EdgeInsets.fromLTRB(16, compact ? 16 : 30, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  if (widget.onApps != null)
-                    IconButton(
-                      tooltip: 'Applications',
-                      onPressed: widget.onApps,
-                      icon: const Icon(Icons.apps_rounded),
-                    )
-                  else
-                    const Icon(Icons.checklist_rounded, color: green),
-                  SizedBox(width: 10),
-                  Expanded(
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: burgundy,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.check_rounded,
+                      color: onPrimary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
                     child: Text(
-                      'plain tasks',
+                      'Plain Tasks',
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 22,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -.8,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.6,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 22),
               destination(
                 TaskView.focus,
-                Icons.radio_button_checked,
+                Icons.radio_button_unchecked_rounded,
                 'All tasks',
                 tasks.where((t) => !t.done).length,
               ),
               destination(
                 TaskView.upcoming,
-                Icons.subdirectory_arrow_right,
+                Icons.schedule_rounded,
                 'Upcoming',
                 tasks.where((t) => t.waiting).length,
               ),
               destination(
                 TaskView.completed,
-                Icons.check_circle_outline,
+                Icons.check_circle_outline_rounded,
                 'Completed',
                 tasks.where((t) => t.done).length,
               ),
@@ -383,10 +420,14 @@ class _TaskHomeState extends State<TaskHome> {
               const SizedBox(height: 22),
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Your lists',
-                      style: TextStyle(fontSize: 13, color: muted),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: ink,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -407,8 +448,17 @@ class _TaskHomeState extends State<TaskHome> {
               ListTile(
                 dense: true,
                 visualDensity: VisualDensity.compact,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                title: const Text('All lists', style: TextStyle(fontSize: 12)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+                shape: const StadiumBorder(),
+                selectedTileColor: roseWash,
+                selectedColor: burgundy,
+                leading: const Icon(Icons.all_inbox_rounded, size: 17),
+                minLeadingWidth: 0,
+                horizontalTitleGap: 10,
+                title: const Text(
+                  'All lists',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                ),
                 selected: selectedList == null,
                 onTap: () {
                   setState(() {
@@ -463,24 +513,6 @@ class _TaskHomeState extends State<TaskHome> {
                   title: const Text('Create a text file'),
                   onTap: model.busy ? null : () => choose(create: true),
                 ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.description_outlined,
-                    size: 14,
-                    color: muted,
-                  ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                      model.store?.name ?? 'scratchpad.txt',
-                      style: const TextStyle(fontSize: 11, color: muted),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
@@ -502,7 +534,7 @@ class _TaskHomeState extends State<TaskHome> {
         .whereType<OutlineTask>()
         .where((r) => !r.contextOnly)
         .length;
-    const titles = ['My Day', 'Upcoming', 'Completed', 'Everything'];
+    const titles = ['All tasks', 'Upcoming', 'Completed', 'Everything'];
     final listNames = entries
         .whereType<OutlineHeading>()
         .where((h) => h.level == 0)
@@ -527,25 +559,33 @@ class _TaskHomeState extends State<TaskHome> {
     );
     final fileButton = TextButton.icon(
       onPressed: model.busy ? null : () => editSource(),
-      icon: const Icon(Icons.edit_note, size: 20),
+      icon: const Icon(Icons.edit_note_rounded, size: 20),
       label: const Text('Edit file'),
     );
+    final undo = PebbleButton(
+      tooltip: 'Undo last change',
+      onPressed: model.canUndo && !model.busy ? model.undo : null,
+      icon: Icons.undo_rounded,
+    );
+    const tabViews = [TaskView.focus, TaskView.upcoming, TaskView.completed];
     return Scaffold(
-      drawer: compact ? Drawer(child: SafeArea(child: navigation(true))) : null,
-      appBar: compact
-          ? AppBar(
-              title: listTitle(),
-              actions: [
-                if (widget.onApps != null)
-                  IconButton(
-                    tooltip: 'Applications',
-                    onPressed: widget.onApps,
-                    icon: const Icon(Icons.apps_rounded),
-                  ),
-                fileButton,
-              ],
+      drawer: compact
+          ? Drawer(
+              width: 300,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.horizontal(
+                  right: Radius.circular(28),
+                ),
+              ),
+              child: SafeArea(child: navigation(true)),
             )
           : null,
+      floatingActionButton: FloatingActionButton.extended(
+        tooltip: 'New task',
+        onPressed: model.busy ? null : addTask,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('New task'),
+      ),
       body: SafeArea(
         child: Row(
           children: [
@@ -556,83 +596,142 @@ class _TaskHomeState extends State<TaskHome> {
                   constraints: const BoxConstraints(maxWidth: 1000),
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
-                      compact ? 20 : 44,
-                      compact ? 8 : 28,
-                      compact ? 20 : 44,
+                      compact ? 16 : 44,
+                      compact ? 12 : 28,
+                      compact ? 16 : 44,
                       0,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (compact)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 14),
+                            child: Row(
+                              children: [
+                                Builder(
+                                  builder: (context) => IconButton(
+                                    tooltip: 'Lists',
+                                    onPressed: () =>
+                                        Scaffold.of(context).openDrawer(),
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: sand,
+                                      fixedSize: const Size(42, 42),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.menu_rounded,
+                                      size: 21,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                const Expanded(
+                                  child: Text(
+                                    'Plain Tasks',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -.6,
+                                    ),
+                                  ),
+                                ),
+                                undo,
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 6),
+                                  child: PopupMenuButton<String>(
+                                    tooltip: 'More',
+                                    enabled: !model.busy,
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: sand,
+                                      fixedSize: const Size(42, 42),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.more_horiz_rounded,
+                                      size: 21,
+                                    ),
+                                    onSelected: (value) => value == 'edit'
+                                        ? editSource()
+                                        : model.refresh(),
+                                    itemBuilder: (_) => const [
+                                      PopupMenuItem(
+                                        value: 'edit',
+                                        child: ListTile(
+                                          contentPadding: EdgeInsets.zero,
+                                          leading: Icon(
+                                            Icons.edit_note_rounded,
+                                          ),
+                                          title: Text('Edit file'),
+                                        ),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'reload',
+                                        child: ListTile(
+                                          contentPadding: EdgeInsets.zero,
+                                          leading: Icon(Icons.refresh_rounded),
+                                          title: Text('Reload file'),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (widget.onApps != null)
+                                  HomeButton(onPressed: widget.onApps),
+                              ],
+                            ),
+                          ),
                         if (!compact)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 20),
                             child: Row(
                               children: [
                                 Expanded(child: listTitle()),
-                                if (view != TaskView.focus)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 12),
-                                    child: Text(
-                                      titles[view.index],
-                                      style: const TextStyle(
-                                        color: muted,
-                                        fontSize: 12,
-                                      ),
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 12),
+                                  child: Text(
+                                    '${view == TaskView.focus ? '' : '${titles[view.index]} · '}'
+                                    '$count ${count == 1 ? 'task' : 'tasks'}',
+                                    style: TextStyle(
+                                      color: muted,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
                                     ),
-                                  ),
-                                if (model.canUndo)
-                                  IconButton(
-                                    tooltip: 'Undo last change',
-                                    onPressed: model.busy ? null : model.undo,
-                                    icon: const Icon(
-                                      Icons.undo_rounded,
-                                      size: 19,
-                                    ),
-                                  ),
-                                IconButton(
-                                  tooltip: 'Reload file',
-                                  onPressed: model.busy ? null : model.refresh,
-                                  icon: const Icon(
-                                    Icons.refresh_rounded,
-                                    size: 19,
                                   ),
                                 ),
                                 fileButton,
+                                PebbleButton(
+                                  tooltip: 'Reload file',
+                                  onPressed: model.busy ? null : model.refresh,
+                                  icon: Icons.refresh_rounded,
+                                ),
+                                undo,
+                                if (widget.onApps != null)
+                                  HomeButton(onPressed: widget.onApps),
                               ],
                             ),
                           ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                onChanged: (value) =>
-                                    setState(() => search = value),
-                                decoration: const InputDecoration(
-                                  hintText: 'Find a task…',
-                                  prefixIcon: Icon(Icons.search, size: 20),
-                                  isDense: true,
-                                ),
-                              ),
+                        if (compact)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: PillTabs(
+                              labels: const ['To do', 'Waiting', 'Done'],
+                              selected: tabViews.indexOf(view),
+                              onSelected: (i) =>
+                                  setState(() => view = tabViews[i]),
                             ),
-                            const SizedBox(width: 12),
-                            FilledButton.icon(
-                              onPressed: model.busy ? null : addTask,
-                              icon: const Icon(Icons.add, size: 18),
-                              label: Text(compact ? 'Add' : 'Add task'),
-                            ),
-                          ],
+                          ),
+                        SearchField(
+                          hint: 'Find a task…',
+                          onChanged: (value) => setState(() => search = value),
                         ),
                         if (model.error != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Text(
-                              model.error!,
-                              style: const TextStyle(
-                                color: Color(0xFFA54836),
-                                fontSize: 12,
-                              ),
-                            ),
+                          ErrorBanner(
+                            message: model.error!,
+                            actionLabel: 'Reload',
+                            onAction: model.store == null || model.busy
+                                ? null
+                                : model.refresh,
                           ),
                         if (model.document.warnings.isNotEmpty)
                           TextButton.icon(
@@ -666,6 +765,7 @@ class _TaskHomeState extends State<TaskHome> {
                             busy: model.busy,
                             onToggle: model.toggle,
                             onEdit: (task) => editTask(task: task),
+                            onDelete: deleteTask,
                             onListChanged: (name) {
                               if (mounted && activeList.value != name) {
                                 activeList.value = name;
@@ -673,36 +773,14 @@ class _TaskHomeState extends State<TaskHome> {
                             },
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '$count ${count == 1 ? 'task' : 'tasks'}',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: muted,
-                                  ),
-                                ),
-                              ),
-                              if (model.preview)
-                                const Text(
-                                  'Unsaved preview',
-                                  style: TextStyle(fontSize: 11, color: muted),
-                                ),
-                              if (compact && model.canUndo)
-                                IconButton(
-                                  tooltip: 'Undo last change',
-                                  onPressed: model.busy ? null : model.undo,
-                                  icon: const Icon(
-                                    Icons.undo_rounded,
-                                    size: 18,
-                                  ),
-                                ),
-                            ],
+                        if (model.preview)
+                          Padding(
+                            padding: EdgeInsets.symmetric(vertical: 10),
+                            child: Text(
+                              'Unsaved preview',
+                              style: TextStyle(fontSize: 12, color: muted),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),

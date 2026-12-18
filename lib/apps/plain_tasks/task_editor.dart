@@ -2,8 +2,35 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'document.dart';
 import 'section_tree.dart';
+import '../../theme.dart' show muted, shortDate;
 
-const starGold = Color(0xFFB1852D);
+const starGold = Color(0xffc49a5a);
+
+/// Shows a stored task date the way a person would say it: "Today, 16:30",
+/// "Tue 3 Nov, 12:23". Text that is not a date is returned unchanged.
+String taskDateLabel(String raw, {DateTime? now}) {
+  final parsed = parseTaskDate(raw)?.toLocal();
+  if (parsed == null) return raw;
+  final today = now ?? DateTime.now();
+  final days =
+      DateTime(
+        parsed.year,
+        parsed.month,
+        parsed.day,
+      ).difference(DateTime(today.year, today.month, today.day)).inHours /
+      24;
+  const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  final day = switch (days.round()) {
+    0 => 'Today',
+    1 => 'Tomorrow',
+    -1 => 'Yesterday',
+    _ => '${names[parsed.weekday - 1]} ${shortDate(parsed, now: today)}',
+  };
+  String two(int n) => n.toString().padLeft(2, '0');
+  return parsed.hour == 0 && parsed.minute == 0
+      ? day
+      : '$day, ${two(parsed.hour)}:${two(parsed.minute)}';
+}
 
 class TaskValues {
   TaskValues(
@@ -12,9 +39,10 @@ class TaskValues {
     this.notify,
     this.stars,
     this.group,
-    this.document,
-  );
-  final String title, due, notify;
+    this.document, {
+    this.description = '',
+  });
+  final String title, due, notify, description;
   final int stars;
   final TaskGroup? group;
   final TodoDocument document;
@@ -39,7 +67,10 @@ class TaskEditor extends StatefulWidget {
 }
 
 class _TaskEditorState extends State<TaskEditor> {
-  late final TextEditingController title, due, reminder;
+  late final TextEditingController title, description, dueText, reminderText;
+  // The dates as they are written to the file; the fields show a readable
+  // form of them.
+  late String due, reminder;
   late int stars;
   TaskGroup? group;
   late TodoDocument document;
@@ -50,8 +81,11 @@ class _TaskEditorState extends State<TaskEditor> {
     super.initState();
     document = widget.document;
     title = TextEditingController(text: widget.task?.title ?? '');
-    due = TextEditingController(text: widget.task?.due ?? '');
-    reminder = TextEditingController(text: widget.task?.notify ?? '');
+    description = TextEditingController(text: widget.task?.description ?? '');
+    due = widget.task?.due ?? '';
+    reminder = widget.task?.notify ?? '';
+    dueText = TextEditingController(text: taskDateLabel(due));
+    reminderText = TextEditingController(text: taskDateLabel(reminder));
     stars = widget.task?.stars ?? 0;
     group =
         widget.task?.group ??
@@ -62,13 +96,25 @@ class _TaskEditorState extends State<TaskEditor> {
   @override
   void dispose() {
     title.dispose();
-    due.dispose();
-    reminder.dispose();
+    description.dispose();
+    dueText.dispose();
+    reminderText.dispose();
     super.dispose();
   }
 
-  Future<void> pickDate(TextEditingController field, String label) async {
-    final initial = (parseTaskDate(field.text) ?? DateTime.now()).toLocal();
+  void setDate(bool isDue, String value) => setState(() {
+    if (isDue) {
+      due = value;
+      dueText.text = taskDateLabel(value);
+    } else {
+      reminder = value;
+      reminderText.text = taskDateLabel(value);
+    }
+  });
+
+  Future<void> pickDate(bool isDue, String label) async {
+    final current = isDue ? due : reminder;
+    final initial = (parseTaskDate(current) ?? DateTime.now()).toLocal();
     final date = await showDatePicker(
       context: context,
       helpText: label,
@@ -80,7 +126,7 @@ class _TaskEditorState extends State<TaskEditor> {
     final time = await showTimePicker(
       context: context,
       helpText: '$label time',
-      initialTime: field.text.isEmpty
+      initialTime: current.isEmpty
           ? const TimeOfDay(hour: 9, minute: 0)
           : TimeOfDay.fromDateTime(initial),
     );
@@ -94,35 +140,38 @@ class _TaskEditorState extends State<TaskEditor> {
     );
     String two(int n) => n.toString().padLeft(2, '0');
     final offset = value.timeZoneOffset;
-    setState(
-      () => field.text =
-          '${value.year}-${two(value.month)}-${two(value.day)} ${two(value.hour)}:${two(value.minute)}:00 GMT${offset.isNegative ? '-' : '+'}${offset.inHours.abs()}:${two(offset.inMinutes.abs() % 60)}',
+    setDate(
+      isDue,
+      '${value.year}-${two(value.month)}-${two(value.day)} ${two(value.hour)}:${two(value.minute)}:00 GMT${offset.isNegative ? '-' : '+'}${offset.inHours.abs()}:${two(offset.inMinutes.abs() % 60)}',
     );
   }
 
-  Widget dateField(TextEditingController field, String label, String key) =>
-      TextField(
-        key: ValueKey(key),
-        controller: field,
-        readOnly: true,
-        onTap: saving ? null : () => pickDate(field, label),
-        decoration: InputDecoration(
-          labelText: '$label · optional',
-          helperText: key == 'task-reminder'
-              ? 'Time is saved; system notifications are not enabled yet.'
-              : null,
-          helperMaxLines: 2,
-          hintText: 'Select date and time',
-          prefixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-          suffixIcon: field.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: 'Clear $label',
-                  onPressed: saving ? null : () => setState(field.clear),
-                  icon: const Icon(Icons.close, size: 17),
-                ),
-        ),
-      );
+  Widget dateField(bool isDue, String label, String key) => TextField(
+    key: ValueKey(key),
+    controller: isDue ? dueText : reminderText,
+    readOnly: true,
+    onTap: saving ? null : () => pickDate(isDue, label),
+    decoration: InputDecoration(
+      labelText: label,
+      helperText: isDue
+          ? null
+          : 'Saved with the task. The app does not send notifications yet.',
+      helperMaxLines: 2,
+      hintText: 'None',
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      prefixIcon: Icon(
+        isDue ? Icons.event_outlined : Icons.notifications_none,
+        size: 19,
+      ),
+      suffixIcon: (isDue ? due : reminder).isEmpty
+          ? null
+          : IconButton(
+              tooltip: 'Clear ${label.toLowerCase()}',
+              onPressed: saving ? null : () => setDate(isDue, ''),
+              icon: const Icon(Icons.close, size: 17),
+            ),
+    ),
+  );
 
   Future<void> chooseSection() async {
     final selected = await showDialog<TaskGroup>(
@@ -182,7 +231,12 @@ class _TaskEditorState extends State<TaskEditor> {
             key: const ValueKey('category-name'),
             controller: name,
             autofocus: true,
-            decoration: InputDecoration(labelText: 'Name', errorText: error),
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              labelText: 'Name',
+              errorText: error,
+              errorMaxLines: 2,
+            ),
           ),
           actions: [
             TextButton(
@@ -200,9 +254,7 @@ class _TaskEditorState extends State<TaskEditor> {
                                 ).groups.firstOrNull?.list !=
                                 title ||
                             document.groups.any((g) => g.list == title)))) {
-                  update(
-                    () => error = 'Enter a unique plain name on one line.',
-                  );
+                  update(() => error = 'Enter a name that no other list uses.');
                   return;
                 }
                 Navigator.pop(dialog, title);
@@ -243,11 +295,12 @@ class _TaskEditorState extends State<TaskEditor> {
     final saved = await widget.onSave(
       TaskValues(
         title.text.trim(),
-        due.text,
-        reminder.text,
+        due,
+        reminder,
         stars,
         group,
         document,
+        description: description.text,
       ),
     );
     if (!mounted) return;
@@ -275,27 +328,52 @@ class _TaskEditorState extends State<TaskEditor> {
             key: const ValueKey('task-title'),
             controller: title,
             autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            onSubmitted: saving ? null : (_) => save(),
             decoration: InputDecoration(
               labelText: 'Title',
               errorText: validation,
+              errorMaxLines: 3,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('task-description'),
+            controller: description,
+            minLines: 2,
+            maxLines: 6,
+            keyboardType: TextInputType.multiline,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Description',
+              hintText: 'Notes, links, details…',
+              alignLabelWithHint: true,
             ),
           ),
           const SizedBox(height: 12),
           if (widget.task == null || document.groups.isNotEmpty)
-            OutlinedButton.icon(
-              key: const ValueKey('task-section'),
-              onPressed: widget.task == null && !saving ? chooseSection : null,
-              icon: const Icon(Icons.folder_outlined, size: 17),
-              label: Text(
-                group?.label ?? 'Choose section',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+            Tooltip(
+              message: widget.task == null
+                  ? 'Where this task goes'
+                  : 'Move a task by editing the file',
+              child: OutlinedButton.icon(
+                key: const ValueKey('task-section'),
+                onPressed: widget.task == null && !saving
+                    ? chooseSection
+                    : null,
+                icon: const Icon(Icons.folder_outlined, size: 17),
+                label: Text(
+                  group?.label ?? 'Choose section',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           const SizedBox(height: 12),
-          dateField(due, 'Due', 'task-due'),
+          dateField(true, 'Due', 'task-due'),
           const SizedBox(height: 12),
-          dateField(reminder, 'Reminder', 'task-reminder'),
+          dateField(false, 'Reminder', 'task-reminder'),
           const SizedBox(height: 10),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -335,7 +413,7 @@ class _TaskEditorState extends State<TaskEditor> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 'After ${widget.task!.parent?.title ?? 'unresolved parent'}',
-                style: const TextStyle(color: Color(0xFF7A827A), fontSize: 12),
+                style: TextStyle(color: muted, fontSize: 12),
               ),
             ),
         ],

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'suite.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await restorePalette();
   runApp(const ToolboxApp());
 }

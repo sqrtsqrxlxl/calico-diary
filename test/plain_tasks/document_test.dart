@@ -4,6 +4,82 @@ import 'package:kronoblok/apps/plain_tasks/document.dart';
 
 void main() {
   closingMarkerTests();
+  test('descriptions are the > lines under a task, and edit in place', () {
+    const source =
+        'List\r\n===A===\r\n  [] Tea; **\r\n    > Green\r\n    >\r\n    > Loose leaf\r\n'
+        '[] Milk\r\n> milk note\r\n';
+    final doc = TodoDocument.parse(source);
+    expect(doc.tasks.first.description, 'Green\n\nLoose leaf');
+    expect(doc.tasks.first.noteEnd, 6);
+    expect(doc.tasks.last.description, 'milk note');
+    expect(doc.warnings, isEmpty);
+
+    final edited = doc.updateTask(
+      doc.tasks.first,
+      title: 'Tea',
+      due: '',
+      notify: '',
+      stars: 2,
+      description: 'Sencha',
+    );
+    expect(
+      edited,
+      'List\r\n===A===\r\n  [] Tea; **\r\n    > Sencha\r\n'
+      '[] Milk\r\n> milk note\r\n',
+    );
+    final cleared = TodoDocument.parse(edited);
+    expect(
+      cleared.updateTask(
+        cleared.tasks.first,
+        title: 'Tea',
+        due: '',
+        notify: '',
+        stars: 2,
+        description: '',
+      ),
+      'List\r\n===A===\r\n  [] Tea; **\r\n[] Milk\r\n> milk note\r\n',
+    );
+    // Editing without a description leaves the > lines alone.
+    expect(
+      doc.updateTask(
+        doc.tasks.first,
+        title: 'Tea',
+        due: '',
+        notify: '',
+        stars: 2,
+      ),
+      source,
+    );
+    // Toggling keeps the description.
+    expect(
+      TodoDocument.parse(doc.toggle(doc.tasks.first)).tasks.first.description,
+      'Green\n\nLoose leaf',
+    );
+  });
+
+  test('a description on the last line, and a new task with one', () {
+    final doc = TodoDocument.parse('L\n[] Tea');
+    final edited = doc.updateTask(
+      doc.tasks.single,
+      title: 'Tea',
+      due: '',
+      notify: '',
+      stars: 0,
+      description: 'Hot\nNo sugar',
+    );
+    expect(edited, 'L\n[] Tea\n  > Hot\n  > No sugar');
+    final added = TodoDocument.parse(
+      'L\n',
+    ).add('Milk', null, description: 'Oat');
+    expect(added, 'L\n[] Milk\n  > Oat\n');
+    expect(TodoDocument.parse(added).tasks.single.description, 'Oat');
+  });
+
+  test('deleting a task removes its description too', () {
+    final doc = TodoDocument.parse('L\n[] Tea\n  > Hot\n[] Milk\n');
+    expect(doc.deleteTask(doc.tasks.first), 'L\n[] Milk\n');
+    expect(doc.deleteTask(doc.tasks.last), 'L\n[] Tea\n  > Hot\n');
+  });
   test(
     'scratch pad: hierarchy, stars, metadata and cross-list dependencies',
     () {

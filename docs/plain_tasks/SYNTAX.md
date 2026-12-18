@@ -36,11 +36,12 @@ Work
 | `; *****;` | Five stars. Empty semicolon fields are allowed, including `;;; *****;`. |
 | `; due DATE;` | Due date, displayed with overdue status. |
 | `; notify DATE;` | Reminder time, preserved and displayed. **This version does not schedule OS notifications.** |
+| `  > text` | Description of the task above it. Every `>` line directly under a task belongs to it; a lone `>` is a blank line in the description. |
 | `# comment` | Full-line comment, preserved. |
 
 Completing a parent makes its immediate children active. The `->` stays in the file, preserving the dependency. Unchecking the parent makes its incomplete children upcoming again. Already completed children remain completed. Upcoming tasks cannot be checked off until their parent is completed.
 
-My Day keeps completed tasks crossed out alongside active and upcoming tasks. Children use compact indented rows under the parent. The document title and H1/H2/H3 headings render separately in source order. Tasks with parents in a different category stay under their own headings and display the parent name. Each task has a pencil button for editing title, due time, reminder time and stars in a form; **Edit file** edits the complete document, including advanced syntax. The sidebar tree creates lists and headings without writing syntax manually.
+My Day keeps completed tasks crossed out alongside active and upcoming tasks. Children use compact indented rows under the parent. The document title and H1/H2/H3 headings render separately in source order. Tasks with parents in a different category stay under their own headings and display the parent name. Tap a task to edit its title, description, due time, reminder time and stars in a form. Swipe right to tick it off (or back), swipe left to delete it, with Undo; **Edit file** edits the complete document, including advanced syntax. The sidebar tree creates lists and headings without writing syntax manually.
 
 ## Explicit parent references
 

@@ -35,11 +35,11 @@ void main() {
     await tester.tap(find.text('MochaList'));
     await tester.pumpAndSettle();
     expect(find.text('The Trial'), findsOneWidget);
-    await tester.tap(find.byTooltip('Applications'));
+    await tester.tap(find.byTooltip('Home'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    expect(find.text('Toolbox'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
     expect(root.files.length, 1);
     await tester.pumpWidget(const SizedBox());
     workspace.dispose();
@@ -213,17 +213,22 @@ void main() {
       );
       await tester.ensureVisible(find.byKey(const ValueKey('media-status')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('media-status')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Finished').last);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('media-status')),
+          matching: find.text('Finished'),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('media-rating')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('media-rating')));
+      // The left half of the fifth star is four and a half.
+      await tester.tapAt(
+        tester.getTopLeft(find.byKey(const ValueKey('media-rating'))) +
+            const Offset(34 * 4 + 10, 17),
+      );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('4.5 / 5').last);
-      await tester.tap(find.text('4.5 / 5').last);
-      await tester.pumpAndSettle();
+      expect(find.text('Rating · 4.5 / 5'), findsOneWidget);
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(model.document.entries.single.rating, 4.5);
@@ -231,7 +236,9 @@ void main() {
       final id = model.document.entries.single.id;
       await tester.tap(find.byTooltip('Group entries'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Group by tag'));
+      await tester.tap(
+        find.widgetWithText(CheckedPopupMenuItem<String>, 'Group by tag'),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Book'), findsWidgets);
       await tester.tap(find.byTooltip('Tags'));

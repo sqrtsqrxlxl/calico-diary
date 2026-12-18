@@ -36,6 +36,12 @@ class TodoTask {
   final String? due, notify, reference, referenceTitle;
   TodoTask? parent;
   String? warning;
+
+  /// Free text written on the `>` lines directly under the task.
+  String description = '';
+
+  /// The line after the task and its description.
+  late int noteEnd = line + 1;
   bool get waiting =>
       !done && deferred && (parent == null || !parent!.done || warning != null);
   DateTime? get dueDate => parseTaskDate(due);
@@ -78,6 +84,8 @@ class TodoDocument {
     final headings = <String>[];
     final counters = [0, 0, 0];
     TodoTask? previous;
+    // The task whose description `>` lines may follow, until any other line.
+    TodoTask? noteTarget;
     TaskGroup? group;
     void closeGroup(int end) {
       if (group != null) group!.end = end;
@@ -100,6 +108,18 @@ class TodoDocument {
       final bom = i == 0 && raw.startsWith('\uFEFF') ? 1 : 0;
       if (bom == 1) raw = raw.substring(1);
       final text = raw.trim();
+      if (noteTarget != null && text.startsWith('>')) {
+        final note = text.substring(1);
+        final value = note.startsWith(' ') ? note.substring(1) : note;
+        noteTarget.description =
+            noteTarget.description.isEmpty &&
+                noteTarget.noteEnd == noteTarget.line + 1
+            ? value
+            : '${noteTarget.description}\n$value';
+        noteTarget.noteEnd = i + 1;
+        continue;
+      }
+      noteTarget = null;
       if (text.isEmpty ||
           text.startsWith('#') ||
           text == '<Todo-List>' ||
@@ -172,6 +192,7 @@ class TodoDocument {
         if (task.deferred && task.reference == null) task.parent = previous;
         doc.tasks.add(task);
         previous = task;
+        noteTarget = task;
         continue;
       }
       if (expectTitle) {
@@ -257,6 +278,7 @@ class TodoDocument {
     required String due,
     required String notify,
     required int stars,
+    String? description,
   }) {
     final raw = lines[task.line].text;
     final tail = raw.substring(task.checkEnd);
@@ -291,6 +313,10 @@ class TodoDocument {
         next.add(' ${key == 'stars' ? '' : '$key '}${values[key]}');
       }
     }
+    final indent = RegExp(r'^\s*').firstMatch(raw)![0]!;
+    final notes = description == null
+        ? null
+        : noteLines(indent, description, lines[task.line].ending);
     final replacements = <int, String>{
       task.line: raw.substring(0, task.checkEnd) + next.join(';'),
     };
@@ -309,11 +335,52 @@ class TodoDocument {
         );
       }
     }
+    if (notes == null) {
+      return [
+        for (var i = 0; i < lines.length; i++)
+          '${replacements[i] ?? lines[i].text}${lines[i].ending}',
+      ].join();
+    }
+    // The task and its description are one block: the task line, then its
+    // `>` lines, ending the way the old block ended.
+    final separator = lines[task.line].ending.isEmpty
+        ? newline
+        : lines[task.line].ending;
+    final block =
+        [replacements[task.line]!, ...notes].join(separator) +
+        lines[task.noteEnd - 1].ending;
     return [
       for (var i = 0; i < lines.length; i++)
-        '${replacements[i] ?? lines[i].text}${lines[i].ending}',
+        if (i == task.line)
+          block
+        else if (i < task.line || i >= task.noteEnd)
+          '${replacements[i] ?? lines[i].text}${lines[i].ending}',
     ].join();
   }
+
+  /// The `>` lines that hold [description], without their final line break.
+  List<String> noteLines(String indent, String description, String ending) {
+    final parts = description.replaceAll('\r\n', '\n').split('\n');
+    while (parts.isNotEmpty && parts.last.trim().isEmpty) {
+      parts.removeLast();
+    }
+    while (parts.isNotEmpty && parts.first.trim().isEmpty) {
+      parts.removeAt(0);
+    }
+    return [
+      for (final part in parts)
+        part.trimRight().isEmpty
+            ? '$indent  >'
+            : '$indent  > ${part.trimRight()}',
+    ];
+  }
+
+  /// Removes a task and its description lines.
+  String deleteTask(TodoTask task) => [
+    for (var i = 0; i < lines.length; i++)
+      if (i < task.line || i >= task.noteEnd)
+        '${lines[i].text}${lines[i].ending}',
+  ].join();
 
   String get newline =>
       lines.map((l) => l.ending).where((s) => s.isNotEmpty).firstOrNull ?? '\n';
@@ -360,7 +427,9 @@ class TodoDocument {
     String due = '',
     String notify = '',
     int stars = 0,
+    String description = '',
   }) {
+    final notes = noteLines('', description, newline);
     final task =
         '[] ${title.trim()}${due.trim().isEmpty ? '' : '; due ${due.trim()}'}${notify.trim().isEmpty ? '' : '; notify ${notify.trim()}'}${stars == 0 ? '' : '; ${'*' * stars}'}';
     // The last group runs to the end of the file, so keep the new task in
@@ -368,6 +437,9 @@ class TodoDocument {
     var end = lines.indexWhere((l) => l.text.trim() == '</Todo-List>');
     if (end < 0) end = lines.length;
     if (group != null && group.end < end) end = group.end;
-    return _insert(end, '$task$newline');
+    return _insert(
+      end,
+      '$task$newline${notes.isEmpty ? '' : '${notes.join(newline)}$newline'}',
+    );
   }
 }

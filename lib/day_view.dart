@@ -6,6 +6,10 @@ import 'model.dart';
 import 'storage.dart';
 import 'theme.dart';
 
+/// Opening today's timeline brings the current hour into view. Widget tests
+/// switch this off so the first rows stay where they tap.
+bool scrollTimelineToNow = true;
+
 class DayView extends StatefulWidget {
   const DayView({
     super.key,
@@ -48,6 +52,40 @@ class _DayViewState extends State<DayView> {
   bool calendarOpen = false;
   final timelineScroll = ScrollController();
   final paletteScroll = ScrollController();
+  double rowHeight = 44;
+
+  bool get _today => dayKey(widget.day) == dayKey(DateTime.now());
+
+  @override
+  void initState() {
+    super.initState();
+    _showNow();
+  }
+
+  @override
+  void didUpdateWidget(DayView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Other days keep the scroll position, so the same hours line up while
+    // stepping between them.
+    if (dayKey(oldWidget.day) != dayKey(widget.day) && _today) _showNow();
+  }
+
+  /// Puts the current hour a couple of rows below the top of the timeline,
+  /// so a phone does not open on midnight every time.
+  void _showNow() {
+    if (!scrollTimelineToNow) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !timelineScroll.hasClients) return;
+      final position = timelineScroll.position;
+      if (!_today) return;
+      position.jumpTo(
+        ((DateTime.now().hour - 2) * rowHeight).clamp(
+          0.0,
+          position.maxScrollExtent,
+        ),
+      );
+    });
+  }
 
   @override
   void dispose() {
@@ -89,14 +127,6 @@ class _DayViewState extends State<DayView> {
                               lastDate: DateTime(2100, 12, 31),
                               onDateChanged: _changeDay,
                             ),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: () =>
-                                    _changeDay(calendarDay(DateTime.now())),
-                                child: const Text('Today'),
-                              ),
-                            ),
                           ],
                         ),
                       ),
@@ -112,7 +142,7 @@ class _DayViewState extends State<DayView> {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, timelineBounds) {
-                        final rowHeight = wide
+                        rowHeight = wide
                             ? (timelineBounds.maxHeight / 24).clamp(18.0, 36.0)
                             : (timelineBounds.maxHeight / 24).clamp(40.0, 48.0);
                         return Scrollbar(
@@ -128,7 +158,7 @@ class _DayViewState extends State<DayView> {
                                     key: ValueKey('hour-row-$hour'),
                                     height: rowHeight,
                                     child: Padding(
-                                      padding: const EdgeInsets.only(bottom: 3),
+                                      padding: const EdgeInsets.only(bottom: 4),
                                       child: Row(
                                         children: [
                                           SizedBox(
@@ -136,8 +166,9 @@ class _DayViewState extends State<DayView> {
                                             child: Text(
                                               '$hour',
                                               textAlign: TextAlign.right,
-                                              style: const TextStyle(
-                                                fontSize: 11,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
                                                 color: muted,
                                               ),
                                             ),
@@ -178,18 +209,19 @@ class _DayViewState extends State<DayView> {
     height: 48,
     child: Row(
       children: [
-        IconButton(
+        PebbleButton(
           tooltip: 'Previous day',
           onPressed: () => _changeDay(shiftDay(widget.day, -1)),
-          icon: const Icon(Icons.chevron_left, size: 21),
+          icon: Icons.chevron_left_rounded,
         ),
+        const SizedBox(width: 4),
         Expanded(
           child: Tooltip(
             message:
                 '${widget.day.day} ${months[widget.day.month - 1]} ${widget.day.year}',
             child: InkWell(
               key: const ValueKey('day-date-toggle'),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(24),
               onTap: () => setState(() {
                 calendarOpen = !calendarOpen;
               }),
@@ -204,17 +236,19 @@ class _DayViewState extends State<DayView> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.3,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
                         ),
                       ),
                     ),
                     const SizedBox(width: 4),
                     Icon(
-                      calendarOpen ? Icons.expand_less : Icons.expand_more,
-                      size: 17,
-                      color: muted,
+                      calendarOpen
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                      size: 20,
+                      color: accent,
                     ),
                   ],
                 ),
@@ -222,11 +256,22 @@ class _DayViewState extends State<DayView> {
             ),
           ),
         ),
-        IconButton(
+        PebbleButton(
           tooltip: 'Next day',
           onPressed: () => _changeDay(shiftDay(widget.day, 1)),
-          icon: const Icon(Icons.chevron_right, size: 21),
+          icon: Icons.chevron_right_rounded,
         ),
+        if (!_today)
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: palette.onAccent,
+              backgroundColor: accent,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              minimumSize: const Size(0, 38),
+            ),
+            onPressed: () => _changeDay(calendarDay(DateTime.now())),
+            child: const Text('Today'),
+          ),
       ],
     ),
   );
@@ -237,49 +282,84 @@ class _DayViewState extends State<DayView> {
         .values
         .fold<int>(0, (sum, count) => sum + count);
     return SizedBox(
-      height: 40,
+      height: 46,
       child: Row(
         children: [
           Expanded(
             child: widget.selecting
                 ? Text(
-                    '${widget.selection.length} selected',
+                    widget.selection.isEmpty
+                        ? 'Tap blocks to select'
+                        : '${widget.selection.length} selected · pick a tag',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: burgundy,
                     ),
                   )
-                : Row(
-                    children: [
-                      Text(
-                        hoursLabel(total),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
+                : Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
                       ),
-                      const Text(
-                        ' / 24h',
-                        style: TextStyle(fontSize: 12, color: muted),
+                      decoration: ShapeDecoration(
+                        color: roseWash,
+                        shape: StadiumBorder(),
                       ),
-                    ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            hoursLabel(total),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: burgundy,
+                            ),
+                          ),
+                          Flexible(
+                            child: Text(
+                              ' / 24h',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13, color: muted),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
           ),
           if (widget.selecting) ...[
-            TextButton(
-              onPressed: widget.selection.length < 2 ? null : widget.onRange,
-              child: const Text('Range'),
+            Tooltip(
+              message: 'Also select every block between the first and last',
+              child: TextButton(
+                onPressed: widget.selection.length < 2 ? null : widget.onRange,
+                child: const Text('Range'),
+              ),
             ),
-            TextButton(onPressed: widget.onSelectAll, child: const Text('All')),
+            Tooltip(
+              message: 'Select the whole day',
+              child: TextButton(
+                onPressed: widget.onSelectAll,
+                child: const Text('All'),
+              ),
+            ),
             IconButton(
               tooltip: 'Cancel selection',
               onPressed: widget.onToggleSelection,
               icon: const Icon(Icons.close, size: 18),
             ),
           ] else
-            TextButton.icon(
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 38),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
               onPressed: widget.onToggleSelection,
               icon: const Icon(Icons.checklist_rounded, size: 17),
               label: const Text('Select'),
@@ -292,17 +372,17 @@ class _DayViewState extends State<DayView> {
   Widget _block(int slot) {
     final tag = widget.journal.state.tagAt(widget.day, slot);
     final night = slot < 12 || slot >= 36;
-    final base = tag == null ? Colors.white : Color(tag.color);
+    final base = tag == null ? card : Color(tag.color);
     final color = night
         ? Color.alphaBlend(
-            ink.withValues(alpha: tag == null ? 0.07 : 0.14),
-            base,
+            burgundy.withValues(alpha: tag == null ? 0.05 : 0.12),
+            tag == null ? sand : base,
           )
         : base;
     final foreground = tag == null
         ? muted
         : color.computeLuminance() > 0.42
-        ? ink
+        ? inkOnLight
         : Colors.white;
     final selected = widget.selection.contains(slot);
     final now = DateTime.now();
@@ -323,23 +403,23 @@ class _DayViewState extends State<DayView> {
         child: Material(
           key: ValueKey('slot-surface-$slot'),
           color: color,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(9),
           child: InkWell(
             key: ValueKey('slot-$slot'),
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(9),
             onTap: () => widget.onTap(slot),
             onLongPress: () => widget.onLongPress(slot),
             child: Container(
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 5),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(9),
                 border: Border.all(
                   color: selected
-                      ? ink
+                      ? burgundy
                       : current
                       ? accent
-                      : tag == null
+                      : tag == null && !night
                       ? line
                       : Colors.transparent,
                   width: selected || current ? 2 : 1,
@@ -354,9 +434,9 @@ class _DayViewState extends State<DayView> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 11.5,
                         color: foreground,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
             ),
@@ -428,17 +508,20 @@ class _PaletteButton extends StatelessWidget {
     button: true,
     selected: selected,
     child: Material(
-      color: color.withValues(alpha: selected ? 0.17 : 0.06),
-      borderRadius: BorderRadius.circular(8),
+      color: selected ? color.withValues(alpha: 0.2) : card,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: 46),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: selected ? color : Colors.transparent),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? color : line,
+              width: selected ? 1.8 : 1,
+            ),
           ),
           child: Row(
             children: [
@@ -446,8 +529,8 @@ class _PaletteButton extends StatelessWidget {
                 Icon(icon, size: 15, color: color)
               else
                 Container(
-                  width: 8,
-                  height: 8,
+                  width: 14,
+                  height: 14,
                   decoration: BoxDecoration(
                     color: color,
                     shape: BoxShape.circle,
@@ -460,13 +543,18 @@ class _PaletteButton extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     height: 1.2,
                     color: ink,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   ),
                 ),
               ),
+              if (selected)
+                Padding(
+                  padding: EdgeInsets.only(left: 4),
+                  child: Icon(Icons.brush, size: 15, color: burgundy),
+                ),
             ],
           ),
         ),

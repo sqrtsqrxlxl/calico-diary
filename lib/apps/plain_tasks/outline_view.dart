@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'document.dart';
 import 'outline.dart';
 import 'completion_sweep.dart';
-import 'task_editor.dart' show starGold;
+import 'task_editor.dart' show starGold, taskDateLabel;
+import '../../theme.dart'
+    show EmptyState, accent, burgundy, danger, faint, ink, muted, palette;
 
 class TaskOutline extends StatefulWidget {
   const TaskOutline({
@@ -11,11 +13,13 @@ class TaskOutline extends StatefulWidget {
     required this.onToggle,
     required this.onEdit,
     required this.busy,
+    this.onDelete,
     this.searchQuery = '',
     this.onListChanged,
   });
   final List<OutlineEntry> entries;
   final ValueChanged<TodoTask> onToggle, onEdit;
+  final ValueChanged<TodoTask>? onDelete;
   final bool busy;
   final String searchQuery;
   final ValueChanged<String>? onListChanged;
@@ -91,14 +95,16 @@ class _TaskOutlineState extends State<TaskOutline> {
   @override
   Widget build(BuildContext context) {
     if (widget.entries.isEmpty) {
-      return Center(
-        child: Text(
-          widget.searchQuery.trim().isEmpty
-              ? 'No tasks in this view.'
-              : 'No matching tasks.',
-          style: const TextStyle(color: Color(0xFF7A827A)),
-        ),
-      );
+      return widget.searchQuery.trim().isEmpty
+          ? const EmptyState(
+              icon: Icons.task_alt,
+              title: 'No tasks in this view.',
+            )
+          : const EmptyState(
+              icon: Icons.search_off,
+              title: 'No matching tasks.',
+              detail: 'Search looks at task titles and section names.',
+            );
     }
     final visible = <OutlineEntry>[];
     int? hiddenLevel;
@@ -132,7 +138,7 @@ class _TaskOutlineState extends State<TaskOutline> {
     return ListView.builder(
       key: _viewport,
       controller: _scroll,
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(top: 6, bottom: 96),
       itemCount: visible.length,
       findChildIndexCallback: (key) {
         return indexes[_keyIds[key]];
@@ -145,11 +151,7 @@ class _TaskOutlineState extends State<TaskOutline> {
           key: key,
           child: switch (visible[i]) {
             OutlineHeading heading => headingRow(heading),
-            OutlineTask row => CompletionSweep(
-              key: ValueKey('sweep-${row.task.line}-${row.task.title}'),
-              done: row.task.done,
-              child: taskRow(row),
-            ),
+            OutlineTask row => taskRow(row),
           },
         );
       },
@@ -157,7 +159,7 @@ class _TaskOutlineState extends State<TaskOutline> {
   }
 
   Widget headingRow(OutlineHeading heading) {
-    const sizes = [32.0, 22.0, 18.0, 15.0];
+    const sizes = [26.0, 19.0, 16.5, 14.5];
     return Semantics(
       header: true,
       button: true,
@@ -178,7 +180,7 @@ class _TaskOutlineState extends State<TaskOutline> {
           message:
               '${collapsed.contains(heading.id) ? 'Expand' : 'Collapse'} ${heading.title}',
           child: InkWell(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(14),
             onTap: () => setState(() {
               if (!collapsed.add(heading.id)) collapsed.remove(heading.id);
             }),
@@ -193,7 +195,7 @@ class _TaskOutlineState extends State<TaskOutline> {
                         ? Icons.chevron_right
                         : Icons.expand_more,
                     size: 22,
-                    color: const Color(0xFF7A827A),
+                    color: accent,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -203,12 +205,12 @@ class _TaskOutlineState extends State<TaskOutline> {
                         fontSize: sizes[heading.level],
                         height: 1.25,
                         fontWeight: heading.level == 0
-                            ? FontWeight.w700
+                            ? FontWeight.w800
                             : heading.level == 3
-                            ? FontWeight.w400
-                            : FontWeight.w500,
-                        color: const Color(0xFF283A35),
-                        letterSpacing: heading.level == 0 ? -.7 : 0,
+                            ? FontWeight.w600
+                            : FontWeight.w700,
+                        color: heading.level == 0 ? burgundy : ink,
+                        letterSpacing: heading.level == 0 ? -.6 : 0,
                       ),
                     ),
                   ),
@@ -228,120 +230,238 @@ class _TaskOutlineState extends State<TaskOutline> {
     final overdue = !task.done && due != null && due.isBefore(DateTime.now());
     final crossGroup = task.parent != null && task.parent!.group != task.group;
     final metadata = <String>[
-      if (task.due != null) '${overdue ? 'Overdue' : 'Due'} · ${task.due}',
+      if (task.due != null)
+        '${overdue ? 'Overdue' : 'Due'} · ${taskDateLabel(task.due!)}',
       if (task.warning != null) task.warning!,
       if (task.parent != null && (crossGroup || task.waiting))
         'After ${task.parent!.title}',
-      if (task.notify != null) 'Reminder · ${task.notify}',
+      if (task.notify != null) 'Reminder · ${taskDateLabel(task.notify!)}',
     ];
     final headingIndent = task.group.headings.length > 1
         ? (task.group.headings.length - 1) * 12.0
         : 0.0;
+    final radius = BorderRadius.circular(small ? 14 : 20);
+    const swipeLabel = TextStyle(
+      color: Colors.white,
+      fontWeight: FontWeight.w800,
+    );
+    Widget swipeBackground(
+      Color color,
+      IconData icon,
+      String label,
+      bool left,
+    ) => Container(
+      color: color,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      alignment: left ? Alignment.centerLeft : Alignment.centerRight,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!left) Text(label, style: swipeLabel),
+          if (!left) const SizedBox(width: 8),
+          Icon(icon, color: Colors.white, size: 20),
+          if (left) const SizedBox(width: 8),
+          if (left) Text(label, style: swipeLabel),
+        ],
+      ),
+    );
+    final card = Material(
+      color: small ? palette.smallRow : palette.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+          color: small ? Colors.transparent : palette.cardBorder,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: CompletionSweep(
+        key: ValueKey('sweep-${task.line}-${task.title}'),
+        done: task.done,
+        child: InkWell(
+          onTap: widget.busy ? null : () => widget.onEdit(task),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(6, small ? 3 : 10, 16, small ? 3 : 10),
+            child: _taskContent(row, small, metadata, overdue),
+          ),
+        ),
+      ),
+    );
     return Padding(
       key: ValueKey('task-${task.line}'),
       padding: EdgeInsets.only(
         left: headingIndent + row.depth.clamp(0, 4) * 18,
-        bottom: small ? 3 : 6,
+        bottom: small ? 6 : 10,
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: small ? const Color(0xFFF0F2EB) : Colors.white,
-          borderRadius: BorderRadius.circular(small ? 7 : 11),
-          border: Border.all(color: const Color(0xFFE3E7DD)),
-        ),
-        padding: EdgeInsets.symmetric(horizontal: 6, vertical: small ? 0 : 7),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            if (task.waiting)
-              const SizedBox(
-                width: 40,
-                height: 32,
-                child: Icon(
-                  Icons.subdirectory_arrow_right,
-                  size: 16,
-                  color: Color(0xFF879086),
+      child: widget.busy
+          ? card
+          : ClipRRect(
+              borderRadius: radius,
+              child: Dismissible(
+                key: ValueKey('swipe-${task.line}-${task.title}'),
+                direction: widget.onDelete == null
+                    ? (task.waiting
+                          ? DismissDirection.none
+                          : DismissDirection.startToEnd)
+                    : (task.waiting
+                          ? DismissDirection.endToStart
+                          : DismissDirection.horizontal),
+                dismissThresholds: const {
+                  DismissDirection.startToEnd: .3,
+                  DismissDirection.endToStart: .4,
+                },
+                background: swipeBackground(
+                  accent,
+                  task.done ? Icons.undo_rounded : Icons.check_rounded,
+                  task.done ? 'Not done' : 'Done',
+                  true,
                 ),
-              )
-            else
-              SizedBox(
-                width: 40,
-                height: small ? 32 : 40,
-                child: Checkbox(
-                  value: task.done,
-                  shape: const CircleBorder(),
-                  onChanged: widget.busy ? null : (_) => widget.onToggle(task),
+                secondaryBackground: swipeBackground(
+                  danger,
+                  Icons.delete_outline_rounded,
+                  'Delete',
+                  false,
                 ),
-              ),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: small ? 5 : 2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AnimatedDefaultTextStyle(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 180),
-                      style: TextStyle(
-                        fontSize: small ? 12 : 15,
-                        height: 1.35,
-                        color: small || task.done
-                            ? const Color(0xFF778075)
-                            : const Color(0xFF283A35),
-                        decoration: task.done
-                            ? TextDecoration.lineThrough
-                            : null,
-                      ),
-                      child: Text(task.title),
-                    ),
-                    if (metadata.isNotEmpty || task.stars > 0)
-                      Padding(
-                        padding: EdgeInsets.only(top: small ? 2 : 5),
-                        child: Wrap(
-                          spacing: 10,
-                          runSpacing: 2,
-                          children: [
-                            if (task.stars > 0)
-                              Text(
-                                '${'★' * task.stars.clamp(0, 10)}${task.stars > 10 ? ' +${task.stars - 10}' : ''}',
-                                style: TextStyle(
-                                  color: starGold,
-                                  fontSize: small ? 10 : 11,
-                                ),
-                              ),
-                            if (metadata.isNotEmpty)
-                              Text(
-                                metadata.join('   ·   '),
-                                style: TextStyle(
-                                  fontSize: small ? 10 : 11,
-                                  color: overdue
-                                      ? const Color(0xFFA54836)
-                                      : const Color(0xFF7A827A),
-                                  height: 1.35,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
+                // The row slides back; the file change redraws the list.
+                confirmDismiss: (direction) async {
+                  if (direction == DismissDirection.startToEnd) {
+                    widget.onToggle(task);
+                  } else {
+                    widget.onDelete?.call(task);
+                  }
+                  return false;
+                },
+                child: card,
               ),
             ),
-            IconButton(
-              tooltip: 'Edit task',
-              onPressed: widget.busy ? null : () => widget.onEdit(task),
-              constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-              padding: EdgeInsets.zero,
-              icon: Icon(
-                Icons.edit_outlined,
-                size: small ? 14 : 16,
-                color: const Color(0xFF879086),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
+
+  Widget _taskContent(
+    OutlineTask row,
+    bool small,
+    List<String> metadata,
+    bool overdue,
+  ) {
+    final task = row.task;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 40,
+          height: small ? 30 : 34,
+          child: task.waiting
+              ? Icon(
+                  Icons.subdirectory_arrow_right_rounded,
+                  size: 16,
+                  color: palette.off,
+                )
+              : Semantics(
+                  checked: task.done,
+                  label: task.done ? 'Mark not done' : 'Mark done',
+                  child: InkResponse(
+                    radius: 20,
+                    onTap: widget.busy ? null : () => widget.onToggle(task),
+                    child: Center(
+                      child: TaskCheck(done: task.done, size: small ? 16 : 19),
+                    ),
+                  ),
+                ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(top: small ? 6 : 7),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AnimatedDefaultTextStyle(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  style: DefaultTextStyle.of(context).style.merge(
+                    TextStyle(
+                      fontSize: small ? 13.5 : 16,
+                      height: 1.3,
+                      fontWeight: small ? FontWeight.w600 : FontWeight.w700,
+                      color: small || task.done ? faint : ink,
+                      decoration: task.done
+                          ? TextDecoration.lineThrough
+                          : TextDecoration.none,
+                      decorationColor: faint,
+                    ),
+                  ),
+                  child: Text(task.title),
+                ),
+                if (task.description.isNotEmpty && !small)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(
+                      task.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        height: 1.4,
+                        color: muted,
+                      ),
+                    ),
+                  ),
+                if (metadata.isNotEmpty || task.stars > 0)
+                  Padding(
+                    padding: EdgeInsets.only(top: small ? 2 : 5, bottom: 2),
+                    child: Wrap(
+                      spacing: 10,
+                      runSpacing: 2,
+                      children: [
+                        if (task.stars > 0)
+                          Text(
+                            '${'★' * task.stars.clamp(0, 10)}${task.stars > 10 ? ' +${task.stars - 10}' : ''}',
+                            style: TextStyle(
+                              color: starGold,
+                              fontSize: small ? 10 : 11,
+                            ),
+                          ),
+                        if (metadata.isNotEmpty)
+                          Text(
+                            metadata.join('   ·   '),
+                            style: TextStyle(
+                              fontSize: small ? 11 : 12,
+                              fontWeight: FontWeight.w700,
+                              color: overdue ? danger : accent,
+                              height: 1.35,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                SizedBox(height: small ? 4 : 5),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A small round check, filled in once the task is done.
+class TaskCheck extends StatelessWidget {
+  const TaskCheck({super.key, required this.done, required this.size});
+  final bool done;
+  final double size;
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 160),
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: done ? accent : Colors.transparent,
+      border: Border.all(color: done ? accent : palette.ring, width: 1.8),
+    ),
+    child: done
+        ? Icon(Icons.check_rounded, size: size * .72, color: palette.onAccent)
+        : null,
+  );
 }

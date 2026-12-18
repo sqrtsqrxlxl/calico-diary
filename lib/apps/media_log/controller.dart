@@ -24,7 +24,7 @@ class MediaController extends ChangeNotifier {
         error = null;
         return result;
       } catch (e) {
-        error = '$e';
+        error = describeError(e);
         rethrow;
       } finally {
         busy = false;
@@ -66,6 +66,7 @@ class MediaController extends ChangeNotifier {
     _undo = undo ? null : document;
     document = checked;
     _source = encoded;
+    unawaited(refreshHomeWidget());
   }
 
   Future<void> saveEntry(MediaEntry entry) => _serial(() async {

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../theme.dart' show accent;
 
 class CompletionSweep extends StatefulWidget {
   const CompletionSweep({super.key, required this.done, required this.child});
@@ -33,22 +34,20 @@ class _CompletionSweepState extends State<CompletionSweep>
   }
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(11),
-    child: Stack(
-      children: [
-        widget.child,
-        Positioned.fill(
-          child: IgnorePointer(
-            child: AnimatedBuilder(
-              animation: animation,
-              builder: (context, _) =>
-                  CustomPaint(painter: _SweepPainter(animation.value)),
-            ),
+  // The card around this clips the ripple to its own rounded edge.
+  Widget build(BuildContext context) => Stack(
+    children: [
+      widget.child,
+      Positioned.fill(
+        child: IgnorePointer(
+          child: AnimatedBuilder(
+            animation: animation,
+            builder: (context, _) =>
+                CustomPaint(painter: _SweepPainter(animation.value)),
           ),
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }
 
@@ -60,12 +59,9 @@ class _SweepPainter extends CustomPainter {
     if (progress <= 0 || progress >= 1) return;
     final eased = Curves.easeOutCubic.transform(progress);
     canvas.drawCircle(
-      Offset(20, size.height / 2),
+      Offset(26, 27),
       math.sqrt(size.width * size.width + size.height * size.height) * eased,
-      Paint()
-        ..color = const Color(
-          0xFF789D73,
-        ).withValues(alpha: .24 * (1 - progress)),
+      Paint()..color = accent.withValues(alpha: .24 * (1 - progress)),
     );
   }
 

@@ -50,7 +50,7 @@ void main() {
           ..loadPreview('Home\n===Tasks===\n[] Tea\n');
         await tester.pumpWidget(PlainTasksApp(controller: model));
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Edit task').first);
+        await tester.tap(find.text('Tea'));
         await tester.pumpAndSettle();
         expect(find.byType(TaskEditor), findsOneWidget);
         expect(

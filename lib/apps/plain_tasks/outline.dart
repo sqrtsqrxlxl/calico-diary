@@ -34,7 +34,9 @@ List<OutlineEntry> buildOutline(
             (category == null ||
                 task.group.address == category ||
                 task.group.address.startsWith('$category/')) &&
-            '${task.title} ${task.group.label}'.toLowerCase().contains(query) &&
+            '${task.title} ${task.description} ${task.group.label}'
+                .toLowerCase()
+                .contains(query) &&
             switch (view) {
               TaskView.focus => true,
               TaskView.upcoming => task.waiting,

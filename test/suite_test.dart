@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kronoblok/apps/plain_tasks/outline_view.dart';
 import 'package:kronoblok/suite.dart';
 import 'package:kronoblok/workspace.dart';
 import 'package:kronoblok/storage.dart';
@@ -40,25 +41,29 @@ void main() {
               .length,
           1,
         );
-        await tester.tap(find.byTooltip('Applications'));
+        await tester.tap(find.byTooltip('Home'));
         await tester.pumpAndSettle();
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Plain Tasks'));
         await tester.pumpAndSettle();
         expect(find.text('Buy tea'), findsOneWidget);
-        await tester.tap(find.byType(Checkbox).first);
+        await tester.tap(find.byType(TaskCheck).first);
         await tester.pumpAndSettle();
         expect(root.files['Todo/tasks.txt'], contains('[x] Buy tea'));
-        await tester.tap(find.byTooltip('Applications'));
+        await tester.tap(find.byTooltip('Home'));
         await tester.pumpAndSettle();
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pumpAndSettle();
-        expect(find.text('Toolbox'), findsOneWidget);
+        expect(find.text('Home'), findsOneWidget);
         expect(find.text('Kronoblok'), findsOneWidget);
         expect(root.files.length, 3);
         expect(tester.takeException(), isNull);
-        await tester.tap(find.byTooltip('Data folder'));
+        // The data folder lives in the menu now.
+        await tester.tap(find.byTooltip('Menu'));
+        await tester.pumpAndSettle();
+        expect(find.text('Toolbox'), findsOneWidget);
+        await tester.tap(find.text('Data folder'));
         await tester.pumpAndSettle();
         expect(find.text('Time'), findsOneWidget);
         expect(find.text('Todo'), findsOneWidget);
@@ -108,7 +113,7 @@ void main() {
           .length,
       8,
     );
-    await tester.tap(find.byTooltip('Applications'));
+    await tester.tap(find.byTooltip('Home'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Kronoblok'));

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../../portable.dart' show describeError, refreshHomeWidget;
 import 'document.dart';
 import 'storage.dart';
 
@@ -38,7 +39,7 @@ class TodoController extends ChangeNotifier {
       _undoAfter = null;
       _poll ??= Timer.periodic(const Duration(seconds: 3), (_) => refresh());
     } catch (e) {
-      error = e.toString();
+      error = describeError(e);
     } finally {
       busy = false;
       notifyListeners();
@@ -66,7 +67,7 @@ class TodoController extends ChangeNotifier {
       changed = changed || error != null;
       error = null;
     } catch (e) {
-      final message = 'Cannot reload the file: $e';
+      final message = 'Cannot reload the file. ${describeError(e)}';
       changed = error != message;
       error = message;
     } finally {
@@ -88,9 +89,10 @@ class TodoController extends ChangeNotifier {
       error = null;
       _undoBefore = undo ? null : expected;
       _undoAfter = undo ? null : next;
+      unawaited(refreshHomeWidget());
       return true;
     } catch (e) {
-      error = e.toString();
+      error = describeError(e);
       return false;
     } finally {
       busy = false;

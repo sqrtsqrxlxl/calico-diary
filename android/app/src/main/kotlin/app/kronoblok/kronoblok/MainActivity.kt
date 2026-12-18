@@ -7,14 +7,12 @@ import android.provider.DocumentsContract
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
-import java.util.UUID
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private var picker: MethodChannel.Result? = null
-    private data class Document(val name: String, val uri: Uri, val directory: Boolean)
-    private class Changed : Exception("The file changed outside the app. Reload before saving.")
+    private val files by lazy { DataTree(contentResolver) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -22,6 +20,12 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "supportDirectory" -> result.success(filesDir.absolutePath)
+                    "widgetConfig" -> {
+                        ToolboxWidget.configure(this, call.argument<String>("folder"),
+                            call.argument<String>("tasks"), call.argument<String>("media"))
+                        result.success(null)
+                    }
+                    "widgetRefresh" -> { ToolboxWidget.refresh(this); result.success(null) }
                     "pickFolder" -> {
                         if (picker != null) result.error("busy", "Folder picker already open", null)
                         else {
@@ -37,7 +41,7 @@ class MainActivity : FlutterActivity() {
                     "folderLabel", "listDirectory", "readFile", "writeFile", "removeEntry" -> io.execute {
                         try {
                             val tree = Uri.parse(requireNotNull(call.argument<String>("uri")))
-                            val root = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+                            val root = files.root(tree)
                             val response: Any? = when (call.method) {
                                 "folderLabel" -> {
                                     val id = DocumentsContract.getTreeDocumentId(tree)
@@ -45,113 +49,48 @@ class MainActivity : FlutterActivity() {
                                 }
                                 "listDirectory" -> {
                                     val path = call.argument<String>("path") ?: ""
-                                    val folder = resolveDirectory(tree, root, components(path), false)
-                                    if (folder == null) emptyList<Map<String, Any>>() else children(tree, folder).filter { !it.name.startsWith(".") }.map {
+                                    val folder = files.resolveDirectory(tree, root, files.components(path), false)
+                                    if (folder == null) emptyList<Map<String, Any>>() else files.children(tree, folder).filter { !it.name.startsWith(".") }.map {
                                         mapOf("path" to (if (path.isEmpty()) it.name else "$path/${it.name}"), "directory" to it.directory)
                                     }
                                 }
                                 "readFile" -> {
-                                    val parts = components(requireNotNull(call.argument<String>("path")))
+                                    val parts = files.components(requireNotNull(call.argument<String>("path")))
                                     require(parts.isNotEmpty())
-                                    val folder = resolveDirectory(tree, root, parts.dropLast(1), false)
-                                    val document = folder?.let { parent -> children(tree, parent).find { it.name == parts.last() } }
-                                    if (document == null) null else read(document.uri)
+                                    val folder = files.resolveDirectory(tree, root, parts.dropLast(1), false)
+                                    val document = folder?.let { parent -> files.children(tree, parent).find { it.name == parts.last() } }
+                                    if (document == null) null else files.read(document.uri)
                                 }
                                 "removeEntry" -> {
-                                    val parts = components(requireNotNull(call.argument<String>("path")))
+                                    val parts = files.components(requireNotNull(call.argument<String>("path")))
                                     require(parts.isNotEmpty())
-                                    val folder = resolveDirectory(tree, root, parts.dropLast(1), false)
-                                    val document = folder?.let { parent -> children(tree, parent).find { it.name == parts.last() } }
+                                    val folder = files.resolveDirectory(tree, root, parts.dropLast(1), false)
+                                    val document = folder?.let { parent -> files.children(tree, parent).find { it.name == parts.last() } }
                                     if (document != null) {
                                         // Provider folder deletes are recursive, so only remove a folder that is
                                         // already empty, counting hidden entries too.
-                                        check(!document.directory || children(tree, document.uri).isEmpty()) { "Folder is not empty" }
+                                        check(!document.directory || files.children(tree, document.uri).isEmpty()) { "Folder is not empty" }
                                         check(DocumentsContract.deleteDocument(contentResolver, document.uri)) { "Cannot remove ${parts.last()}" }
                                     }
                                     null
                                 }
                                 else -> {
-                                    val parts = components(requireNotNull(call.argument<String>("path")))
+                                    val parts = files.components(requireNotNull(call.argument<String>("path")))
                                     require(parts.isNotEmpty())
                                     val expected = call.argument<String>("expected")
                                     val contents = requireNotNull(call.argument<String>("contents"))
-                                    val folder = resolveDirectory(tree, root, parts.dropLast(1), expected == null) ?: throw Changed()
-                                    write(tree, folder, parts.last(), expected, contents)
+                                    val folder = files.resolveDirectory(tree, root, parts.dropLast(1), expected == null) ?: throw DataChanged()
+                                    files.write(tree, folder, parts.last(), expected, contents)
                                     null
                                 }
                             }
                             runOnUiThread { result.success(response) }
-                        } catch (e: Changed) { runOnUiThread { result.error("CONFLICT", e.message, null) } }
+                        } catch (e: DataChanged) { runOnUiThread { result.error("CONFLICT", e.message, null) } }
                         catch (e: Exception) { runOnUiThread { result.error("storage", e.message ?: "Data folder unavailable", null) } }
                     }
                     else -> result.notImplemented()
                 }
             }
-    }
-
-    private fun components(path: String): List<String> {
-        if (path.isEmpty()) return emptyList()
-        require(!path.contains('\\') && !path.contains(':')) { "Invalid data path" }
-        return path.split('/').also { parts -> require(parts.none { it.isEmpty() || it == "." || it == ".." }) }
-    }
-
-    private fun read(uri: Uri): String = requireNotNull(contentResolver.openInputStream(uri))
-        .bufferedReader(Charsets.UTF_8).use { it.readText() }
-
-    private fun children(tree: Uri, parent: Uri): List<Document> {
-        val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(parent))
-        val projection = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE)
-        val result = mutableListOf<Document>()
-        requireNotNull(contentResolver.query(uri, projection, null, null, null)).use { cursor ->
-            while (cursor.moveToNext()) {
-                val name = cursor.getString(1)
-                check(result.none { it.name == name }) { "Duplicate document $name" }
-                result.add(Document(name, DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0)),
-                    cursor.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR))
-            }
-        }
-        return result
-    }
-
-    private fun resolveDirectory(tree: Uri, root: Uri, parts: List<String>, create: Boolean): Uri? {
-        var parent = root
-        for (part in parts) {
-            val found = children(tree, parent).find { it.name == part }
-            if (found != null) { check(found.directory) { "$part is not a folder" }; parent = found.uri }
-            else if (!create) return null
-            else parent = requireNotNull(DocumentsContract.createDocument(contentResolver, parent,
-                DocumentsContract.Document.MIME_TYPE_DIR, part))
-        }
-        return parent
-    }
-
-    private fun write(tree: Uri, folder: Uri, name: String, expected: String?, contents: String) {
-        fun current(): Document? = children(tree, folder).find { it.name == name }
-        fun compare(document: Document?) {
-            if ((document?.let { read(it.uri) }) != expected) throw Changed()
-        }
-        compare(current())
-        val temporary = requireNotNull(DocumentsContract.createDocument(contentResolver, folder,
-            "application/octet-stream", ".myapps-${UUID.randomUUID()}.tmp"))
-        var backup: Uri? = null
-        var published = false
-        try {
-            requireNotNull(contentResolver.openOutputStream(temporary, "wt")).bufferedWriter(Charsets.UTF_8).use { it.write(contents) }
-            val previous = current()
-            compare(previous)
-            if (previous != null) backup = requireNotNull(DocumentsContract.renameDocument(contentResolver,
-                previous.uri, ".$name.backup-${UUID.randomUUID()}")) { "Cannot safely replace the data file" }
-            requireNotNull(DocumentsContract.renameDocument(contentResolver, temporary, name)) { "Cannot publish the data file" }
-            published = true
-        } finally {
-            if (published) {
-                backup?.let { try { DocumentsContract.deleteDocument(contentResolver, it) } catch (_: Exception) {} }
-            } else {
-                try { DocumentsContract.deleteDocument(contentResolver, temporary) } catch (_: Exception) {}
-                backup?.let { DocumentsContract.renameDocument(contentResolver, it, name) }
-            }
-        }
     }
 
     @Deprecated("Uses FlutterActivity's activity result bridge")

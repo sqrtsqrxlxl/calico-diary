@@ -18,7 +18,7 @@ void main() {
       final model = TodoController()..loadPreview(original);
       await tester.pumpWidget(PlainTasksApp(controller: model));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithIcon(FilledButton, Icons.add));
+      await tester.tap(find.byTooltip('New task'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('task-title')),

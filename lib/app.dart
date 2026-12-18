@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'model.dart';
+import 'portable.dart';
 import 'storage.dart';
 import 'day_view.dart';
 import 'color_picker.dart';
@@ -20,6 +21,7 @@ class KronoblokApp extends StatelessWidget {
     title: 'Kronoblok',
     debugShowCheckedModeBanner: false,
     theme: appTheme,
+    localizationsDelegates: toolboxLocalizations,
     home: JournalHome(journal: journal),
   );
 }
@@ -87,7 +89,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
+        ).showSnackBar(SnackBar(content: Text(describeError(error))));
       }
     }
   }
@@ -135,8 +137,9 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                 Text(
                   '${slotTime(slot)} – ${slotTime(slot + 1)}',
                   style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -173,9 +176,13 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
   }
 
   Future<void> _chooseBrush(String? id) async {
+    // Tapping the brush in hand again puts it down, so a tap on a block asks
+    // which tag to use once more.
+    final putDown =
+        selection.isEmpty && (id == null ? erasing : !erasing && brush == id);
     setState(() {
-      brush = id;
-      erasing = id == null;
+      brush = putDown ? null : id;
+      erasing = !putDown && id == null;
     });
     if (selection.isNotEmpty) {
       final slots = selection.toList();
@@ -221,108 +228,47 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                 constraints: const BoxConstraints(maxWidth: 1080),
                 child: Column(
                   children: [
-                    Padding(
+                    AppHeader(
+                      title: 'Kronoblok',
                       padding: EdgeInsets.fromLTRB(
                         wide ? 36 : 20,
-                        18,
-                        wide ? 28 : 12,
-                        10,
+                        14,
+                        wide ? 28 : 16,
+                        12,
                       ),
-                      child: Row(
-                        children: [
-                          if (widget.onApps != null)
-                            IconButton(
-                              tooltip: 'Applications',
-                              onPressed: widget.onApps,
-                              icon: const Icon(Icons.apps_rounded),
-                            ),
-                          const _BrandMark(),
-                          const SizedBox(width: 10),
-                          const Text(
-                            'kronoblok',
-                            style: TextStyle(
-                              fontSize: 23,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -1,
-                            ),
+                      onHome: widget.onApps,
+                      actions: [
+                        if (journal.fileError != null)
+                          PebbleButton(
+                            tooltip: 'Data file unavailable',
+                            onPressed: _settings,
+                            icon: Icons.error_outline_rounded,
                           ),
-                          const Spacer(),
-                          if (journal.fileError != null)
-                            IconButton(
-                              tooltip: 'Data file unavailable',
-                              onPressed: _settings,
-                              icon: const Icon(
-                                Icons.error_outline,
-                                color: accent,
-                              ),
-                            ),
-                          IconButton(
-                            tooltip: 'Data folder',
-                            onPressed: widget.onDataFolder ?? _settings,
-                            icon: const Icon(Icons.folder_outlined, size: 22),
-                          ),
-                        ],
-                      ),
+                        PebbleButton(
+                          tooltip: 'Undo',
+                          onPressed: journal.canUndo && page < 2
+                              ? () => _perform(journal.undo)
+                              : null,
+                          icon: Icons.undo_rounded,
+                        ),
+                        PebbleButton(
+                          tooltip: 'Data folder',
+                          onPressed: widget.onDataFolder ?? _settings,
+                          icon: Icons.folder_outlined,
+                        ),
+                      ],
                     ),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: wide ? 36 : 20),
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < 3; i++)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 22),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(6),
-                                onTap: () => setState(() {
-                                  page = i;
-                                }),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      Text(
-                                        ['Day', 'Week', 'Tags'][i],
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          color: page == i ? ink : muted,
-                                          fontWeight: page == i
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 7),
-                                      Container(
-                                        width: 20,
-                                        height: 3,
-                                        decoration: BoxDecoration(
-                                          color: page == i
-                                              ? accent
-                                              : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(
-                                            3,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          const Spacer(),
-                          if (page < 2)
-                            IconButton(
-                              tooltip: 'Undo',
-                              onPressed: journal.canUndo
-                                  ? () => _perform(journal.undo)
-                                  : null,
-                              icon: const Icon(Icons.undo_rounded, size: 20),
-                            ),
-                        ],
+                      child: PillTabs(
+                        labels: const ['Day', 'Week', 'Tags'],
+                        selected: page,
+                        onSelected: (i) => setState(() {
+                          page = i;
+                        }),
                       ),
                     ),
-                    const Divider(height: 1),
+                    const SizedBox(height: 6),
                     Expanded(
                       child: page == 0
                           ? DayView(
@@ -406,10 +352,10 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                   page == 0
                       ? '${weekdays[day.weekday - 1]} · ${day.year}'
                       : '${months[start.month - 1]} ${start.year}',
-                  style: const TextStyle(
-                    color: muted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -418,10 +364,10 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                       ? '${day.day} ${months[day.month - 1]}'
                       : '${start.day} – ${end.day} ${months[end.month - 1]}',
                   style: const TextStyle(
-                    fontSize: 27,
+                    fontSize: 26,
                     height: 1.2,
                     letterSpacing: -0.8,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ],
@@ -433,15 +379,15 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
             onPressed: () => _go(DateTime.now()),
             child: const Text('Today'),
           ),
-        IconButton(
+        PebbleButton(
           tooltip: page == 0 ? 'Previous day' : 'Previous week',
           onPressed: () => _go(shiftDay(day, page == 0 ? -1 : -7)),
-          icon: const Icon(Icons.chevron_left),
+          icon: Icons.chevron_left_rounded,
         ),
-        IconButton(
+        PebbleButton(
           tooltip: page == 0 ? 'Next day' : 'Next week',
           onPressed: () => _go(shiftDay(day, page == 0 ? 1 : 7)),
-          icon: const Icon(Icons.chevron_right),
+          icon: Icons.chevron_right_rounded,
         ),
       ],
     );
@@ -456,118 +402,196 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Text(
-              hoursLabel(tracked),
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
-            ),
-            const Text(' / 168h', style: TextStyle(color: muted)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        _Distribution(totals: totals, state: journal.state, capacity: 336),
-        const SizedBox(height: 28),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 30,
-              child: Column(
+        SoftCard(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tracked this week',
+                style: TextStyle(fontSize: 13, color: muted),
+              ),
+              const SizedBox(height: 2),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
                 children: [
-                  const SizedBox(height: 42),
-                  for (var h = 0; h < 24; h++)
-                    SizedBox(
-                      height: 20,
-                      child: Align(
-                        alignment: Alignment.topLeft,
-                        child: h.isEven
-                            ? Text(
-                                h.toString().padLeft(2, '0'),
-                                style: const TextStyle(
-                                  fontSize: 9,
-                                  color: muted,
-                                ),
-                              )
-                            : null,
-                      ),
+                  Text(
+                    hoursLabel(tracked),
+                    style: const TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
                     ),
+                  ),
+                  Text(
+                    ' / 168h',
+                    style: TextStyle(color: muted, fontWeight: FontWeight.w700),
+                  ),
                 ],
               ),
-            ),
-            for (var d = 0; d < 7; d++)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: InkWell(
-                    onTap: () {
-                      _go(shiftDay(start, d));
-                      setState(() {
-                        page = 0;
-                      });
-                    },
-                    borderRadius: BorderRadius.circular(6),
-                    child: Column(
-                      children: [
-                        SizedBox(
-                          height: 42,
-                          child: Column(
-                            children: [
-                              Text(
-                                weekdays[d],
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: muted,
-                                ),
-                              ),
-                              Text(
-                                '${shiftDay(start, d).day}',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
+              const SizedBox(height: 14),
+              _Distribution(
+                totals: totals,
+                state: journal.state,
+                capacity: 336,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        SoftCard(
+          padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 30,
+                child: Column(
+                  children: [
+                    const SizedBox(height: 42),
+                    for (var h = 0; h < 24; h++)
+                      SizedBox(
+                        height: 20,
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: h.isEven
+                              ? Text(
+                                  h.toString().padLeft(2, '0'),
+                                  style: TextStyle(fontSize: 9, color: muted),
+                                )
+                              : null,
                         ),
-                        for (var slot = 0; slot < 48; slot++)
-                          Container(
-                            height: 8,
-                            margin: const EdgeInsets.only(bottom: 2),
-                            decoration: BoxDecoration(
-                              color: Color(
-                                journal.state
-                                        .tagAt(shiftDay(start, d), slot)
-                                        ?.color ??
-                                    0xffe8e9e2,
-                              ),
-                              borderRadius: BorderRadius.circular(2),
+                      ),
+                  ],
+                ),
+              ),
+              for (var d = 0; d < 7; d++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: InkWell(
+                      onTap: () {
+                        _go(shiftDay(start, d));
+                        setState(() {
+                          page = 0;
+                        });
+                      },
+                      borderRadius: BorderRadius.circular(6),
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 48,
+                            child: Column(
+                              children: [
+                                Text(
+                                  weekdays[d],
+                                  maxLines: 1,
+                                  overflow: TextOverflow.clip,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: muted,
+                                  ),
+                                ),
+                                Container(
+                                  width: 26,
+                                  height: 26,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color:
+                                        dayKey(shiftDay(start, d)) ==
+                                            dayKey(DateTime.now())
+                                        ? accent
+                                        : Colors.transparent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Text(
+                                    '${shiftDay(start, d).day}',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color:
+                                          dayKey(shiftDay(start, d)) ==
+                                              dayKey(DateTime.now())
+                                          ? palette.onAccent
+                                          : ink,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                      ],
+                          for (var slot = 0; slot < 48; slot++)
+                            Container(
+                              height: 8,
+                              margin: const EdgeInsets.only(bottom: 2),
+                              decoration: BoxDecoration(
+                                color:
+                                    journal.state
+                                            .tagAt(shiftDay(start, d), slot)
+                                            ?.color ==
+                                        null
+                                    ? sand
+                                    : Color(
+                                        journal.state
+                                            .tagAt(shiftDay(start, d), slot)!
+                                            .color,
+                                      ),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 28),
-        for (final entry in sorted)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
+        if (sorted.isNotEmpty) ...[
+          const SectionLabel('Where the time went'),
+          SoftCard(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+            child: Column(
               children: [
-                _Dot(Color(journal.state.tags[entry.key]?.color ?? 0xff7b8995)),
-                const SizedBox(width: 10),
-                Text(journal.state.tags[entry.key]?.name ?? 'Unknown tag'),
-                const Spacer(),
-                Text(
-                  hoursLabel(entry.value),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
+                for (final entry in sorted)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      children: [
+                        _Dot(
+                          Color(
+                            journal.state.tags[entry.key]?.color ?? 0xff8f7682,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            journal.state.tags[entry.key]?.name ??
+                                'Unknown tag',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          hoursLabel(entry.value),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: burgundy,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
+        ],
       ],
     );
   }
@@ -586,70 +610,63 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
               child: Text(
                 'Your palette',
                 style: TextStyle(
-                  fontSize: 27,
-                  letterSpacing: -0.7,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 26,
+                  letterSpacing: -0.8,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
-            IconButton.filled(
+            PebbleButton(
               onPressed: () => _editTag(),
               tooltip: 'New tag',
-              icon: const Icon(Icons.add),
+              icon: Icons.add_rounded,
+              filled: true,
             ),
           ],
         ),
         const SizedBox(height: 24),
         for (final tag in tags)
-          Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: line),
-            ),
-            child: Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              child: ListTile(
-                onTap: () => _editTag(tag),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
-                leading: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: Color(tag.color),
-                    borderRadius: BorderRadius.circular(9),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: SoftCard(
+              onTap: () => _editTag(tag),
+              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Color(tag.color),
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                ),
-                title: Text(
-                  tag.name,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      tag.name,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
-                ),
-                trailing: const Icon(
-                  Icons.edit_outlined,
-                  size: 18,
-                  color: muted,
-                ),
+                  Icon(Icons.chevron_right_rounded, color: muted),
+                ],
               ),
             ),
           ),
-        const SizedBox(height: 26),
-        const Text(
-          'STARTER SETS',
-          style: TextStyle(
-            fontSize: 10,
-            color: muted,
-            letterSpacing: 1.8,
-            fontWeight: FontWeight.w600,
+        const SectionLabel(
+          'Starter sets',
+          padding: EdgeInsets.fromLTRB(4, 26, 4, 2),
+        ),
+        Padding(
+          padding: EdgeInsets.only(left: 4, bottom: 14),
+          child: Text(
+            'Add a ready-made group of tags to your palette.',
+            style: TextStyle(fontSize: 13.5, color: muted),
           ),
         ),
-        const SizedBox(height: 14),
         Wrap(
           spacing: 12,
           runSpacing: 12,
@@ -657,15 +674,11 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
             for (final preset in presets.entries)
               SizedBox(
                 width: wide ? 270 : double.infinity,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.all(18),
-                    side: const BorderSide(color: line),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onPressed: () => _perform(() async {
+                child: SoftCard(
+                  shadow: false,
+                  color: sand,
+                  padding: const EdgeInsets.all(18),
+                  onTap: () => _perform(() async {
                     await journal.addPreset(preset.key);
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -677,16 +690,19 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                     children: [
                       Text(
                         preset.key,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       const Spacer(),
                       for (final tag in preset.value)
                         Padding(
                           padding: const EdgeInsets.only(left: 4),
-                          child: _Dot(Color(tag.color), size: 9),
+                          child: _Dot(Color(tag.color), size: 10),
                         ),
                       const SizedBox(width: 10),
-                      const Icon(Icons.add, size: 16),
+                      Icon(Icons.add_rounded, size: 18, color: burgundy),
                     ],
                   ),
                 ),
@@ -699,7 +715,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
             tilePadding: EdgeInsets.zero,
             title: Text(
               'Archived (${archived.length})',
-              style: const TextStyle(fontSize: 13, color: muted),
+              style: TextStyle(fontSize: 13, color: muted),
             ),
             children: [
               for (final tag in archived)
@@ -741,22 +757,23 @@ class _Distribution extends StatelessWidget {
   Widget build(BuildContext context) {
     final remaining = capacity - totals.values.fold<int>(0, (a, b) => a + b);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(6),
       child: SizedBox(
-        height: 5,
+        height: 12,
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final entry in totals.entries)
               Expanded(
                 flex: entry.value,
                 child: ColoredBox(
-                  color: Color(state.tags[entry.key]?.color ?? 0xff7b8995),
+                  color: Color(state.tags[entry.key]?.color ?? 0xff8f7682),
                 ),
               ),
             if (remaining > 0)
               Expanded(
                 flex: remaining,
-                child: const ColoredBox(color: line),
+                child: ColoredBox(color: sand),
               ),
           ],
         ),
@@ -781,11 +798,16 @@ class _TagChip extends StatelessWidget {
     selected: selected,
     showCheckmark: false,
     selectedColor: Color(tag.color).withValues(alpha: 0.17),
-    backgroundColor: Colors.white,
-    side: BorderSide(color: selected ? Color(tag.color) : line),
-    labelStyle: const TextStyle(fontSize: 12, color: ink),
+    backgroundColor: sand,
+    side: BorderSide(color: selected ? Color(tag.color) : Colors.transparent),
+    labelStyle: TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w700,
+      color: ink,
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
     onSelected: (_) => onTap(),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    shape: const StadiumBorder(),
   );
 }
 
@@ -798,30 +820,6 @@ class _Dot extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-  );
-}
-
-class _BrandMark extends StatelessWidget {
-  const _BrandMark();
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 24,
-    height: 24,
-    child: Wrap(
-      spacing: 3,
-      runSpacing: 3,
-      children: [
-        for (var i = 0; i < 4; i++)
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              color: i == 1 ? accent : ink,
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
-      ],
-    ),
   );
 }
 
@@ -906,9 +904,10 @@ class _TagEditorState extends State<TagEditor> {
               autofocus: widget.tag == null,
               maxLength: 40,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Name',
                 counterText: '',
+                errorText: error == 'Enter a name' ? error : null,
               ),
               onSubmitted: (_) => _save(),
             ),
@@ -935,10 +934,13 @@ class _TagEditorState extends State<TagEditor> {
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp('[0-9a-fA-F]')),
                     ],
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Hex color',
                       prefixText: '#',
                       counterText: '',
+                      errorText: error != null && error != 'Enter a name'
+                          ? error
+                          : null,
                     ),
                     onChanged: (value) {
                       final parsed = int.tryParse(value, radix: 16);
@@ -984,7 +986,7 @@ class _TagEditorState extends State<TagEditor> {
                                       color:
                                           Color(swatch).computeLuminance() >
                                               0.42
-                                          ? ink
+                                          ? inkOnLight
                                           : Colors.white,
                                     )
                                   : null,
@@ -996,26 +998,30 @@ class _TagEditorState extends State<TagEditor> {
                 ),
               ],
             ),
-            if (error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(error!, style: const TextStyle(color: accent)),
-              ),
           ],
         ),
       ),
     ),
+    actionsAlignment: widget.tag == null
+        ? MainAxisAlignment.end
+        : MainAxisAlignment.spaceBetween,
     actions: [
       if (widget.tag != null)
         TextButton(
           onPressed: () => _save(archive: true),
           child: const Text('Archive'),
         ),
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          const SizedBox(width: 8),
+          FilledButton(onPressed: _save, child: const Text('Save')),
+        ],
       ),
-      FilledButton(onPressed: _save, child: const Text('Save')),
     ],
   );
 }
@@ -1039,7 +1045,7 @@ class FolderSettings extends StatelessWidget {
           SelectableText(journal.file.displayPath),
           if (journal.fileError != null) ...[
             const SizedBox(height: 12),
-            Text(journal.fileError!, style: const TextStyle(color: accent)),
+            ErrorBanner(message: journal.fileError!),
           ],
           const SizedBox(height: 18),
           OutlinedButton.icon(

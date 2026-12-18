@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- **Themes**: Home → Menu → Theme picks from 17 colour themes (Lavender Haze, Desert Rose, Ocean Depths, Sunset Boulevard, Forest Canopy, Modern Minimalist, Golden Hour, Arctic Frost, Botanical Garden, Tech Innovation, Midnight Galaxy, Pebble & Paper, Midnight Mocha, Sage Notebook, Paper & Ink, Citrus Grove, Nordic Fjord), three of them dark. The change applies at once and is remembered on the device. Lavender Haze is the new default.
+- **Redesign in the Desert Rose palette**: blush-cream paper, deep burgundy, clay and dusty rose, with the rounded Nunito font bundled into the app (SIL Open Font License). Soft white cards, pill buttons, and round "pebble" icon buttons in every header.
+- Home greets you with the date and shows each app as a large card with its own colour.
+- Kronoblok: the week view sits in cards with a clearer tracked-hours total and a "Where the time went" list; tags are cards with large colour swatches; starter tags and the colour picker's first row use dustier tones (tags you already have keep their colours).
+- Plain Tasks (phone): To do / Waiting / Done tabs under the title, a Lists button for the side panel, and a floating New task button.
+- MochaList: filter by tag with a row of chips, entries as cards with a status pebble, and tag and status picked with chips instead of drop-downs.
+- The home-screen widget and the pebbles icon use Lavender Haze.
+- Android home-screen widget (4×3, resizable): switch between a Plain Tasks checklist you can tick off and MochaList's In progress and Wish list. It reads your data folder directly and redraws after every change in the app.
+- New round "pebbles" app icon.
+- Cream-white background throughout; the launcher is now **Home**, with a menu (☰, top right) that holds the Toolbox name and the data folder. App cards no longer show file paths.
+- Every app has a Home button (house icon) in its top-right corner.
+- Kronoblok: Day, Week and Tags are large pill tabs.
+- Plain Tasks: tasks can have a description (`  > text` lines under the task, shown under its title); swipe right to complete, left to delete with Undo; a smaller, rounder check; no pencil button; the completion ripple stays inside the card; the phone title bar says Plain Tasks.
+- MochaList: rate by tapping or sliding along five stars, in half steps, instead of a drop-down.
+- Old Kronoblok `events` folders are tidied away when your journal already holds all of their history, not only on the first import.
+
+- One shared look: dialogs, sheets and menus are white cards on the paper background instead of green-tinted, with matching corners and focus outlines in all three apps.
+- Calendars and date pickers start the week on Monday, like the week view.
+- Error messages are plain sentences (no `Bad state:` or `FileSystemException:` prefixes) and appear in a banner with a Reload or Dismiss button.
+- Launcher: each app shows the file it will open, the chosen data folder is named in the header, and a first-run card explains what the data folder is. The data-folder browser labels which file belongs to which app.
+- Kronoblok: today's timeline opens on the current hour; the selected tag is clearly marked and tapping it again puts it down; a Today button appears beside the date when viewing another day; select mode says what to do next; the week view marks today.
+- Plain Tasks: tap anywhere on a task to edit it; due dates and reminders read as "Today, 16:30" or "Tue 3 Nov, 12:23" (the file keeps its original format); new tasks default to the list on screen instead of the last list in the file; Enter saves in the task and list dialogs; phone toolbar has Undo and a menu for Edit file and Reload file.
+- MochaList: empty status groups are hidden; deleting or moving an entry offers Undo; the entry menu marks the current status under "Move to"; ratings show as a star; empty and no-match states explain themselves.
+- Search boxes in Plain Tasks and MochaList have a clear button.
+
 - Kronoblok 1.0.0 `events/evt-*.json` files are deleted after they are imported, once the new files are verified to contain them. Event folders beside an existing database are left untouched.
 
 - Plain Tasks: an edit made while the three-second background reload was reading the file is no longer dropped; it waits for the reload instead.

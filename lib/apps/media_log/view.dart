@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../theme.dart';
 import '../../model.dart' show newId;
+import '../../portable.dart' show describeError;
 import 'controller.dart';
 import 'model.dart';
 
@@ -73,13 +74,14 @@ class _MediaLogHomeState extends State<MediaLogHome>
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Delete entry?'),
-          content: Text(entry.title),
+          content: Text('“${entry.title}” will be removed from your list.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancel'),
             ),
             FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: danger),
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Delete'),
             ),
@@ -88,6 +90,7 @@ class _MediaLogHomeState extends State<MediaLogHome>
       );
       if (confirmed != true) return;
     }
+    if (action == entry.status.id) return;
     try {
       if (action == 'delete') {
         await model.removeEntry(entry.id);
@@ -102,7 +105,27 @@ class _MediaLogHomeState extends State<MediaLogHome>
       }
     } catch (_) {
       /* The persistent error is displayed with reload controls. */
+      return;
     }
+    if (!mounted) return;
+    // Every change here is one tap, so each gets a way back.
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            action == 'delete'
+                ? 'Deleted “${entry.title}”'
+                : 'Moved to ${MediaStatus.parse(action).label}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => unawaited(model.undo().catchError((Object _) {})),
+          ),
+        ),
+      );
   }
 
   @override
@@ -128,7 +151,7 @@ class _MediaLogHomeState extends State<MediaLogHome>
                 status.label,
                 entries.where((entry) => entry.status == status).toList(),
               ),
-          ]
+          ].where((group) => group.$2.isNotEmpty).toList()
         : [
             for (final tag
                 in (model.document.tags.toList()..sort(
@@ -141,7 +164,8 @@ class _MediaLogHomeState extends State<MediaLogHome>
                   tag.name,
                   entries.where((entry) => entry.tagId == tag.id).toList(),
                 ),
-          ];
+          ].where((group) => group.$2.isNotEmpty).toList();
+    final filtering = query.isNotEmpty || tagFilter != null;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -151,244 +175,186 @@ class _MediaLogHomeState extends State<MediaLogHome>
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Column(
                 children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Applications',
-                        onPressed: widget.onApps,
-                        icon: const Icon(Icons.apps_rounded),
-                      ),
-                      const Expanded(
-                        child: Text(
-                          'MochaList',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.6,
-                          ),
-                        ),
-                      ),
-                      IconButton(
+                  AppHeader(
+                    title: 'MochaList',
+                    padding: const EdgeInsets.fromLTRB(4, 2, 0, 14),
+                    onHome: widget.onApps,
+                    actions: [
+                      PebbleButton(
                         tooltip: 'Tags',
                         onPressed: _tags,
-                        icon: const Icon(Icons.sell_outlined, size: 21),
+                        icon: Icons.sell_outlined,
                       ),
-                      PopupMenuButton<String>(
-                        tooltip: 'More',
-                        onSelected: (value) {
-                          if (value == 'folder') widget.onDataFolder();
-                          if (value == 'reload') _refresh();
-                          if (value == 'undo') {
-                            unawaited(model.undo().catchError((Object _) {}));
-                          }
-                        },
-                        itemBuilder: (_) => [
-                          const PopupMenuItem(
-                            value: 'folder',
-                            child: Text('Data folder'),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: PopupMenuButton<String>(
+                          tooltip: 'More',
+                          style: IconButton.styleFrom(
+                            backgroundColor: sand,
+                            fixedSize: const Size(42, 42),
                           ),
-                          const PopupMenuItem(
-                            value: 'reload',
-                            child: Text('Reload'),
-                          ),
-                          PopupMenuItem(
-                            value: 'undo',
-                            enabled: model.canUndo,
-                            child: const Text('Undo'),
-                          ),
-                        ],
+                          icon: const Icon(Icons.more_horiz_rounded, size: 21),
+                          onSelected: (value) {
+                            if (value == 'folder') widget.onDataFolder();
+                            if (value == 'reload') _refresh();
+                            if (value == 'undo') {
+                              unawaited(model.undo().catchError((Object _) {}));
+                            }
+                          },
+                          itemBuilder: (_) => [
+                            const PopupMenuItem(
+                              value: 'folder',
+                              child: Text('Data folder'),
+                            ),
+                            const PopupMenuItem(
+                              value: 'reload',
+                              child: Text('Reload'),
+                            ),
+                            PopupMenuItem(
+                              value: 'undo',
+                              enabled: model.canUndo,
+                              child: const Text('Undo'),
+                            ),
+                          ],
+                        ),
                       ),
-                      IconButton.filled(
+                      PebbleButton(
                         tooltip: 'Add entry',
                         onPressed: () => _edit(),
-                        icon: const Icon(Icons.add),
+                        icon: Icons.add_rounded,
+                        filled: true,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
                   Row(
                     children: [
                       Expanded(
-                        child: TextField(
-                          decoration: const InputDecoration(
-                            hintText: 'Find an entry…',
-                            prefixIcon: Icon(Icons.search, size: 19),
-                            isDense: true,
-                          ),
+                        child: SearchField(
+                          hint: 'Find an entry…',
                           onChanged: (value) => setState(() {
                             search = value;
                           }),
                         ),
                       ),
-                      PopupMenuButton<String>(
-                        tooltip: 'Filter by tag',
-                        icon: Icon(
-                          Icons.filter_list,
-                          color: tagFilter == null ? ink : accent,
-                        ),
-                        onSelected: (value) => setState(() {
-                          tagFilter = value.isEmpty ? null : value;
-                        }),
-                        itemBuilder: (_) => [
-                          const PopupMenuItem(
-                            value: '',
-                            child: Text('All tags'),
-                          ),
-                          for (final tag in model.document.tags)
-                            PopupMenuItem(value: tag.id, child: Text(tag.name)),
-                        ],
-                      ),
+                      const SizedBox(width: 6),
                       PopupMenuButton<String>(
                         tooltip: 'Group entries',
-                        icon: const Icon(Icons.view_agenda_outlined, size: 21),
+                        style: IconButton.styleFrom(
+                          backgroundColor: sand,
+                          fixedSize: const Size(48, 48),
+                        ),
+                        icon: const Icon(Icons.tune_rounded, size: 21),
                         initialValue: grouping,
                         onSelected: (value) => setState(() {
                           grouping = value;
                         }),
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(
+                        itemBuilder: (_) => [
+                          CheckedPopupMenuItem(
                             value: 'status',
-                            child: Text('Group by status'),
+                            checked: grouping == 'status',
+                            child: const Text('Group by status'),
                           ),
-                          PopupMenuItem(
+                          CheckedPopupMenuItem(
                             value: 'tag',
-                            child: Text('Group by tag'),
+                            checked: grouping == 'tag',
+                            child: const Text('Group by tag'),
                           ),
                         ],
                       ),
                     ],
                   ),
-                  if (tagFilter != null)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: InputChip(
-                        label: Text(tags[tagFilter]?.name ?? ''),
-                        onDeleted: () => setState(() {
-                          tagFilter = null;
-                        }),
-                      ),
-                    ),
-                  if (model.error != null)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            model.error!,
-                            style: const TextStyle(color: accent, fontSize: 12),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: _refresh,
-                          child: const Text('Reload'),
-                        ),
-                      ],
-                    ),
                   const SizedBox(height: 12),
-                  Expanded(
+                  SizedBox(
+                    height: 40,
                     child: ListView(
+                      key: const ValueKey('media-tag-filter'),
+                      scrollDirection: Axis.horizontal,
                       children: [
-                        for (final group in groups) ...[
+                        for (final tag in [
+                          null,
+                          ...model.document.tags.where(
+                            (tag) =>
+                                !tag.archived ||
+                                tag.id == tagFilter ||
+                                model.document.entries.any(
+                                  (entry) => entry.tagId == tag.id,
+                                ),
+                          ),
+                        ])
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    group.$1,
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  '${group.$2.length}',
-                                  style: const TextStyle(
-                                    color: muted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(tag?.name ?? 'Everything'),
+                              selected: tagFilter == tag?.id,
+                              showCheckmark: false,
+                              selectedColor: burgundy,
+                              labelStyle: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: tagFilter == tag?.id ? onPrimary : ink,
+                              ),
+                              onSelected: (_) => setState(() {
+                                tagFilter = tag?.id;
+                              }),
                             ),
                           ),
-                          for (final entry in group.$2)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Material(
-                                color: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  side: const BorderSide(color: line),
-                                ),
-                                child: ListTile(
-                                  onTap: () => _edit(entry),
-                                  title: Text(
-                                    entry.title,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  subtitle: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${grouping == 'status' ? tags[entry.tagId]!.name : entry.status.label}${entry.rating == null ? '' : ' · ${ratingLabel(entry.rating!)} / 5'}',
-                                        style: const TextStyle(
-                                          color: muted,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                      if (entry.description.isNotEmpty)
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                            top: 5,
-                                          ),
-                                          child: Text(
-                                            entry.description,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              color: muted,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  trailing: PopupMenuButton<String>(
-                                    tooltip: 'Entry actions',
-                                    onSelected: (value) =>
-                                        _action(entry, value),
-                                    itemBuilder: (_) => [
-                                      const PopupMenuItem(
-                                        value: 'edit',
-                                        child: Text('Edit'),
-                                      ),
-                                      for (final status in MediaStatus.values)
-                                        PopupMenuItem(
-                                          value: status.id,
-                                          child: Text(status.label),
-                                        ),
-                                      const PopupMenuDivider(),
-                                      const PopupMenuItem(
-                                        value: 'delete',
-                                        child: Text('Delete'),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                        const SizedBox(height: 28),
                       ],
                     ),
+                  ),
+                  if (model.error != null)
+                    ErrorBanner(
+                      message: model.error!,
+                      actionLabel: 'Reload',
+                      onAction: _refresh,
+                    ),
+                  const SizedBox(height: 4),
+                  Expanded(
+                    child: groups.isEmpty
+                        ? filtering
+                              ? const EmptyState(
+                                  icon: Icons.search_off,
+                                  title: 'Nothing matches',
+                                  detail:
+                                      'Try a different search, or clear the '
+                                      'tag filter.',
+                                )
+                              : EmptyState(
+                                  icon: Icons.local_library_outlined,
+                                  title: 'Your list is empty',
+                                  detail:
+                                      'Add something you want to read, watch '
+                                      'or play, and rate it when you are done.',
+                                  action: FilledButton.icon(
+                                    onPressed: () => _edit(),
+                                    icon: const Icon(Icons.add, size: 18),
+                                    label: const Text('Add entry'),
+                                  ),
+                                )
+                        : ListView(
+                            children: [
+                              for (final group in groups) ...[
+                                SectionLabel(
+                                  group.$1,
+                                  trailing: '${group.$2.length}',
+                                ),
+                                for (final entry in group.$2)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: _EntryCard(
+                                      entry: entry,
+                                      caption: grouping == 'status'
+                                          ? tags[entry.tagId]?.name ??
+                                                'Untagged'
+                                          : entry.status.label,
+                                      onTap: () => _edit(entry),
+                                      onAction: (value) =>
+                                          _action(entry, value),
+                                    ),
+                                  ),
+                              ],
+                              const SizedBox(height: 28),
+                            ],
+                          ),
                   ),
                 ],
               ),
@@ -400,9 +366,267 @@ class _MediaLogHomeState extends State<MediaLogHome>
   }
 }
 
+/// One entry: a status pebble, the title, what it is, and its rating.
+class _EntryCard extends StatelessWidget {
+  const _EntryCard({
+    required this.entry,
+    required this.caption,
+    required this.onTap,
+    required this.onAction,
+  });
+  final MediaEntry entry;
+  final String caption;
+  final VoidCallback onTap;
+  final ValueChanged<String> onAction;
+
+  static Map<MediaStatus, (IconData, Color)> get _look => {
+    MediaStatus.planned: (Icons.bookmark_rounded, rose),
+    MediaStatus.active: (Icons.play_arrow_rounded, accent),
+    MediaStatus.finished: (Icons.check_rounded, burgundy),
+    MediaStatus.onHold: (Icons.pause_rounded, palette.off),
+    MediaStatus.dropped: (Icons.close_rounded, palette.off),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color) = _look[entry.status]!;
+    return SoftCard(
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: .16),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 21, color: color),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  entry.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    height: 1.3,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        caption,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: muted,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (entry.rating != null) ...[
+                      const SizedBox(width: 10),
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 16,
+                        color: starColor,
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        ratingLabel(entry.rating!),
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (entry.description.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      entry.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, height: 1.4, color: muted),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Entry actions',
+            icon: Icon(Icons.more_vert_rounded, color: muted, size: 20),
+            onSelected: onAction,
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'edit', child: Text('Edit')),
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                enabled: false,
+                height: 30,
+                child: Text(
+                  'Move to',
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
+              ),
+              for (final status in MediaStatus.values)
+                CheckedPopupMenuItem(
+                  value: status.id,
+                  checked: status == entry.status,
+                  child: Text(status.label),
+                ),
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'delete',
+                child: Text('Delete', style: TextStyle(color: danger)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A labelled row of choices, all visible at once: one tap picks one.
+class _ChipGroup<T> extends StatelessWidget {
+  const _ChipGroup({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+  final String label;
+  final T? value;
+  final Map<T, String> options;
+  final ValueChanged<T>? onChanged;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(left: 4, bottom: 8),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: muted,
+          ),
+        ),
+      ),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final option in options.entries)
+            ChoiceChip(
+              label: Text(option.value),
+              selected: option.key == value,
+              showCheckmark: false,
+              selectedColor: burgundy,
+              labelStyle: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: option.key == value ? onPrimary : ink,
+              ),
+              onSelected: onChanged == null
+                  ? null
+                  : (_) => onChanged!(option.key),
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// Stars in a dusty gold that sits with the Desert Rose palette.
+const starColor = Color(0xffc49a5a);
+
 String ratingLabel(double rating) => rating == rating.roundToDouble()
     ? '${rating.toInt()}'
     : rating.toStringAsFixed(1);
+
+/// Five stars rated in half steps: tap a star's left half for a half star,
+/// its right half for a whole one, or slide a finger along the row.
+class StarRating extends StatelessWidget {
+  const StarRating({
+    super.key,
+    required this.halfSteps,
+    required this.onChanged,
+    this.starSize = 34,
+  });
+
+  /// 0–10, or null when unrated.
+  final int? halfSteps;
+  final ValueChanged<int>? onChanged;
+  final double starSize;
+
+  void _at(double dx) {
+    final steps = (dx / starSize * 2).ceil().clamp(1, 10);
+    onChanged?.call(steps);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = halfSteps ?? 0;
+    return Semantics(
+      label: 'Rating',
+      value: halfSteps == null ? 'Unrated' : '${ratingLabel(value / 2)} of 5',
+      increasedValue: '${ratingLabel((value + 1).clamp(1, 10) / 2)} of 5',
+      decreasedValue: '${ratingLabel((value - 1).clamp(1, 10) / 2)} of 5',
+      onIncrease: onChanged == null
+          ? null
+          : () => onChanged!((value + 1).clamp(1, 10)),
+      onDecrease: onChanged == null
+          ? null
+          : () => onChanged!((value - 1).clamp(1, 10)),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: onChanged == null ? null : (d) => _at(d.localPosition.dx),
+        onHorizontalDragStart: onChanged == null
+            ? null
+            : (d) => _at(d.localPosition.dx),
+        onHorizontalDragUpdate: onChanged == null
+            ? null
+            : (d) => _at(d.localPosition.dx),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 1; i <= 5; i++)
+              SizedBox(
+                width: starSize,
+                height: starSize,
+                child: Icon(
+                  value >= i * 2
+                      ? Icons.star_rounded
+                      : value == i * 2 - 1
+                      ? Icons.star_half_rounded
+                      : Icons.star_outline_rounded,
+                  size: starSize,
+                  color: starColor,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class EntryEditor extends StatefulWidget {
   const EntryEditor({super.key, required this.controller, this.entry});
@@ -466,7 +690,7 @@ class _EntryEditorState extends State<EntryEditor> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          error = '$e';
+          error = describeError(e);
         });
       }
     } finally {
@@ -484,30 +708,32 @@ class _EntryEditorState extends State<EntryEditor> {
     content: SizedBox(
       width: 440,
       child: SingleChildScrollView(
+        padding: const EdgeInsets.only(top: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
               key: const ValueKey('media-title'),
               controller: title,
               autofocus: widget.entry == null,
               maxLength: 300,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
                 labelText: 'Title',
                 counterText: '',
               ),
             ),
             const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
+            _ChipGroup<String>(
               key: const ValueKey('media-tag'),
-              initialValue: tagId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Tag'),
-              items: [
+              label: 'Tag',
+              value: tagId,
+              options: {
                 for (final tag in widget.controller.document.tags)
-                  if (!tag.archived || tag.id == tagId)
-                    DropdownMenuItem(value: tag.id, child: Text(tag.name)),
-              ],
+                  if (!tag.archived || tag.id == tagId) tag.id: tag.name,
+              },
               onChanged: saving
                   ? null
                   : (value) => setState(() {
@@ -515,43 +741,57 @@ class _EntryEditorState extends State<EntryEditor> {
                     }),
             ),
             const SizedBox(height: 14),
-            DropdownButtonFormField<MediaStatus>(
+            _ChipGroup<MediaStatus>(
               key: const ValueKey('media-status'),
-              initialValue: status,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Status'),
-              items: [
-                for (final value in MediaStatus.values)
-                  DropdownMenuItem(value: value, child: Text(value.label)),
-              ],
+              label: 'Status',
+              value: status,
+              options: {
+                for (final value in MediaStatus.values) value: value.label,
+              },
               onChanged: saving
                   ? null
                   : (value) => setState(() {
-                      status = value!;
+                      status = value;
                     }),
             ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<int>(
-              key: const ValueKey('media-rating'),
-              initialValue: rating,
-              hint: const Text('Unrated'),
-              decoration: const InputDecoration(labelText: 'Rating'),
-              items: [
-                const DropdownMenuItem<int>(
-                  value: null,
-                  child: Text('Unrated'),
-                ),
-                for (var step = 0; step <= 10; step++)
-                  DropdownMenuItem(
-                    value: step,
-                    child: Text('${ratingLabel(step / 2)} / 5'),
+            const SizedBox(height: 18),
+            InputDecorator(
+              decoration: InputDecoration(
+                labelText: rating == null
+                    ? 'Rating · tap or slide'
+                    : 'Rating · ${ratingLabel(rating! / 2)} / 5',
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                contentPadding: const EdgeInsets.fromLTRB(10, 12, 0, 6),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: StarRating(
+                        key: const ValueKey('media-rating'),
+                        halfSteps: rating,
+                        onChanged: saving
+                            ? null
+                            : (value) => setState(() {
+                                rating = value;
+                              }),
+                      ),
+                    ),
                   ),
-              ],
-              onChanged: saving
-                  ? null
-                  : (value) => setState(() {
-                      rating = value;
-                    }),
+                  if (rating != null)
+                    IconButton(
+                      tooltip: 'Clear rating',
+                      onPressed: saving
+                          ? null
+                          : () => setState(() {
+                              rating = null;
+                            }),
+                      icon: const Icon(Icons.close, size: 18),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 14),
             TextField(
@@ -560,8 +800,10 @@ class _EntryEditorState extends State<EntryEditor> {
               minLines: 2,
               maxLines: 5,
               maxLength: 10000,
+              textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                labelText: 'Description',
+                labelText: 'Notes',
+                alignLabelWithHint: true,
                 counterText: '',
               ),
             ),
@@ -570,7 +812,7 @@ class _EntryEditorState extends State<EntryEditor> {
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
                   error!,
-                  style: const TextStyle(color: accent, fontSize: 12),
+                  style: TextStyle(color: danger, fontSize: 12.5),
                 ),
               ),
           ],
@@ -618,22 +860,35 @@ class TagManager extends StatelessWidget {
                       ),
                     ),
                   ),
-                  IconButton(
+                  IconButton.filledTonal(
                     tooltip: 'Add tag',
                     onPressed: () => _edit(context),
                     icon: const Icon(Icons.add),
                   ),
                 ],
               ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: EdgeInsets.only(top: 2, bottom: 8),
+                  child: Text(
+                    'Tap a tag to rename it. Archived tags stay on their '
+                    'entries but are not offered for new ones.',
+                    style: TextStyle(fontSize: 12.5, height: 1.4, color: muted),
+                  ),
+                ),
+              ),
               Expanded(
                 child: ListView(
                   children: [
                     for (final tag in controller.document.tags)
                       ListTile(
+                        contentPadding: const EdgeInsets.only(left: 4),
                         title: Text(
                           tag.name,
                           style: TextStyle(color: tag.archived ? muted : ink),
                         ),
+                        subtitle: tag.archived ? const Text('Archived') : null,
                         onTap: () => _edit(context, tag),
                         trailing: IconButton(
                           tooltip: tag.archived ? 'Restore tag' : 'Archive tag',
@@ -655,9 +910,9 @@ class TagManager extends StatelessWidget {
                               );
                             } catch (e) {
                               if (context.mounted) {
-                                ScaffoldMessenger.of(
-                                  context,
-                                ).showSnackBar(SnackBar(content: Text('$e')));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(describeError(e))),
+                                );
                               }
                             }
                           },
@@ -748,7 +1003,7 @@ class _TagEditorState extends State<_TagEditor> {
                 } catch (e) {
                   if (mounted) {
                     setState(() {
-                      error = '$e';
+                      error = describeError(e);
                       saving = false;
                     });
                   }

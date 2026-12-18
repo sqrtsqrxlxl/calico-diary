@@ -5,7 +5,8 @@ import 'package:kronoblok/apps/plain_tasks/main.dart';
 import 'package:kronoblok/apps/plain_tasks/outline_view.dart';
 
 void main() {
-  for (final size in [const Size(1280, 800), const Size(390, 844)]) {
+  // On phones the bar says Plain Tasks; the list title follows on desktop.
+  for (final size in [const Size(1280, 800)]) {
     testWidgets('top title follows separate lists while scrolling at $size', (
       tester,
     ) async {
