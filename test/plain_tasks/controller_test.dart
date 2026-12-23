@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kronoblok/apps/plain_tasks/controller.dart';
-import 'package:kronoblok/apps/plain_tasks/document.dart';
-import 'package:kronoblok/apps/plain_tasks/storage.dart';
+import 'package:calico/apps/plain_tasks/controller.dart';
+import 'package:calico/apps/plain_tasks/document.dart';
+import 'package:calico/apps/plain_tasks/storage.dart';
 
 class MemoryStore implements TextStore {
   String text = 'List\n[] A\n-> [] B\n';

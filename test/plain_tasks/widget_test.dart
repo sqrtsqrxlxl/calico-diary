@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kronoblok/apps/plain_tasks/controller.dart';
-import 'package:kronoblok/apps/plain_tasks/main.dart';
-import 'package:kronoblok/apps/plain_tasks/outline_view.dart';
+import 'package:calico/apps/plain_tasks/controller.dart';
+import 'package:calico/apps/plain_tasks/main.dart';
+import 'package:calico/apps/plain_tasks/outline_view.dart';
 
 void main() {
   for (final size in [const Size(1280, 800), const Size(390, 844)]) {

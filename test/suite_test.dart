@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kronoblok/apps/plain_tasks/outline_view.dart';
-import 'package:kronoblok/suite.dart';
-import 'package:kronoblok/workspace.dart';
-import 'package:kronoblok/storage.dart';
+import 'package:calico/apps/plain_tasks/outline_view.dart';
+import 'package:calico/suite.dart';
+import 'package:calico/workspace.dart';
+import 'package:calico/storage.dart';
 import 'support/memory_directory.dart';
 
 void main() {
@@ -62,7 +62,7 @@ void main() {
         // The data folder lives in the menu now.
         await tester.tap(find.byTooltip('Menu'));
         await tester.pumpAndSettle();
-        expect(find.text('Toolbox'), findsOneWidget);
+        expect(find.text('calico'), findsOneWidget);
         await tester.tap(find.text('Data folder'));
         await tester.pumpAndSettle();
         expect(find.text('Time'), findsOneWidget);

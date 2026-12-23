@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.5 (indev, internally 2.5.0)
 
+- Renamed the app and project to **calico**. The icon, Android package ID, signing key and settings locations are unchanged, so it installs over Toolbox and keeps your data. Version numbers restart at 0.2.5 while it is in development.
 - Plain Tasks: **rename or delete** any list or folder from the ⋮ button beside it in the sidebar. Deleting a folder can keep its tasks in the folder around it; Undo brings everything back.
 - Plain Tasks: the task editor's folder button now **moves the task** to another folder, not only new tasks.
 - Plain Tasks: **New folder** (while moving tasks) can go inside any list or folder, and shows where it will land before you create it. "Sections" are called folders throughout.

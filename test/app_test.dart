@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kronoblok/app.dart';
-import 'package:kronoblok/model.dart';
-import 'package:kronoblok/storage.dart';
+import 'package:calico/app.dart';
+import 'package:calico/model.dart';
+import 'package:calico/storage.dart';
 
 import 'support/memory_directory.dart';
 

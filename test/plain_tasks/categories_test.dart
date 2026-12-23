@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kronoblok/apps/plain_tasks/document.dart';
-import 'package:kronoblok/apps/plain_tasks/outline.dart';
-import 'package:kronoblok/apps/plain_tasks/main.dart';
-import 'package:kronoblok/apps/plain_tasks/controller.dart';
-import 'package:kronoblok/apps/plain_tasks/section_tree.dart';
+import 'package:calico/apps/plain_tasks/document.dart';
+import 'package:calico/apps/plain_tasks/outline.dart';
+import 'package:calico/apps/plain_tasks/main.dart';
+import 'package:calico/apps/plain_tasks/controller.dart';
+import 'package:calico/apps/plain_tasks/section_tree.dart';
 
 void main() {
   testWidgets(

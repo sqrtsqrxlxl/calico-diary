@@ -48,3 +48,24 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Secrets: signing keys and passwords never go to GitHub.
+key.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+.env
+.env.*
+local.properties
+
+# Build output, release files and caches: anyone can build from source.
+**/build/
+.gradle/
+.kotlin/
+.cxx/
+**/ephemeral/
+*.apk
+*.aab
+*.exe
+*.msix

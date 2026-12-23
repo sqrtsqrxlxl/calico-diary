@@ -1,8 +1,8 @@
-# Toolbox
+# calico
 
 > **Honesty note:** this whole project is vibecoded. Every line of code, test and doc here was written by Claude (Anthropic's AI) through Claude Code, steered by me in plain language. I describe what I want and check the result; I haven't written the code by hand.
 
-Toolbox is a small personal app for Android and Windows that keeps three everyday tools in one place:
+calico is a small personal app for Android and Windows that keeps three everyday tools in one place:
 
 - **Kronoblok:** paint your day in half-hour blocks to see where your time actually went.
 - **Plain Tasks:** a to-do list that lives in an ordinary text file. You get lists and folders (My Day first), due dates, reminders, stars and "later" tasks, and you can still open and edit the file by hand in any text editor.
@@ -10,7 +10,7 @@ Toolbox is a small personal app for Android and Windows that keeps three everyda
 
 Everything is saved as plain files in a folder you choose, never in a hidden database, so you can back them up or sync them between devices yourself (Syncthing works well). There's also an Android home-screen widget for ticking off and adding tasks, or glancing at what you're reading and watching. The look can be switched between several colour themes; Lavender Haze is the default.
 
-It's built with Flutter and made for my own use, so expect rough edges.
+It's built with Flutter and made for my own use, so expect rough edges. It's still in development: public versions start at 0.2.5 (internally this was Toolbox 2.5.0, earlier builds went by Toolbox and Kronoblok).
 
 ## Technical notes
 
@@ -44,7 +44,7 @@ The selected files are authoritative. The app keeps only the open document in me
 
 ## Syncthing
 
-Pair the `My App Data` folders on your devices in Syncthing, then select each device's local folder in Toolbox. Syncthing transfers the ordinary JSON and text files. The app rereads the active files periodically and when resumed.
+Pair the `My App Data` folders on your devices in Syncthing, then select each device's local folder in calico. Syncthing transfers the ordinary JSON and text files. The app rereads the active files periodically and when resumed.
 
 Let Syncthing finish before switching devices to edit. Each month is an independent document, so edits to different months do not rewrite the same activity file. Concurrent edits to the same month, tag settings, MochaList file, or tasks file can still produce a Syncthing conflict file requiring manual resolution. The app refuses stale writes it can detect; it does not merge simultaneous offline edits. Sync the entire app folder, including settings and all monthly files. Known monthly files disappearing during an open session produce an error; a month absent when first opening a folder is treated as untracked history, so let Syncthing finish before opening the app. Enable Syncthing versioning for history if desired. Do not sync the private device settings, signing keys, or build folders.
 
@@ -52,7 +52,7 @@ Windows writes a flushed temporary sibling file, checks the previous contents ag
 
 ## Upgrade from the separate apps
 
-The Android package ID and release signing key are unchanged from Kronoblok 1.0.0. Installing a Toolbox 2.x APK over it retains the old app data. Keep the old data until you have checked the migration.
+The Android package ID and release signing key are unchanged from Kronoblok 1.0.0. Installing a calico (or older Toolbox 2.x) APK over it retains the old app data. Keep the old data until you have checked the migration.
 
 Opening an existing schema 1 Kronoblok JSON file splits its activity into monthly files and preserves its original contents as `kronoblok.json.v1-<revision>.bak`. The monthly files are written before the settings file switches to schema 2. An interrupted migration can resume; differing existing monthly files are refused rather than overwritten. Older APKs cannot read schema 2, so update both devices before continuing to edit.
 
@@ -90,7 +90,7 @@ flutter build windows --release
 ./tools/build_release.ps1 -AndroidSdk <your-android-sdk>
 ```
 
-Windows builds `build/windows/x64/runner/Release/toolbox.exe`. Keep it with its DLLs and runtime `data` directory. That runtime directory contains Flutter assets; it is unrelated to the folder you select for your personal data.
+Windows builds `build/windows/x64/runner/Release/calico.exe`. Keep it with its DLLs and runtime `data` directory. That runtime directory contains Flutter assets; it is unrelated to the folder you select for your personal data.
 
 Release APKs and AABs are versioned under `dist/<version>/`, with SHA-256 checksums. Install the APK on your phone; AAB is the store-distribution bundle. The persistent release key and credentials remain in ignored `.signing/kronoblok-release.jks` and `android/key.properties`. Back up both privately and reuse them for updates. Do not regenerate the key.
 

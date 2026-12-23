@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kronoblok/model.dart';
+import 'package:calico/model.dart';
 
 import 'app_test.dart' show launch, close;
 import 'support/memory_directory.dart';

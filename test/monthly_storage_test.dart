@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kronoblok/model.dart';
-import 'package:kronoblok/storage.dart';
-import 'package:kronoblok/workspace.dart';
+import 'package:calico/model.dart';
+import 'package:calico/storage.dart';
+import 'package:calico/workspace.dart';
 import 'support/memory_directory.dart';
 
 class TrackedDirectory extends MemoryDirectory {

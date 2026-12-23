@@ -41,14 +41,14 @@ class WidgetActionActivity : Activity() {
         val folder = prefs.getString("folder", null)
         val tasks = prefs.getString("tasks", null)
         if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || folder == null || tasks == null) {
-            close("Open Plain Tasks in Toolbox once first.")
+            close("Open Plain Tasks in calico once first.")
             return
         }
         location = folder
         path = tasks
         val source = try { DataTree(contentResolver).readFile(location, path) } catch (_: Exception) { null }
         if (source == null) {
-            close("The tasks file could not be read. Open Toolbox to check it.")
+            close("The tasks file could not be read. Open calico to check it.")
             return
         }
         val current = ToolboxWidget.folder(this, widgetId)?.takeIf { it in TaskFile.folders(source) }
@@ -136,7 +136,7 @@ class WidgetActionActivity : Activity() {
                     files.writeFile(location, path, source, TaskFile.add(source, folder, title))
                     null
                 } catch (_: Exception) {
-                    "Could not add the task. Open Toolbox to check the file."
+                    "Could not add the task. Open calico to check the file."
                 }
                 runOnUiThread {
                     if (result == null) {

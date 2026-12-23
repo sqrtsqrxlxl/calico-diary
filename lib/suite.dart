@@ -15,7 +15,7 @@ class ToolboxApp extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: paletteNotifier,
     builder: (context, palette, _) => MaterialApp(
-      title: 'Toolbox',
+      title: 'calico',
       debugShowCheckedModeBanner: false,
       theme: appTheme,
       localizationsDelegates: toolboxLocalizations,
@@ -438,7 +438,7 @@ class _AppLibraryState extends State<AppLibrary> {
                       ToolboxMark(size: 34),
                       SizedBox(width: 14),
                       Text(
-                        'Toolbox',
+                        'calico',
                         style: TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.w800,

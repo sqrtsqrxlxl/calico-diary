@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kronoblok/apps/plain_tasks/document.dart';
+import 'package:calico/apps/plain_tasks/document.dart';
 
 void main() {
   closingMarkerTests();

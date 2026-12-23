@@ -24,8 +24,8 @@ $versionLine = (Select-String -LiteralPath 'pubspec.yaml' -Pattern '^version:\s*
 $releaseVersion = $versionLine.Split('+')[0]
 $outputDirectory = Join-Path $projectRoot "dist/$releaseVersion"
 New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
-$apk = Join-Path $outputDirectory "Toolbox-$releaseVersion-android.apk"
-$bundle = Join-Path $outputDirectory "Toolbox-$releaseVersion-android.aab"
+$apk = Join-Path $outputDirectory "calico-$releaseVersion-android.apk"
+$bundle = Join-Path $outputDirectory "calico-$releaseVersion-android.aab"
 Copy-Item -LiteralPath 'build/app/outputs/flutter-apk/app-release.apk' -Destination $apk
 Copy-Item -LiteralPath 'build/app/outputs/bundle/release/app-release.aab' -Destination $bundle
 $buildTools = Get-ChildItem (Join-Path $env:ANDROID_HOME 'build-tools') -Directory | Sort-Object Name -Descending | Select-Object -First 1

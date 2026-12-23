@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kronoblok/apps/plain_tasks/storage.dart';
+import 'package:calico/apps/plain_tasks/storage.dart';
 
 void main() {
   late Directory temporary;

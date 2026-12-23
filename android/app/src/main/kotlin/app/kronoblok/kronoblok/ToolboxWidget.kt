@@ -207,7 +207,7 @@ class ToolboxWidgetFactory(private val context: Context, private val id: Int) : 
     override fun onDestroy() {}
 
     override fun onDataSetChanged() {
-        rows = try { load() } catch (e: Exception) { listOf(WidgetRow.Message("Cannot read the file. Open Toolbox to check it.")) }
+        rows = try { load() } catch (e: Exception) { listOf(WidgetRow.Message("Cannot read the file. Open calico to check it.")) }
     }
 
     private fun load(): List<WidgetRow> {
@@ -216,12 +216,12 @@ class ToolboxWidgetFactory(private val context: Context, private val id: Int) : 
         val files = DataTree(context.contentResolver)
         return if (ToolboxWidget.mode(context, id) == ToolboxWidget.MODE_MEDIA) {
             val path = prefs.getString("media", null)
-                ?: return listOf(WidgetRow.Message("Open MochaList in Toolbox once to show it here."))
+                ?: return listOf(WidgetRow.Message("Open MochaList in calico once to show it here."))
             val source = files.readFile(folder, path) ?: return listOf(WidgetRow.Message("MochaList file not found."))
             MediaFile.rows(source)
         } else {
             val path = prefs.getString("tasks", null)
-                ?: return listOf(WidgetRow.Message("Open Plain Tasks in Toolbox once to show it here."))
+                ?: return listOf(WidgetRow.Message("Open Plain Tasks in calico once to show it here."))
             val source = files.readFile(folder, path) ?: return listOf(WidgetRow.Message("Tasks file not found."))
             val folder = ToolboxWidget.folder(context, id)?.takeIf { TaskFile.folders(source).contains(it) }
                 ?: TaskFile.defaultFolder(source)

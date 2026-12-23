@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kronoblok/apps/plain_tasks/document.dart';
-import 'package:kronoblok/apps/plain_tasks/outline.dart';
+import 'package:calico/apps/plain_tasks/document.dart';
+import 'package:calico/apps/plain_tasks/outline.dart';
 
 void main() {
   test('scratchpad renders title, H1, H2 and H3 separately in file order', () {

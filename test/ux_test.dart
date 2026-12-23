@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kronoblok/app.dart';
-import 'package:kronoblok/apps/media_log/controller.dart';
-import 'package:kronoblok/apps/media_log/model.dart';
-import 'package:kronoblok/apps/media_log/view.dart';
-import 'package:kronoblok/apps/plain_tasks/controller.dart';
-import 'package:kronoblok/apps/plain_tasks/main.dart';
-import 'package:kronoblok/apps/plain_tasks/task_editor.dart';
-import 'package:kronoblok/day_view.dart';
-import 'package:kronoblok/portable.dart';
-import 'package:kronoblok/storage.dart';
-import 'package:kronoblok/suite.dart';
-import 'package:kronoblok/workspace.dart';
+import 'package:calico/app.dart';
+import 'package:calico/apps/media_log/controller.dart';
+import 'package:calico/apps/media_log/model.dart';
+import 'package:calico/apps/media_log/view.dart';
+import 'package:calico/apps/plain_tasks/controller.dart';
+import 'package:calico/apps/plain_tasks/main.dart';
+import 'package:calico/apps/plain_tasks/task_editor.dart';
+import 'package:calico/day_view.dart';
+import 'package:calico/portable.dart';
+import 'package:calico/storage.dart';
+import 'package:calico/suite.dart';
+import 'package:calico/workspace.dart';
 
 import 'dart:io';
 
