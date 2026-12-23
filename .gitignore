@@ -69,3 +69,7 @@ local.properties
 *.aab
 *.exe
 *.msix
+
+# Kept on this PC only.
+/CHANGELOG.md
+/.metadata
