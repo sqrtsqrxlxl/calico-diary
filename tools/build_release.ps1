@@ -22,7 +22,7 @@ Run-Flutter @('build', 'appbundle', '--release')
 
 $versionLine = (Select-String -LiteralPath 'pubspec.yaml' -Pattern '^version:\s*(.+)$').Matches[0].Groups[1].Value.Trim()
 $releaseVersion = $versionLine.Split('+')[0]
-$outputDirectory = Join-Path $projectRoot "dist/$releaseVersion"
+$outputDirectory = Join-Path $projectRoot "dist/calico-v$releaseVersion"
 New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 $apk = Join-Path $outputDirectory "calico-$releaseVersion-android.apk"
 $bundle = Join-Path $outputDirectory "calico-$releaseVersion-android.aab"
