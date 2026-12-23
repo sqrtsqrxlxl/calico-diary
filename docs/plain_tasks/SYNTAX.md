@@ -41,7 +41,7 @@ Work
 
 Completing a parent makes its immediate children active. The `->` stays in the file, preserving the dependency. Unchecking the parent makes its incomplete children upcoming again. Already completed children remain completed. Upcoming tasks cannot be checked off until their parent is completed.
 
-My Day keeps completed tasks crossed out alongside active and upcoming tasks. Children use compact indented rows under the parent. The document title and H1/H2/H3 headings render separately in source order. Tasks with parents in a different category stay under their own headings and display the parent name. Tap a task to edit its title, description, due time, reminder time and stars in a form. Swipe right to tick it off (or back), swipe left to delete it, with Undo; **Edit file** edits the complete document, including advanced syntax. The sidebar tree creates lists and headings without writing syntax manually.
+To do shows active and upcoming tasks; a ticked task slides away and is listed under Done. Long-press a task to select several and move them to another heading (or a new one), tick them off or delete them; subtasks written with `->` move with their parent. Children use compact indented rows under the parent. The document title and H1/H2/H3 headings render separately in source order. Tasks with parents in a different category stay under their own headings and display the parent name. Tap a task to edit its title, description, due time, reminder time and stars in a form. Swipe right to tick it off (or back), swipe left to delete it, with Undo; **Edit file** edits the complete document, including advanced syntax. The sidebar tree creates lists and headings without writing syntax manually.
 
 ## Explicit parent references
 

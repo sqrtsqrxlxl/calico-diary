@@ -43,7 +43,8 @@ void main() {
       ).style;
       expect(upcomingStyle.fontSize, lessThan(activeStyle.fontSize!));
       await tester.tap(find.byType(TaskCheck).first);
-      await tester.pumpAndSettle();
+      // The ticked task pops and slides away before the file changes.
+      await tester.pump(const Duration(milliseconds: 120));
       expect(find.text('Buy tea'), findsOneWidget);
       expect(
         DefaultTextStyle.of(
@@ -51,7 +52,13 @@ void main() {
         ).style.decoration,
         TextDecoration.lineThrough,
       );
+      expect(model.document.source, contains('[] Buy tea'));
+      await tester.pumpAndSettle();
+      expect(model.document.source, contains('[x] Buy tea'));
+      // Finished tasks leave To do for good; the next one moves up.
+      expect(find.text('Buy tea'), findsNothing);
       expect(find.text('Brew tea'), findsOneWidget);
+      expect(find.byType(TaskCheck), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'missing');
       await tester.pumpAndSettle();
       expect(find.text('No matching tasks.'), findsOneWidget);

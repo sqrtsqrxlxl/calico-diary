@@ -59,3 +59,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Unit tests for the widget's file handling, run with `gradlew testDebugUnitTest`.
+    testImplementation("junit:junit:4.13.2")
+}

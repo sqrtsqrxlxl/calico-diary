@@ -13,7 +13,7 @@ class CategoryNode {
 List<CategoryNode> categoryTree(TodoDocument document) {
   final roots = <CategoryNode>[];
   final nodes = <String, CategoryNode>{};
-  for (final group in document.groups) {
+  for (final group in document.displayGroups) {
     var node = nodes[group.list];
     if (node == null) {
       node = CategoryNode(group.list, group.list, group.list, 0);
@@ -48,12 +48,17 @@ class SectionTree extends StatefulWidget {
     required this.onSelected,
     this.selected,
     this.onAdd,
+    this.onRename,
+    this.onDelete,
     this.onlyList,
   });
   final TodoDocument document;
   final String? selected, onlyList;
   final ValueChanged<CategoryNode> onSelected;
   final ValueChanged<CategoryNode>? onAdd;
+
+  /// Renaming and deleting are offered from a ⋮ menu on each row.
+  final ValueChanged<CategoryNode>? onRename, onDelete;
   @override
   State<SectionTree> createState() => _SectionTreeState();
 }
@@ -156,7 +161,7 @@ class _SectionTreeState extends State<SectionTree> {
                     node.group != null)
                   IconButton(
                     tooltip:
-                        'Add ${node.level == 0 ? 'section' : 'subheading'} in ${node.title}',
+                        'Add ${node.level == 0 ? 'folder' : 'subfolder'} in ${node.title}',
                     constraints: const BoxConstraints.tightFor(
                       width: 32,
                       height: 38,
@@ -164,6 +169,39 @@ class _SectionTreeState extends State<SectionTree> {
                     padding: EdgeInsets.zero,
                     onPressed: () => widget.onAdd!(node),
                     icon: const Icon(Icons.add, size: 16),
+                  ),
+                if ((widget.onRename != null || widget.onDelete != null) &&
+                    node.group != null)
+                  PopupMenuButton<String>(
+                    tooltip: 'Options for ${node.title}',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 170),
+                    icon: const Icon(Icons.more_vert_rounded, size: 17),
+                    onSelected: (action) => action == 'rename'
+                        ? widget.onRename?.call(node)
+                        : widget.onDelete?.call(node),
+                    itemBuilder: (_) => [
+                      if (widget.onRename != null)
+                        const PopupMenuItem(
+                          value: 'rename',
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.edit_rounded),
+                            title: Text('Rename'),
+                          ),
+                        ),
+                      if (widget.onDelete != null)
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.delete_outline_rounded),
+                            title: Text(
+                              node.level == 0 ? 'Delete list' : 'Delete folder',
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
               ],
             ),

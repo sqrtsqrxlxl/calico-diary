@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Plain Tasks: **rename or delete** any list or folder from the ⋮ button beside it in the sidebar. Deleting a folder can keep its tasks in the folder around it; Undo brings everything back.
+- Plain Tasks: the task editor's folder button now **moves the task** to another folder, not only new tasks.
+- Plain Tasks: **New folder** (while moving tasks) can go inside any list or folder, and shows where it will land before you create it. "Sections" are called folders throughout.
+- Plain Tasks: a list called **My Day** always shows first, wherever it sits in the file; new tasks default to the list at the top.
+- Home-screen widget: Plain Tasks shows **one list or folder at a time** (My Day by default). Tap its name to switch to another list or a folder inside one.
+- Home-screen widget: a **+ button** next to Home adds a task to the list or folder on show, without opening the app.
+- Home-screen widget: MochaList rows have a clearer hierarchy (big group headings, bold titles, small type labels) and **five stars on the right**, filled to the rating.
+- Plain Tasks: **long-press a task to select it**, tap more to add them, then move them all to another folder, tick them off or delete them in one go (one Undo puts it all back). The move sheet can make a **new folder** on the spot, inside a list or as a new list. Subtasks move with their parent.
+- Plain Tasks: **list chips** above the search box show one list at a time, or all of them.
+- Plain Tasks: ticking a task in To do **pops it and slides it off** to the right; the next task moves up. Finished tasks no longer stay in To do; find them under Done.
 - **Themes**: Home → Menu → Theme picks from 17 colour themes (Lavender Haze, Desert Rose, Ocean Depths, Sunset Boulevard, Forest Canopy, Modern Minimalist, Golden Hour, Arctic Frost, Botanical Garden, Tech Innovation, Midnight Galaxy, Pebble & Paper, Midnight Mocha, Sage Notebook, Paper & Ink, Citrus Grove, Nordic Fjord), three of them dark. The change applies at once and is remembered on the device. Lavender Haze is the new default.
 - **Redesign in the Desert Rose palette**: blush-cream paper, deep burgundy, clay and dusty rose, with the rounded Nunito font bundled into the app (SIL Open Font License). Soft white cards, pill buttons, and round "pebble" icon buttons in every header.
 - Home greets you with the date and shows each app as a large card with its own colour.

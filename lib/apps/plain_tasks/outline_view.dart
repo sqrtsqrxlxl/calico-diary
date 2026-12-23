@@ -1,10 +1,20 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'document.dart';
 import 'outline.dart';
 import 'completion_sweep.dart';
 import 'task_editor.dart' show starGold, taskDateLabel;
 import '../../theme.dart'
-    show EmptyState, accent, burgundy, danger, faint, ink, muted, palette;
+    show
+        EmptyState,
+        accent,
+        burgundy,
+        danger,
+        faint,
+        ink,
+        muted,
+        palette,
+        roseWash;
 
 class TaskOutline extends StatefulWidget {
   const TaskOutline({
@@ -16,6 +26,9 @@ class TaskOutline extends StatefulWidget {
     this.onDelete,
     this.searchQuery = '',
     this.onListChanged,
+    this.selection = const {},
+    this.onSelect,
+    this.animateCompletion = false,
   });
   final List<OutlineEntry> entries;
   final ValueChanged<TodoTask> onToggle, onEdit;
@@ -23,6 +36,17 @@ class TaskOutline extends StatefulWidget {
   final bool busy;
   final String searchQuery;
   final ValueChanged<String>? onListChanged;
+
+  /// Tasks picked for a batch change. While any are picked, a tap picks or
+  /// drops a task instead of opening it.
+  final Set<TodoTask> selection;
+
+  /// Picks or drops a task; a long press starts picking.
+  final ValueChanged<TodoTask>? onSelect;
+
+  /// Finished tasks leave this view: a tick pops the task and slides it off
+  /// to the right before the next one moves up.
+  final bool animateCompletion;
 
   @override
   State<TaskOutline> createState() => _TaskOutlineState();
@@ -38,6 +62,38 @@ class _TaskOutlineState extends State<TaskOutline> {
   bool _reportScheduled = false;
   final Set<String> _collapsed = {};
   final Set<String> _searchCollapsed = {};
+
+  /// Rows on their way out after a tick, by row id. `true` once the row has
+  /// gone and only waits for the file to drop the task.
+  final Map<String, bool> _leaving = {};
+  final Map<String, Timer> _fallbacks = {};
+  static String _taskId(TodoTask task) => 'task:${task.line}:${task.title}';
+
+  void _complete(TodoTask task) {
+    if (widget.busy) return;
+    if (task.done ||
+        !widget.animateCompletion ||
+        MediaQuery.disableAnimationsOf(context)) {
+      widget.onToggle(task);
+      return;
+    }
+    setState(() => _leaving[_taskId(task)] = false);
+  }
+
+  /// The row has left the screen: now change the file.
+  void _gone(TodoTask task) {
+    final id = _taskId(task);
+    if (!mounted || !_leaving.containsKey(id)) return;
+    setState(() => _leaving[id] = true);
+    widget.onToggle(task);
+    // If the file never takes the change, show the task again.
+    _fallbacks.remove(id)?.cancel();
+    _fallbacks[id] = Timer(const Duration(seconds: 4), () {
+      _fallbacks.remove(id);
+      if (mounted && _leaving.remove(id) != null) setState(() {});
+    });
+  }
+
   Set<String> get collapsed =>
       widget.searchQuery.trim().isEmpty ? _collapsed : _searchCollapsed;
 
@@ -49,6 +105,9 @@ class _TaskOutlineState extends State<TaskOutline> {
 
   @override
   void dispose() {
+    for (final timer in _fallbacks.values) {
+      timer.cancel();
+    }
     _scroll.dispose();
     super.dispose();
   }
@@ -90,6 +149,19 @@ class _TaskOutlineState extends State<TaskOutline> {
   void didUpdateWidget(TaskOutline oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.searchQuery != oldWidget.searchQuery) _searchCollapsed.clear();
+    final present = {
+      for (final row in widget.entries.whereType<OutlineTask>())
+        if (!row.task.done) _taskId(row.task),
+    };
+    _leaving.removeWhere(
+      (id, gone) =>
+          !present.contains(id) || (gone && oldWidget.busy && !widget.busy),
+    );
+    _fallbacks.removeWhere((id, timer) {
+      if (_leaving.containsKey(id)) return false;
+      timer.cancel();
+      return true;
+    });
   }
 
   @override
@@ -120,7 +192,7 @@ class _TaskOutlineState extends State<TaskOutline> {
     }
     String id(OutlineEntry row) => switch (row) {
       OutlineHeading h => 'heading:${h.id}',
-      OutlineTask t => 'task:${t.task.line}:${t.task.title}',
+      OutlineTask t => _taskId(t.task),
     };
     final indexes = <String, int>{};
     var currentList = '';
@@ -225,9 +297,14 @@ class _TaskOutlineState extends State<TaskOutline> {
 
   Widget taskRow(OutlineTask row) {
     final task = row.task;
+    final leaving = _leaving[_taskId(task)];
+    if (leaving == true) return const SizedBox.shrink();
+    final done = task.done || leaving != null;
+    final selecting = widget.selection.isNotEmpty;
+    final selected = widget.selection.contains(task);
     final small = task.waiting || row.contextOnly;
     final due = task.dueDate;
-    final overdue = !task.done && due != null && due.isBefore(DateTime.now());
+    final overdue = !done && due != null && due.isBefore(DateTime.now());
     final crossGroup = task.parent != null && task.parent!.group != task.group;
     final metadata = <String>[
       if (task.due != null)
@@ -266,11 +343,21 @@ class _TaskOutlineState extends State<TaskOutline> {
       ),
     );
     final card = Material(
-      color: small ? palette.smallRow : palette.card,
+      key: ValueKey('task-card-${task.line}'),
+      color: selected
+          ? roseWash
+          : small
+          ? palette.smallRow
+          : palette.card,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
         side: BorderSide(
-          color: small ? Colors.transparent : palette.cardBorder,
+          color: selected
+              ? accent
+              : small
+              ? Colors.transparent
+              : palette.cardBorder,
+          width: selected ? 1.6 : 1,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -278,21 +365,44 @@ class _TaskOutlineState extends State<TaskOutline> {
         key: ValueKey('sweep-${task.line}-${task.title}'),
         done: task.done,
         child: InkWell(
-          onTap: widget.busy ? null : () => widget.onEdit(task),
+          onTap: widget.busy || leaving != null
+              ? null
+              : selecting
+              ? () => widget.onSelect?.call(task)
+              : () => widget.onEdit(task),
+          onLongPress: widget.busy || leaving != null || widget.onSelect == null
+              ? null
+              : () => widget.onSelect!(task),
           child: Padding(
             padding: EdgeInsets.fromLTRB(6, small ? 3 : 10, 16, small ? 3 : 10),
-            child: _taskContent(row, small, metadata, overdue),
+            child: _taskContent(
+              row,
+              small,
+              metadata,
+              overdue,
+              done: done,
+              selecting: selecting,
+              selected: selected,
+            ),
           ),
         ),
       ),
     );
+    final padding = EdgeInsets.only(
+      left: headingIndent + row.depth.clamp(0, 4) * 18,
+      bottom: small ? 6 : 10,
+    );
+    if (leaving != null) {
+      return _LeavingTask(
+        key: ValueKey('leaving-${task.line}'),
+        onGone: () => _gone(task),
+        child: Padding(padding: padding, child: card),
+      );
+    }
     return Padding(
       key: ValueKey('task-${task.line}'),
-      padding: EdgeInsets.only(
-        left: headingIndent + row.depth.clamp(0, 4) * 18,
-        bottom: small ? 6 : 10,
-      ),
-      child: widget.busy
+      padding: padding,
+      child: widget.busy || selecting
           ? card
           : ClipRRect(
               borderRadius: radius,
@@ -324,11 +434,18 @@ class _TaskOutlineState extends State<TaskOutline> {
                 // The row slides back; the file change redraws the list.
                 confirmDismiss: (direction) async {
                   if (direction == DismissDirection.startToEnd) {
+                    // Finished tasks leave this view: let the swipe carry
+                    // the row off, then change the file.
+                    if (widget.animateCompletion && !task.done) return true;
                     widget.onToggle(task);
                   } else {
                     widget.onDelete?.call(task);
                   }
                   return false;
+                },
+                onDismissed: (_) {
+                  setState(() => _leaving[_taskId(task)] = false);
+                  _gone(task);
                 },
                 child: card,
               ),
@@ -340,8 +457,11 @@ class _TaskOutlineState extends State<TaskOutline> {
     OutlineTask row,
     bool small,
     List<String> metadata,
-    bool overdue,
-  ) {
+    bool overdue, {
+    required bool done,
+    required bool selecting,
+    required bool selected,
+  }) {
     final task = row.task;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -349,20 +469,35 @@ class _TaskOutlineState extends State<TaskOutline> {
         SizedBox(
           width: 40,
           height: small ? 30 : 34,
-          child: task.waiting
+          child: selecting
+              ? Semantics(
+                  checked: selected,
+                  label: selected ? 'Unselect' : 'Select',
+                  child: InkResponse(
+                    radius: 20,
+                    onTap: () => widget.onSelect?.call(task),
+                    child: Center(
+                      child: _SelectMark(
+                        selected: selected,
+                        size: small ? 17 : 21,
+                      ),
+                    ),
+                  ),
+                )
+              : task.waiting
               ? Icon(
                   Icons.subdirectory_arrow_right_rounded,
                   size: 16,
                   color: palette.off,
                 )
               : Semantics(
-                  checked: task.done,
-                  label: task.done ? 'Mark not done' : 'Mark done',
+                  checked: done,
+                  label: done ? 'Mark not done' : 'Mark done',
                   child: InkResponse(
                     radius: 20,
-                    onTap: widget.busy ? null : () => widget.onToggle(task),
+                    onTap: widget.busy ? null : () => _complete(task),
                     child: Center(
-                      child: TaskCheck(done: task.done, size: small ? 16 : 19),
+                      child: TaskCheck(done: done, size: small ? 16 : 19),
                     ),
                   ),
                 ),
@@ -382,8 +517,8 @@ class _TaskOutlineState extends State<TaskOutline> {
                       fontSize: small ? 13.5 : 16,
                       height: 1.3,
                       fontWeight: small ? FontWeight.w600 : FontWeight.w700,
-                      color: small || task.done ? faint : ink,
-                      decoration: task.done
+                      color: small || done ? faint : ink,
+                      decoration: done
                           ? TextDecoration.lineThrough
                           : TextDecoration.none,
                       decorationColor: faint,
@@ -463,5 +598,109 @@ class TaskCheck extends StatelessWidget {
     child: done
         ? Icon(Icons.check_rounded, size: size * .72, color: palette.onAccent)
         : null,
+  );
+}
+
+/// The round mark in front of a task while picking tasks.
+class _SelectMark extends StatelessWidget {
+  const _SelectMark({required this.selected, required this.size});
+  final bool selected;
+  final double size;
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: const Duration(milliseconds: 140),
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: selected ? burgundy : Colors.transparent,
+      border: Border.all(color: selected ? burgundy : muted, width: 2),
+    ),
+    child: selected
+        ? Icon(Icons.check_rounded, size: size * .7, color: palette.onPrimary)
+        : null,
+  );
+}
+
+/// A ticked task on its way out: it pops, slides off to the right and fades,
+/// then the gap closes so the next task moves up.
+class _LeavingTask extends StatefulWidget {
+  const _LeavingTask({super.key, required this.child, required this.onGone});
+  final Widget child;
+  final VoidCallback onGone;
+  @override
+  State<_LeavingTask> createState() => _LeavingTaskState();
+}
+
+class _LeavingTaskState extends State<_LeavingTask>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 820),
+  )..forward().whenComplete(() => widget.onGone());
+
+  Animation<T> _between<T>(Tween<T> tween, double from, double to, Curve c) =>
+      tween.animate(
+        CurvedAnimation(
+          parent: _motion,
+          curve: Interval(from, to, curve: c),
+        ),
+      );
+
+  late final _pop = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 1,
+        end: 1.045,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 16,
+    ),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 1.045,
+        end: 1,
+      ).chain(CurveTween(curve: Curves.easeIn)),
+      weight: 14,
+    ),
+    TweenSequenceItem(tween: ConstantTween<double>(1), weight: 70),
+  ]).animate(_motion);
+  late final _slide = _between(
+    Tween(begin: Offset.zero, end: const Offset(1.25, 0)),
+    .3,
+    .78,
+    Curves.easeInCubic,
+  );
+  late final _fade = _between(
+    Tween(begin: 1.0, end: 0.0),
+    .48,
+    .78,
+    Curves.easeIn,
+  );
+  late final _size = _between(
+    Tween(begin: 1.0, end: 0.0),
+    .72,
+    1,
+    Curves.easeInOut,
+  );
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: SizeTransition(
+      sizeFactor: _size,
+      alignment: Alignment.topCenter,
+      child: SlideTransition(
+        position: _slide,
+        child: FadeTransition(
+          opacity: _fade,
+          child: ScaleTransition(scale: _pop, child: widget.child),
+        ),
+      ),
+    ),
   );
 }

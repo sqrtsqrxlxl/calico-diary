@@ -8,7 +8,7 @@ void main() {
     final document = TodoDocument.parse(
       File('assets/plain_tasks/scratchpad.txt').readAsStringSync(),
     );
-    final outline = buildOutline(document);
+    final outline = buildOutline(document, view: TaskView.all);
     expect(outline.whereType<OutlineHeading>().map((h) => (h.title, h.level)), [
       ('My Day', 0),
       ('Section one', 1),
@@ -34,6 +34,10 @@ void main() {
     expect(tasks[3].depth, 2);
     expect(tasks.last.task.group.list, 'Title two');
     expect(tasks.last.task.waiting, true);
+    // To do leaves finished tasks out, even as context for their children.
+    final todo = buildOutline(document).whereType<OutlineTask>().toList();
+    expect(todo.where((r) => r.task.done), isEmpty);
+    expect(todo.map((r) => r.task.title), isNot(contains('Foobar')));
   });
 
   test(
@@ -53,12 +57,18 @@ void main() {
       ]);
       expect(search.map((r) => r.contextOnly), [true, true, false]);
       final next = TodoDocument.parse(doc.toggle(doc.tasks.first));
-      final rows = buildOutline(next).whereType<OutlineTask>().toList();
+      final rows = buildOutline(
+        next,
+        view: TaskView.all,
+      ).whereType<OutlineTask>().toList();
       expect(rows[0].contextOnly, false);
       expect(rows[0].task.done, true);
       expect(rows[1].task.waiting, false);
       expect(rows[2].task.waiting, true);
       expect(rows.map((r) => r.depth), [0, 1, 2]);
+      final todo = buildOutline(next).whereType<OutlineTask>().toList();
+      expect(todo.map((r) => r.task.title), ['Child', 'Grandchild']);
+      expect(todo.map((r) => r.depth), [0, 1]);
     },
   );
 
@@ -78,4 +88,20 @@ void main() {
       expect(buildOutline(doc, search: 'no match'), isEmpty);
     },
   );
+
+  test('My Day shows first wherever it sits in the file', () {
+    final doc = TodoDocument.parse(
+      'My list\n===Later===\n[] Paint\n\n---\n\nMy Day\n[] Tea\n',
+    );
+    expect(doc.listNames, ['My Day', 'My list']);
+    final headings = buildOutline(doc)
+        .whereType<OutlineHeading>()
+        .where((h) => h.level == 0)
+        .map((h) => h.title);
+    expect(headings, ['My Day', 'My list']);
+    expect(
+      buildOutline(doc).whereType<OutlineTask>().map((r) => r.task.title),
+      ['Tea', 'Paint'],
+    );
+  });
 }

@@ -36,6 +36,14 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/toolbox_widget_info" />
         </receiver>
+        <activity
+            android:name=".WidgetActionActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="app.kronoblok.widget"
+            android:theme="@style/WidgetDialog"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
         <service
             android:name=".ToolboxWidgetService"
             android:exported="false"

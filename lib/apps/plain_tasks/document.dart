@@ -267,6 +267,204 @@ class TodoDocument {
     ].join();
   }
 
+  /// Ticks off every task in [selection] that is not done yet.
+  String completeTasks(Iterable<TodoTask> selection) {
+    final open = {
+      for (final task in selection)
+        if (!task.done && !task.waiting) task.line: task,
+    };
+    return [
+      for (var i = 0; i < lines.length; i++)
+        '${open[i] == null ? lines[i].text : lines[i].text.replaceRange(open[i]!.checkStart, open[i]!.checkEnd, '[x]')}${lines[i].ending}',
+    ].join();
+  }
+
+  /// Removes every task in [selection] together with its description.
+  String deleteTasks(Iterable<TodoTask> selection) {
+    final removed = _taskLines(selection);
+    return [
+      for (var i = 0; i < lines.length; i++)
+        if (!removed.contains(i)) '${lines[i].text}${lines[i].ending}',
+    ].join();
+  }
+
+  Set<int> _taskLines(Iterable<TodoTask> selection) => {
+    for (final task in selection)
+      for (var i = task.line; i < task.noteEnd; i++) i,
+  };
+
+  /// Moves every task in [selection], with its description, to the end of
+  /// [target], keeping their order. Subtasks written with `->` under a moved
+  /// task go with it; a moved subtask whose parent stays loses that link.
+  String moveTasks(Iterable<TodoTask> selection, TaskGroup target) {
+    final moving = selection.toSet();
+    for (var grew = true; grew;) {
+      grew = false;
+      for (final task in tasks) {
+        if (task.reference == null &&
+            task.deferred &&
+            moving.contains(task.parent) &&
+            moving.add(task)) {
+          grew = true;
+        }
+      }
+    }
+    final removed = _taskLines(moving);
+    var end = lines.indexWhere((l) => l.text.trim() == '</Todo-List>');
+    if (end < 0) end = lines.length;
+    if (target.end < end) end = target.end;
+    // Land after the target's last line that stays, not after blank lines
+    // that separate it from the next heading.
+    var insertAt = end;
+    while (insertAt > target.start &&
+        (removed.contains(insertAt - 1) ||
+            lines[insertAt - 1].text.trim().isEmpty)) {
+      insertAt--;
+    }
+    final block = <String>[];
+    for (final task in tasks.where(moving.contains)) {
+      for (var i = task.line; i < task.noteEnd; i++) {
+        var text = lines[i].text;
+        if (i == task.line &&
+            task.deferred &&
+            task.reference == null &&
+            !moving.contains(task.parent)) {
+          text = text.replaceFirst(RegExp(r'->\s*(?=\[)'), '');
+        }
+        block.add(
+          '$text${lines[i].ending.isEmpty ? newline : lines[i].ending}',
+        );
+      }
+    }
+    final out = StringBuffer();
+    for (var i = 0; i <= lines.length; i++) {
+      if (i == insertAt) {
+        if (out.isNotEmpty &&
+            !out.toString().endsWith('\n') &&
+            !out.toString().endsWith('\r')) {
+          out.write(newline);
+        }
+        block.forEach(out.write);
+      }
+      if (i < lines.length && !removed.contains(i)) {
+        out.write('${lines[i].text}${lines[i].ending}');
+      }
+    }
+    return out.toString();
+  }
+
+  /// The lines that the list or folder [group] opens, with everything in it:
+  /// for a folder, its heading down to the next heading at its level or
+  /// above; for a list, its title down to the next `---`.
+  (int, int) blockOf(TaskGroup group) {
+    bool closes(String text, int depth) {
+      if (text == '---' || text == '</Todo-List>') return true;
+      final heading = RegExp(r'^(={1,3})(.*?)\1$').firstMatch(text);
+      return heading != null && 4 - heading[1]!.length <= depth;
+    }
+
+    final depth = group.headings.length;
+    var start = group.start - 1;
+    if (depth == 0 &&
+        (start < 0 || lines[start].text.trim() != group.list.trim())) {
+      start = group.start; // A list with no title line.
+    }
+    var end = start + 1;
+    while (end < lines.length && !closes(lines[end].text.trim(), depth)) {
+      end++;
+    }
+    return (start, end);
+  }
+
+  /// Renames the list or folder [group]. A list's new name also goes into the
+  /// `{List/…}` links that point into it, so they keep working.
+  String renameCategory(TaskGroup group, String name) {
+    final title = name.trim();
+    if (title.isEmpty ||
+        title.contains(RegExp(r'[\r\n]')) ||
+        (group.headings.isNotEmpty && title.contains('='))) {
+      throw const FormatException('Enter a name on one line.');
+    }
+    final (line, _) = blockOf(group);
+    final text = lines[line].text;
+    final String renamed;
+    if (group.headings.isNotEmpty) {
+      final mark = '=' * (4 - group.headings.length);
+      final indent = RegExp(r'^\s*').firstMatch(text)![0]!;
+      renamed = '$indent$mark$title$mark';
+    } else if (text.trim() == group.list.trim()) {
+      renamed = text.replaceFirst(group.list.trim(), title);
+    } else {
+      // A list with no title line gets one.
+      return _insert(line, '$title$newline');
+    }
+    final link = group.headings.isEmpty
+        ? RegExp('^(\\s*\\{\\s*)${RegExp.escape(group.list)}(?=\\s*[/|}])')
+        : null;
+    return [
+      for (var i = 0; i < lines.length; i++)
+        '${i == line
+            ? renamed
+            : link == null
+            ? lines[i].text
+            : lines[i].text.replaceFirstMapped(link, (m) => '${m[1]}$title')}${lines[i].ending}',
+    ].join();
+  }
+
+  /// The tasks inside [group], its sub-folders included.
+  List<TodoTask> tasksIn(TaskGroup group) {
+    final (start, end) = blockOf(group);
+    return [
+      for (final task in tasks)
+        if (task.line >= start && task.line < end) task,
+    ];
+  }
+
+  /// Deletes the folder or list [group] with everything in it. With
+  /// [keepTasks], a folder's tasks move up into the folder or list around it
+  /// first, and only the headings go.
+  String deleteCategory(TaskGroup group, {bool keepTasks = false}) {
+    if (keepTasks && group.headings.isNotEmpty) {
+      final parentAddress = group.address.substring(
+        0,
+        group.address.lastIndexOf('/'),
+      );
+      final parent = groups
+          .where((g) => g.address == parentAddress && g.start < group.start)
+          .lastOrNull;
+      final inside = tasksIn(group);
+      if (parent != null && inside.isNotEmpty) {
+        final moved = TodoDocument.parse(moveTasks(inside, parent));
+        final same = moved.groups
+            .where((g) => g.address == group.address)
+            .firstOrNull;
+        if (same != null) return moved.deleteCategory(same);
+      }
+    }
+    var (start, end) = blockOf(group);
+    if (group.headings.isEmpty) {
+      if (end < lines.length && lines[end].text.trim() == '---') {
+        end++; // Take the separator after it, so the next list stays a list.
+        while (end < lines.length && lines[end].text.trim().isEmpty) {
+          end++;
+        }
+      } else {
+        // The last list: take the separator before it instead.
+        var before = start - 1;
+        while (before >= 0 && lines[before].text.trim().isEmpty) {
+          before--;
+        }
+        if (before >= 0 && lines[before].text.trim() == '---') start = before;
+      }
+    }
+    // One blank line went in with the heading; let it go with it.
+    if (start > 0 && lines[start - 1].text.trim().isEmpty) start--;
+    return [
+      for (var i = 0; i < lines.length; i++)
+        if (i < start || i >= end) '${lines[i].text}${lines[i].ending}',
+    ].join();
+  }
+
   String editTask(TodoTask task, String replacement) => [
     for (var i = 0; i < lines.length; i++)
       '${i == task.line ? replacement : lines[i].text}${lines[i].ending}',
@@ -381,6 +579,21 @@ class TodoDocument {
       if (i < task.line || i >= task.noteEnd)
         '${lines[i].text}${lines[i].ending}',
   ].join();
+
+  /// The groups in the order the app shows them: the list called My Day
+  /// first, wherever it sits in the file, then the rest in file order.
+  List<TaskGroup> get displayGroups => [
+    ...groups.where((g) => isMyDay(g.list)),
+    ...groups.where((g) => !isMyDay(g.list)),
+  ];
+
+  /// Every list's name, in [displayGroups] order.
+  List<String> get listNames => {
+    for (final g in displayGroups)
+      if (g.list.isNotEmpty) g.list,
+  }.toList();
+
+  static bool isMyDay(String list) => list.trim().toLowerCase() == 'my day';
 
   String get newline =>
       lines.map((l) => l.ending).where((s) => s.isNotEmpty).firstOrNull ?? '\n';

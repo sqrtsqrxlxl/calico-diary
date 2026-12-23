@@ -177,7 +177,7 @@ class _TaskEditorState extends State<TaskEditor> {
     final selected = await showDialog<TaskGroup>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Choose section'),
+        title: const Text('Choose folder'),
         content: SizedBox(
           width: 440,
           height: 360,
@@ -220,8 +220,8 @@ class _TaskEditorState extends State<TaskEditor> {
     final label = parent == null
         ? 'New list'
         : parent.headings.isEmpty
-        ? 'New section'
-        : 'New subheading';
+        ? 'New folder'
+        : 'New subfolder';
     final value = await showDialog<String>(
       context: context,
       builder: (dialog) => StatefulBuilder(
@@ -356,15 +356,13 @@ class _TaskEditorState extends State<TaskEditor> {
             Tooltip(
               message: widget.task == null
                   ? 'Where this task goes'
-                  : 'Move a task by editing the file',
+                  : 'Move this task to another folder',
               child: OutlinedButton.icon(
                 key: const ValueKey('task-section'),
-                onPressed: widget.task == null && !saving
-                    ? chooseSection
-                    : null,
+                onPressed: saving ? null : chooseSection,
                 icon: const Icon(Icons.folder_outlined, size: 17),
                 label: Text(
-                  group?.label ?? 'Choose section',
+                  group?.label ?? 'Choose folder',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),

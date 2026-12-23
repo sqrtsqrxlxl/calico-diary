@@ -38,7 +38,7 @@ List<OutlineEntry> buildOutline(
                 .toLowerCase()
                 .contains(query) &&
             switch (view) {
-              TaskView.focus => true,
+              TaskView.focus => !task.done,
               TaskView.upcoming => task.waiting,
               TaskView.completed => task.done,
               TaskView.all => true,
@@ -51,6 +51,8 @@ List<OutlineEntry> buildOutline(
     var parent = task.parent;
     while (parent != null &&
         parent.group == task.group &&
+        // To do never brings a finished task back, even as context.
+        !(view == TaskView.focus && parent.done) &&
         included.add(parent)) {
       parent = parent.parent;
     }
@@ -68,7 +70,7 @@ List<OutlineEntry> buildOutline(
   final result = <OutlineEntry>[];
   String? previousList;
   var previousPath = <String>[];
-  for (final group in document.groups) {
+  for (final group in document.displayGroups) {
     if (list != null && group.list != list) continue;
     if (category != null &&
         group.address != category &&

@@ -7,6 +7,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
@@ -14,8 +18,9 @@ import org.json.JSONObject
 
 /**
  * A 4×3 home-screen widget that shows either Plain Tasks (a checklist you can tick off) or MochaList (what you are
- * reading or watching), switched with the two tabs at its top. It reads the files in the data folder itself, so it
- * stays current even when the app is closed.
+ * reading or watching), switched with the two tabs at its top. In Plain Tasks it shows one list or folder at a time,
+ * My Day unless you pick another, and its + button adds a task there. It reads the files in the data folder itself,
+ * so it stays current even when the app is closed.
  */
 class ToolboxWidget : AppWidgetProvider() {
     companion object {
@@ -31,6 +36,29 @@ class ToolboxWidget : AppWidgetProvider() {
         fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         fun mode(context: Context, id: Int): String = prefs(context).getString("mode_$id", MODE_TASKS) ?: MODE_TASKS
+
+        /** The list or folder this widget shows, or null until the file has been read once. */
+        fun folder(context: Context, id: Int): TaskFolder? =
+            prefs(context).getString("folder_$id", null)?.let(TaskFolder::decode)
+
+        fun setFolder(context: Context, id: Int, folder: TaskFolder) {
+            prefs(context).edit().putString("folder_$id", folder.encode()).apply()
+        }
+
+        /** Redraws one widget after its list or folder changed. */
+        fun refresh(context: Context, id: Int) {
+            val manager = AppWidgetManager.getInstance(context)
+            draw(context, manager, id)
+            @Suppress("DEPRECATION")
+            manager.notifyAppWidgetViewDataChanged(id, R.id.widget_list)
+        }
+
+        /** Just the folder name at the top, once the list behind it has been read. */
+        fun showFolderName(context: Context, id: Int, folder: TaskFolder) {
+            val views = RemoteViews(context.packageName, R.layout.widget_toolbox)
+            views.setTextViewText(R.id.widget_folder_text, folder.label)
+            AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(id, views)
+        }
 
         /** Called by the app whenever the data folder or an app's file changes. */
         fun configure(context: Context, folder: String?, tasks: String?, media: String?) {
@@ -58,7 +86,7 @@ class ToolboxWidget : AppWidgetProvider() {
                 val on = value == mode
                 views.setInt(view, "setBackgroundResource", if (on) R.drawable.widget_tab_on else R.drawable.widget_tab_off)
                 views.setTextColor(view, if (on) 0xFFFFFFFF.toInt() else 0xFF7D7491.toInt())
-                views.setOnClickPendingIntent(view, PendingIntent.getBroadcast(context, id * 4 + if (value == MODE_TASKS) 0 else 1,
+                views.setOnClickPendingIntent(view, PendingIntent.getBroadcast(context, id * 8 + if (value == MODE_TASKS) 0 else 1,
                     Intent(context, ToolboxWidget::class.java).setAction(ACTION_SWITCH)
                         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra(EXTRA_MODE, value),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
@@ -71,6 +99,20 @@ class ToolboxWidget : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_open, open)
             views.setOnClickPendingIntent(R.id.widget_empty, open)
 
+            // Plain Tasks only: the folder name opens a picker, + adds a task there.
+            val tasks = mode == MODE_TASKS
+            views.setViewVisibility(R.id.widget_folder, if (tasks) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.widget_add, if (tasks) View.VISIBLE else View.GONE)
+            views.setTextViewText(R.id.widget_folder_text, folder(context, id)?.label ?: "My Day")
+            fun action(kind: String, code: Int) = PendingIntent.getActivity(context, id * 8 + code,
+                Intent(context, WidgetActionActivity::class.java)
+                    .setAction(kind)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            views.setOnClickPendingIntent(R.id.widget_folder, action(WidgetActionActivity.PICK_FOLDER, 3))
+            views.setOnClickPendingIntent(R.id.widget_add, action(WidgetActionActivity.ADD_TASK, 4))
+
             val adapter = Intent(context, ToolboxWidgetService::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             // A distinct data URI keeps one list adapter per widget.
@@ -78,7 +120,7 @@ class ToolboxWidget : AppWidgetProvider() {
             @Suppress("DEPRECATION")
             views.setRemoteAdapter(R.id.widget_list, adapter)
             views.setEmptyView(R.id.widget_list, R.id.widget_empty)
-            views.setPendingIntentTemplate(R.id.widget_list, PendingIntent.getBroadcast(context, id * 4 + 2,
+            views.setPendingIntentTemplate(R.id.widget_list, PendingIntent.getBroadcast(context, id * 8 + 2,
                 Intent(context, ToolboxWidget::class.java).setAction(ACTION_ITEM)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE))
@@ -94,7 +136,7 @@ class ToolboxWidget : AppWidgetProvider() {
 
     override fun onDeleted(context: Context, ids: IntArray) {
         val editor = prefs(context).edit()
-        for (id in ids) editor.remove("mode_$id")
+        for (id in ids) editor.remove("mode_$id").remove("folder_$id")
         editor.apply()
     }
 
@@ -151,9 +193,10 @@ class ToolboxWidgetService : RemoteViewsService() {
 
 /** One row of the widget's list. */
 sealed class WidgetRow {
-    data class Header(val text: String, val big: Boolean) : WidgetRow()
+    /** level 0: a MochaList group, 1: a list, 2: a section. */
+    data class Header(val text: String, val level: Int, val count: Int? = null) : WidgetRow()
     data class Task(val title: String, val note: String, val line: Int, val raw: String, val waiting: Boolean) : WidgetRow()
-    data class Media(val title: String, val detail: String) : WidgetRow()
+    data class Media(val title: String, val kind: String, val rating: Double?) : WidgetRow()
     data class Message(val text: String) : WidgetRow()
 }
 
@@ -180,7 +223,13 @@ class ToolboxWidgetFactory(private val context: Context, private val id: Int) : 
             val path = prefs.getString("tasks", null)
                 ?: return listOf(WidgetRow.Message("Open Plain Tasks in Toolbox once to show it here."))
             val source = files.readFile(folder, path) ?: return listOf(WidgetRow.Message("Tasks file not found."))
-            TaskFile.rows(source)
+            val folder = ToolboxWidget.folder(context, id)?.takeIf { TaskFile.folders(source).contains(it) }
+                ?: TaskFile.defaultFolder(source)
+            if (folder != null && folder != ToolboxWidget.folder(context, id)) {
+                ToolboxWidget.setFolder(context, id, folder)
+                ToolboxWidget.showFolderName(context, id, folder)
+            }
+            TaskFile.rows(source, folder)
         }
     }
 
@@ -194,9 +243,17 @@ class ToolboxWidgetFactory(private val context: Context, private val id: Int) : 
         val row = rows.getOrNull(position) ?: return RemoteViews(context.packageName, R.layout.widget_row_header)
         return when (row) {
             is WidgetRow.Header -> RemoteViews(context.packageName, R.layout.widget_row_header).apply {
-                setTextViewText(R.id.widget_row_text, row.text)
-                setTextViewTextSize(R.id.widget_row_text, android.util.TypedValue.COMPLEX_UNIT_SP, if (row.big) 15f else 12f)
-                setTextColor(R.id.widget_row_text, if (row.big) 0xFF3B2F5C.toInt() else 0xFF7D7491.toInt())
+                val text = SpannableStringBuilder(row.text)
+                if (row.count != null) {
+                    val start = text.length
+                    text.append("   ${row.count}")
+                    text.setSpan(ForegroundColorSpan(0xFFA59CB8.toInt()), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    text.setSpan(AbsoluteSizeSpan(13, true), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                setTextViewText(R.id.widget_row_text, text)
+                setTextViewTextSize(R.id.widget_row_text, android.util.TypedValue.COMPLEX_UNIT_SP,
+                    when (row.level) { 0 -> 19f; 1 -> 15f; else -> 12f })
+                setTextColor(R.id.widget_row_text, if (row.level < 2) 0xFF3B2F5C.toInt() else 0xFF7D7491.toInt())
             }
             is WidgetRow.Message -> RemoteViews(context.packageName, R.layout.widget_row_header).apply {
                 setTextViewText(R.id.widget_row_text, row.text)
@@ -205,8 +262,15 @@ class ToolboxWidgetFactory(private val context: Context, private val id: Int) : 
             }
             is WidgetRow.Media -> RemoteViews(context.packageName, R.layout.widget_row_media).apply {
                 setTextViewText(R.id.widget_row_text, row.title)
-                setTextViewText(R.id.widget_row_detail, row.detail)
-                setViewVisibility(R.id.widget_row_detail, if (row.detail.isEmpty()) View.GONE else View.VISIBLE)
+                setTextViewText(R.id.widget_row_detail, row.kind)
+                setViewVisibility(R.id.widget_row_detail, if (row.kind.isEmpty()) View.GONE else View.VISIBLE)
+                if (row.rating == null) {
+                    setViewVisibility(R.id.widget_row_stars, View.GONE)
+                } else {
+                    setViewVisibility(R.id.widget_row_stars, View.VISIBLE)
+                    setTextViewText(R.id.widget_row_stars, stars(row.rating))
+                    setContentDescription(R.id.widget_row_stars, "${row.rating} out of 5 stars")
+                }
             }
             is WidgetRow.Task -> RemoteViews(context.packageName, R.layout.widget_row_task).apply {
                 setTextViewText(R.id.widget_row_text, row.title)
@@ -220,6 +284,36 @@ class ToolboxWidgetFactory(private val context: Context, private val id: Int) : 
                         .putExtra(ToolboxWidget.EXTRA_TEXT, row.raw))
                 }
             }
+        }
+    }
+}
+
+/** Five stars, filled up to [rating]; a half star is a paler gold. */
+fun stars(rating: Double): CharSequence {
+    val text = SpannableStringBuilder()
+    for (i in 1..5) {
+        val start = text.length
+        text.append('★')
+        val color = when {
+            rating >= i -> 0xFFC49A5A
+            rating >= i - 0.5 -> 0x80C49A5A
+            else -> 0xFFE6E0F2
+        }
+        text.setSpan(ForegroundColorSpan(color.toInt()), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    return text
+}
+
+/** A list, or a section inside one, that the widget can show and add to. */
+data class TaskFolder(val list: String, val headings: List<String>) {
+    val label: String get() = if (headings.isEmpty()) list else headings.joinToString(" · ")
+    fun contains(other: TaskFolder) =
+        other.list == list && other.headings.size >= headings.size && other.headings.take(headings.size) == headings
+    fun encode(): String = (listOf(list) + headings).joinToString("\u001f")
+    companion object {
+        fun decode(text: String): TaskFolder? {
+            val parts = text.split('\u001f')
+            return if (parts.isEmpty() || parts[0].isEmpty()) null else TaskFolder(parts[0], parts.drop(1))
         }
     }
 }
@@ -260,22 +354,35 @@ object TaskFile {
 
     private class Parsed(val line: Int, val raw: String, val title: String, val done: Boolean,
                          val address: String, val reference: String?, val referenceTitle: String?,
-                         val deferred: Boolean, val list: String, val headings: List<String>) {
+                         val deferred: Boolean, val folder: TaskFolder) {
         var note = StringBuilder()
         var parent: Parsed? = null
     }
 
-    fun rows(source: String): List<WidgetRow> {
+    /** What the file holds, read the same way the app reads it. */
+    private class Document(val lines: List<Pair<String, String>>, val tasks: List<Parsed>,
+                           val folders: List<TaskFolder>, val starts: Map<TaskFolder, Int>, val ends: Set<Int>)
+
+    private fun isMyDay(list: String) = list.trim().lowercase() == "my day"
+
+    private fun parse(source: String): Document {
         val lines = split(source)
         var list = "My list"
         var expectTitle = true
         val headings = mutableListOf<String>()
         val counters = intArrayOf(0, 0, 0)
         val tasks = mutableListOf<Parsed>()
+        val folders = mutableListOf<TaskFolder>()
+        // Where tasks of each folder start, and the lines that end any folder.
+        val starts = mutableMapOf<TaskFolder, Int>()
+        val ends = mutableSetOf<Int>()
+        fun open(folder: TaskFolder, start: Int) {
+            if (folder !in starts) { folders.add(folder); starts[folder] = start }
+        }
         var previous: Parsed? = null
         var noteTarget: Parsed? = null
         for ((i, pair) in lines.withIndex()) {
-            val raw = if (i == 0) pair.first.removePrefix("﻿") else pair.first
+            val raw = if (i == 0) pair.first.removePrefix("\uFEFF") else pair.first
             val text = raw.trim()
             if (noteTarget != null && text.startsWith(">")) {
                 val note = text.substring(1).removePrefix(" ")
@@ -284,12 +391,16 @@ object TaskFile {
                 continue
             }
             noteTarget = null
-            if (text.isEmpty() || text.startsWith("#") || text == "<Todo-List>" || text == "</Todo-List>") continue
+            if (text == "</Todo-List>") { ends.add(i); continue }
+            if (text.isEmpty() || text.startsWith("#") || text == "<Todo-List>") continue
             if (text == "---") {
+                ends.add(i)
                 expectTitle = true; previous = null; headings.clear(); counters.fill(0); continue
             }
             val h = heading.find(text)
             if (h != null) {
+                ends.add(i)
+                if (expectTitle) open(TaskFolder(list, emptyList()), i)
                 previous = null; expectTitle = false
                 val depth = 4 - h.groupValues[1].length
                 while (headings.size < depth) headings.add("Untitled")
@@ -297,45 +408,104 @@ object TaskFile {
                 while (headings.size > depth) headings.removeAt(headings.size - 1)
                 counters[depth - 1]++
                 for (d in depth until 3) counters[d] = 0
+                open(TaskFolder(list, headings.toList()), i + 1)
                 continue
             }
             val m = task.find(raw)
             if (m != null) {
+                if (expectTitle) open(TaskFolder(list, emptyList()), i)
                 expectTitle = false
                 val address = (listOf(list) + counters.take(headings.size).map { it.toString() }).joinToString("/")
                 val parsed = Parsed(i, pair.first, m.groupValues[6].split(';').first().trim(),
                     m.groupValues[5].lowercase() == "x", address, m.groups[2]?.value?.trim(), m.groups[3]?.value,
-                    m.groups[4] != null, list, headings.toList())
+                    m.groups[4] != null, TaskFolder(list, headings.toList()))
                 if (parsed.deferred && parsed.reference == null) parsed.parent = previous
                 tasks.add(parsed)
                 previous = parsed
                 noteTarget = parsed
                 continue
             }
-            if (expectTitle) { list = text; expectTitle = false }
+            if (expectTitle) { list = text; expectTitle = false; open(TaskFolder(list, emptyList()), i + 1) }
         }
         for (t in tasks.filter { it.deferred && it.reference != null }) {
             val matches = tasks.filter { it.address == t.reference && (t.referenceTitle == null || it.title == t.referenceTitle) }
             if (matches.size == 1) t.parent = matches.single()
         }
+        // Lists hold their sections, so a list is listed once with its sections under it; My Day comes first.
+        val ordered = folders.filter { isMyDay(it.list) } + folders.filter { !isMyDay(it.list) }
+        return Document(lines, tasks, ordered, starts, ends)
+    }
+
+    /** Every list and section, in the order the app shows them. */
+    fun folders(source: String): List<TaskFolder> = parse(source).folders
+
+    /** My Day if there is one, otherwise the first list. */
+    fun defaultFolder(source: String): TaskFolder? =
+        parse(source).folders.firstOrNull { it.headings.isEmpty() }
+
+    /** The open tasks of [folder] (all lists when null), with headings for its sections. */
+    fun rows(source: String, folder: TaskFolder?): List<WidgetRow> {
+        val doc = parse(source)
+        val tasks = doc.tasks.filter { folder == null || folder.contains(it.folder) }
         val open = tasks.filter { !it.done }
-        if (open.isEmpty()) return listOf(WidgetRow.Message(if (tasks.isEmpty()) "No tasks yet." else "All done. ✓"))
+        val name = folder?.label
+        if (open.isEmpty()) {
+            return listOf(WidgetRow.Message(when {
+                tasks.isEmpty() && name != null -> "Nothing in $name yet. Tap + to add a task."
+                tasks.isEmpty() -> "No tasks yet."
+                else -> "All done. ✓"
+            }))
+        }
+        val order = doc.folders.map { it.list }.distinct()
+        val sorted = open.sortedBy { order.indexOf(it.folder.list) }
         val result = mutableListOf<WidgetRow>()
         var lastList: String? = null
         var lastHeading: String? = null
-        val lists = tasks.map { it.list }.distinct()
-        for (t in open) {
-            if (t.list != lastList) {
-                if (lists.size > 1) result.add(WidgetRow.Header(t.list, true))
-                lastList = t.list; lastHeading = null
+        val depth = folder?.headings?.size ?: 0
+        for (t in sorted) {
+            if (t.folder.list != lastList) {
+                if (folder == null && order.size > 1) result.add(WidgetRow.Header(t.folder.list, 1))
+                lastList = t.folder.list; lastHeading = null
             }
-            val section = t.headings.joinToString(" · ")
-            if (section.isNotEmpty() && section != lastHeading) result.add(WidgetRow.Header(section, false))
+            val section = t.folder.headings.drop(depth).joinToString(" · ")
+            if (section.isNotEmpty() && section != lastHeading) result.add(WidgetRow.Header(section, 2))
             lastHeading = section
             val waiting = t.deferred && (t.parent == null || !t.parent!!.done)
             result.add(WidgetRow.Task(t.title, t.note.toString(), t.line, t.raw, waiting))
         }
         return result
+    }
+
+    /**
+     * [source] with a new open task [title] at the end of [folder]'s own tasks: after its last task, before any
+     * blank lines and the next heading, so it lands in that folder and not in a section under it.
+     */
+    fun add(source: String, folder: TaskFolder, title: String): String {
+        val clean = title.replace(Regex("[\\r\\n]+"), " ").replace(';', ',').trim()
+        require(clean.isNotEmpty())
+        val doc = parse(source)
+        val lines = doc.lines
+        val newline = lines.firstOrNull { it.second.isNotEmpty() }?.second ?: "\n"
+        val start = doc.starts[folder]
+        val task = "[] $clean"
+        if (start == null) {
+            // A file with no lists yet: the task opens it.
+            val joiner = if (source.isEmpty() || source.endsWith("\n") || source.endsWith("\r")) "" else newline
+            return source + joiner + task + newline
+        }
+        var end = start
+        while (end < lines.size && end !in doc.ends) end++
+        var at = end
+        while (at > start && lines[at - 1].first.isBlank()) at--
+        val out = StringBuilder()
+        for (i in 0..lines.size) {
+            if (i == at) {
+                if (out.isNotEmpty() && !out.endsWith("\n") && !out.endsWith("\r")) out.append(newline)
+                out.append(task).append(newline)
+            }
+            if (i < lines.size) out.append(lines[i].first).append(lines[i].second)
+        }
+        return out.toString()
     }
 }
 
@@ -354,13 +524,11 @@ object MediaFile {
         for ((status, label) in listOf("in_progress" to "In progress", "planned" to "Wish list")) {
             val group = all.filter { it.optString("status") == status }
             if (group.isEmpty()) continue
-            result.add(WidgetRow.Header("$label  ${group.size}", true))
+            result.add(WidgetRow.Header(label, 0, group.size))
             for (entry in group) {
                 val tag = tags[entry.optString("tagId")] ?: ""
-                val rating = if (entry.isNull("rating")) null else entry.optDouble("rating")
-                val detail = listOfNotNull(tag.ifEmpty { null },
-                    rating?.let { "★ " + if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() }).joinToString("  ·  ")
-                result.add(WidgetRow.Media(entry.optString("title"), detail))
+                val rating = if (entry.isNull("rating")) null else entry.optDouble("rating").takeIf { it > 0 }
+                result.add(WidgetRow.Media(entry.optString("title"), tag, rating))
             }
         }
         return if (result.isEmpty()) listOf(WidgetRow.Message("Nothing in progress or on the wish list.")) else result
