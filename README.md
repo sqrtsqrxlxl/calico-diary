@@ -1,8 +1,20 @@
 # Toolbox
 
-One Flutter project and one Android/Windows application containing **Kronoblok**, **Plain Tasks**, and **MochaList**. The home screen is an application picker; the grid button inside each app returns to that menu.
+> **Honesty note:** this whole project is vibecoded. Every line of code, test and doc here was written by Claude (Anthropic's AI) through Claude Code, steered by me in plain language. I describe what I want and check the result; I haven't written the code by hand.
 
-The canonical project is this repository. Plain Tasks source, tests, and syntax documentation were consolidated from the neighbouring `35.08 Todo List` project into `lib/apps/plain_tasks/`, `test/plain_tasks/`, and `docs/plain_tasks/`. The old folder has been removed after preserving its source, Git metadata, and scratchpad in the ignored local `archives/plain-tasks-original.zip`; it is not a runtime dependency. The consolidated project folder is `35.09 Toolbox`.
+Toolbox is a small personal app for Android and Windows that keeps three everyday tools in one place:
+
+- **Kronoblok:** paint your day in half-hour blocks to see where your time actually went.
+- **Plain Tasks:** a to-do list that lives in an ordinary text file. You get lists and folders (My Day first), due dates, reminders, stars and "later" tasks, and you can still open and edit the file by hand in any text editor.
+- **MochaList:** a log of the books, anime, films and shows you're on or want to get to, with ratings.
+
+Everything is saved as plain files in a folder you choose, never in a hidden database, so you can back them up or sync them between devices yourself (Syncthing works well). There's also an Android home-screen widget for ticking off and adding tasks, or glancing at what you're reading and watching. The look can be switched between several colour themes; Lavender Haze is the default.
+
+It's built with Flutter and made for my own use, so expect rough edges.
+
+## Technical notes
+
+One Flutter project builds one Android/Windows application containing all three apps. The home screen is an application picker; the grid button inside each app returns to that menu. Plain Tasks lives in `lib/apps/plain_tasks/`, `test/plain_tasks/` and `docs/plain_tasks/`.
 
 ## Data files
 
