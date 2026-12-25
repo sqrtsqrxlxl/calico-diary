@@ -9,6 +9,7 @@ import 'portable.dart';
 import 'storage.dart';
 import 'day_view.dart';
 import 'color_picker.dart';
+import 'reminder_settings.dart';
 import 'theme.dart';
 
 export 'theme.dart';
@@ -230,6 +231,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                   children: [
                     AppHeader(
                       title: 'Kronoblok',
+                      fitTitle: true,
                       padding: EdgeInsets.fromLTRB(
                         wide ? 36 : 20,
                         14,
@@ -255,6 +257,11 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                           tooltip: 'Data folder',
                           onPressed: widget.onDataFolder ?? _settings,
                           icon: Icons.folder_outlined,
+                        ),
+                        PebbleButton(
+                          tooltip: 'Kronoblok settings',
+                          onPressed: () => showKronoblokSettings(context),
+                          icon: Icons.tune_rounded,
                         ),
                       ],
                     ),

@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- For the Kronoblok reminder: to show it, and to set it again after the phone restarts. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:label="calico"
         android:name="${applicationName}"
@@ -35,6 +38,14 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/toolbox_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".ChronoReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
         </receiver>
         <activity
             android:name=".WidgetActionActivity"

@@ -833,13 +833,30 @@ class AppHeader extends StatelessWidget {
     this.leading,
     this.actions = const [],
     this.onHome,
+    this.fitTitle = false,
     this.padding = const EdgeInsets.fromLTRB(20, 14, 16, 8),
   });
   final String title;
+
+  /// Shrinks a short title on a narrow phone rather than cutting it off.
+  final bool fitTitle;
   final Widget? leading;
   final List<Widget> actions;
   final VoidCallback? onHome;
   final EdgeInsets padding;
+
+  Widget _title() => Text(
+    title,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: TextStyle(
+      fontSize: 26,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.7,
+      color: ink,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: padding,
@@ -847,17 +864,13 @@ class AppHeader extends StatelessWidget {
       children: [
         if (leading != null) ...[leading!, const SizedBox(width: 10)],
         Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.7,
-              color: ink,
-            ),
-          ),
+          child: fitTitle
+              ? FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: _title(),
+                )
+              : _title(),
         ),
         ...actions,
         if (onHome != null) HomeButton(onPressed: onHome),

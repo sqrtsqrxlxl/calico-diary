@@ -1,9 +1,13 @@
 package app.kronoblok.kronoblok
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.DocumentsContract
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -12,10 +16,12 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private var picker: MethodChannel.Result? = null
+    private var permission: MethodChannel.Result? = null
     private val files by lazy { DataTree(contentResolver) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        ChronoReminder.restore(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.kronoblok/storage")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -26,6 +32,30 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "widgetRefresh" -> { ToolboxWidget.refresh(this); result.success(null) }
+                    "reminderStatus" -> result.success(ChronoReminder.status(this))
+                    "reminderSet" -> {
+                        val minutes = requireNotNull(call.argument<Int>("minutes"))
+                        ChronoReminder.set(this, minutes)
+                        if (minutes > 0 && permission == null && Build.VERSION.SDK_INT >= 33 &&
+                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            // Answered once the person has chosen. If Android no longer asks, it answers at once.
+                            permission = result
+                            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 411)
+                        } else result.success(ChronoReminder.status(this))
+                    }
+                    "notificationSettings" -> {
+                        startActivity(if (Build.VERSION.SDK_INT >= 26)
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                        else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                        result.success(null)
+                    }
+                    "takeLaunchTarget" -> {
+                        // Reopening from Recents replays the old intent; that is not a new tap on the reminder.
+                        val replay = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+                        val target = intent.getStringExtra(ChronoReminder.EXTRA_OPEN)
+                        intent.removeExtra(ChronoReminder.EXTRA_OPEN)
+                        result.success(if (replay) null else target)
+                    }
                     "pickFolder" -> {
                         if (picker != null) result.error("busy", "Folder picker already open", null)
                         else {
@@ -91,6 +121,18 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 411) return
+        permission?.success(ChronoReminder.status(this))
+        permission = null
     }
 
     @Deprecated("Uses FlutterActivity's activity result bridge")

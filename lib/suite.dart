@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app.dart';
 import 'portable.dart';
+import 'reminder.dart';
 import 'workspace.dart';
 import 'apps/plain_tasks/main.dart' as tasks;
 import 'apps/media_log/view.dart';
@@ -229,14 +230,53 @@ class AppLibrary extends StatefulWidget {
   State<AppLibrary> createState() => _AppLibraryState();
 }
 
-class _AppLibraryState extends State<AppLibrary> {
+class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
   AppWorkspace? workspace;
+
+  /// The app on screen, or null on Home.
+  PersonalApp? current;
   String? error;
   bool busy = false;
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _followReminder();
+  }
+
+  /// Goes to Kronoblok if the app was opened by tapping its reminder.
+  Future<void> _followReminder() async {
+    if (workspace?.directory == null) return;
+    if (await takeLaunchTarget() != PersonalApp.kronoblok.name) return;
+    if (!mounted || current == PersonalApp.kronoblok) return;
+    if (current != null) {
+      // Leave another app only from its main screen: an open dialog or sheet
+      // may hold something half typed.
+      final navigator = Navigator.of(context);
+      Route<void>? top;
+      navigator.popUntil((route) {
+        top = route;
+        return true;
+      });
+      if (top is! PageRoute) return;
+      navigator.pop();
+      while (busy) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        if (!mounted) return;
+      }
+    }
+    await _open(PersonalApp.kronoblok);
   }
 
   Future<void> _load() async {
@@ -246,6 +286,7 @@ class _AppLibraryState extends State<AppLibrary> {
       setState(() {
         workspace = loaded;
       });
+      await _followReminder();
     } catch (e) {
       final support = await appSupportDirectory();
       if (!mounted) return;
@@ -319,6 +360,7 @@ class _AppLibraryState extends State<AppLibrary> {
     path ??= model.candidates[app]!.firstOrNull ?? model.defaultPath(app);
     setState(() {
       busy = true;
+      current = app;
       error = null;
     });
     var showFolders = false;
@@ -397,6 +439,7 @@ class _AppLibraryState extends State<AppLibrary> {
       if (mounted) {
         setState(() {
           busy = false;
+          current = null;
         });
       }
     }

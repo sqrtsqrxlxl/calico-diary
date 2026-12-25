@@ -66,7 +66,9 @@ Kronoblok retains its 24-row/two-column timeline, tag painting, range selection,
 
 Choose a tag, then tap individual half-hour blocks to paint them. Eraser also works by tapping. For a range, use Select, tap its endpoints, tap Range, then choose a tag or Eraser. Dragging the timeline scrolls without editing activity. Change dates with the previous/next buttons or tap the date to open its calendar; swiping does not change dates.
 
-Plain Tasks retains task lists, nested categories, dependencies, My Day/Upcoming/Completed/Everything, search, stars, due/reminder fields, source editing, folding, and undo. Reminder fields are metadata; they do not schedule notifications.
+Kronoblok can remind you to fill in what you have been doing. Tap the settings button (sliders icon) at the top of Kronoblok, turn on Reminders, and pick 1, 4, 6 or 12 hours, or drag the slider to anything from 30 minutes to 24 hours. Tapping the notification opens Kronoblok. The setting belongs to the device and is not in the data folder. On Android it works with the app closed and is set again after a restart; it uses an inexact alarm, so it can come somewhat late. On Windows reminders only come while calico is open or minimised.
+
+Plain Tasks retains task lists, nested categories, dependencies, My Day/Upcoming/Completed/Everything, search, stars, due/reminder fields, source editing, folding, and undo. Reminder fields are metadata; they do not schedule notifications (only Kronoblok has those).
 
 ## MochaList data and compatibility
 

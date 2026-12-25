@@ -1,13 +1,39 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <shellapi.h>
 #include <shlobj.h>
 #include <shobjidl.h>
 #include <flutter/standard_method_codec.h>
 
+#include "resource.h"
 #include "utils.h"
 
 #include "flutter/generated_plugin_registrant.h"
+
+namespace {
+constexpr UINT kNotificationMessage = WM_APP + 41;
+constexpr UINT kNotificationId = 1;
+
+std::wstring Utf16(const std::string& text) {
+  int length = ::MultiByteToWideChar(CP_UTF8, 0, text.data(),
+                                     static_cast<int>(text.size()), nullptr, 0);
+  std::wstring result(length, L'\0');
+  ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
+                        result.data(), length);
+  return result;
+}
+
+std::string StringArgument(const flutter::EncodableValue* arguments,
+                           const char* name) {
+  const auto* map = std::get_if<flutter::EncodableMap>(arguments);
+  if (!map) return "";
+  auto found = map->find(flutter::EncodableValue(name));
+  if (found == map->end()) return "";
+  const auto* text = std::get_if<std::string>(&found->second);
+  return text ? *text : "";
+}
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -79,6 +105,20 @@ bool FlutterWindow::OnCreate() {
         if (item) item->Release();
       }
       dialog->Release();
+    } else if (call.method_name() == "notify") {
+      if (Notify(Utf16(StringArgument(call.arguments(), "title")),
+                 Utf16(StringArgument(call.arguments(), "body")))) {
+        result->Success();
+      } else {
+        result->Error("notify", "Windows did not show the notification");
+      }
+    } else if (call.method_name() == "takeLaunchTarget") {
+      if (launch_target_.empty()) {
+        result->Success();
+      } else {
+        result->Success(flutter::EncodableValue(launch_target_));
+        launch_target_.clear();
+      }
     } else {
       result->NotImplemented();
     }
@@ -96,7 +136,35 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+bool FlutterWindow::Notify(const std::wstring& title, const std::wstring& body) {
+  RemoveNotificationIcon();
+  NOTIFYICONDATAW data = {};
+  data.cbSize = sizeof(data);
+  data.hWnd = GetHandle();
+  data.uID = kNotificationId;
+  data.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_INFO;
+  data.uCallbackMessage = kNotificationMessage;
+  data.hIcon = ::LoadIcon(::GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON));
+  data.dwInfoFlags = NIIF_USER;
+  wcsncpy_s(data.szTip, L"calico", _TRUNCATE);
+  wcsncpy_s(data.szInfoTitle, title.c_str(), _TRUNCATE);
+  wcsncpy_s(data.szInfo, body.c_str(), _TRUNCATE);
+  notification_icon_ = ::Shell_NotifyIconW(NIM_ADD, &data) != FALSE;
+  return notification_icon_;
+}
+
+void FlutterWindow::RemoveNotificationIcon() {
+  if (!notification_icon_) return;
+  NOTIFYICONDATAW data = {};
+  data.cbSize = sizeof(data);
+  data.hWnd = GetHandle();
+  data.uID = kNotificationId;
+  ::Shell_NotifyIconW(NIM_DELETE, &data);
+  notification_icon_ = false;
+}
+
 void FlutterWindow::OnDestroy() {
+  RemoveNotificationIcon();
   storage_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
@@ -120,6 +188,16 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   switch (message) {
+    case kNotificationMessage:
+      if (LOWORD(lparam) == NIN_BALLOONUSERCLICK || LOWORD(lparam) == WM_LBUTTONUP) {
+        launch_target_ = "kronoblok";
+        if (::IsIconic(hwnd)) ::ShowWindow(hwnd, SW_RESTORE);
+        ::SetForegroundWindow(hwnd);
+        RemoveNotificationIcon();
+      } else if (LOWORD(lparam) == NIN_BALLOONTIMEOUT) {
+        RemoveNotificationIcon();
+      }
+      return 0;
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;
