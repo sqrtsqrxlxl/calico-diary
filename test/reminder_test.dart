@@ -76,7 +76,8 @@ void main() {
     final fake = use(FakeReminders());
     await openSettings(tester, width: 360);
     expect(find.byType(Slider), findsNothing);
-    await tester.tap(find.byType(Switch));
+    // Its label turns it on too.
+    await tester.tap(find.text('Reminders'));
     await tester.pumpAndSettle();
     expect(fake.saved, [240]);
     expect(find.text('Every 4 hours'), findsOneWidget);

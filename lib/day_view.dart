@@ -142,7 +142,10 @@ class _DayViewState extends State<DayView> {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, timelineBounds) {
-                        rowHeight = wide
+                        // A phone on its side is wide too, but too low for the
+                        // whole day at a size that can be read and tapped.
+                        rowHeight =
+                            wide && MediaQuery.sizeOf(context).height >= 600
                             ? (timelineBounds.maxHeight / 24).clamp(18.0, 36.0)
                             : (timelineBounds.maxHeight / 24).clamp(40.0, 48.0);
                         return Scrollbar(
@@ -163,13 +166,16 @@ class _DayViewState extends State<DayView> {
                                         children: [
                                           SizedBox(
                                             width: 22,
-                                            child: Text(
-                                              '$hour',
-                                              textAlign: TextAlign.right,
-                                              style: TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: muted,
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerRight,
+                                              child: Text(
+                                                '$hour',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: muted,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -261,17 +267,6 @@ class _DayViewState extends State<DayView> {
           onPressed: () => _changeDay(shiftDay(widget.day, 1)),
           icon: Icons.chevron_right_rounded,
         ),
-        if (!_today)
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: palette.onAccent,
-              backgroundColor: accent,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              minimumSize: const Size(0, 38),
-            ),
-            onPressed: () => _changeDay(calendarDay(DateTime.now())),
-            child: Text(tr.commonToday),
-          ),
       ],
     ),
   );
@@ -310,26 +305,25 @@ class _DayViewState extends State<DayView> {
                         color: roseWash,
                         shape: StadiumBorder(),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            hoursLabel(total),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: burgundy,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              hoursLabel(total),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: burgundy,
+                              ),
                             ),
-                          ),
-                          Flexible(
-                            child: Text(
+                            Text(
                               ' / ${tr.sharedH(hours: '24')}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 13, color: muted),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -354,7 +348,22 @@ class _DayViewState extends State<DayView> {
               onPressed: widget.onToggleSelection,
               icon: const Icon(Icons.close, size: 18),
             ),
-          ] else
+          ] else ...[
+            // Away from the arrows, which stay in one place on every day, so
+            // repeated taps never land on this.
+            if (!_today) ...[
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: palette.onAccent,
+                  backgroundColor: accent,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  minimumSize: const Size(0, 38),
+                ),
+                onPressed: () => _changeDay(calendarDay(DateTime.now())),
+                child: Text(tr.commonToday),
+              ),
+              const SizedBox(width: 8),
+            ],
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(0, 38),
@@ -364,6 +373,7 @@ class _DayViewState extends State<DayView> {
               icon: const Icon(Icons.checklist_rounded, size: 17),
               label: Text(tr.commonSelect),
             ),
+          ],
         ],
       ),
     );
@@ -438,6 +448,8 @@ class _DayViewState extends State<DayView> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11.5,
+                        // Fits the lowest rows without being cut off.
+                        height: 1.1,
                         color: foreground,
                         fontWeight: FontWeight.w700,
                       ),

@@ -92,7 +92,7 @@ class MainActivity : FlutterActivity() {
                             } catch (e: Exception) { imagePicker = null; result.error("picker", e.message, null) }
                         }
                     }
-                    "folderLabel", "listDirectory", "readFile", "writeFile", "removeEntry", "readBytes", "writeBytes" -> io.execute {
+                    "folderLabel", "listDirectory", "readFile", "readFiles", "writeFile", "removeEntry", "readBytes", "writeBytes" -> io.execute {
                         try {
                             val tree = Uri.parse(requireNotNull(call.argument<String>("uri")))
                             val root = files.root(tree)
@@ -104,7 +104,7 @@ class MainActivity : FlutterActivity() {
                                 "listDirectory" -> {
                                     val path = call.argument<String>("path") ?: ""
                                     val folder = files.resolveDirectory(tree, root, files.components(path), false)
-                                    if (folder == null) emptyList<Map<String, Any>>() else files.children(tree, folder).filter { !it.name.startsWith(".") }.map {
+                                    if (folder == null) emptyList<Map<String, Any>>() else files.childrenRestored(tree, folder).filter { !it.name.startsWith(".") }.map {
                                         mapOf("path" to (if (path.isEmpty()) it.name else "$path/${it.name}"), "directory" to it.directory)
                                     }
                                 }
@@ -115,6 +115,8 @@ class MainActivity : FlutterActivity() {
                                     val document = folder?.let { parent -> files.children(tree, parent).find { it.name == parts.last() } }
                                     if (document == null) null else files.read(document.uri)
                                 }
+                                "readFiles" -> files.readFiles(tree, requireNotNull(call.argument<String>("path")),
+                                    requireNotNull(call.argument<List<String>>("names")))
                                 "readBytes" -> files.readBytes(tree.toString(), requireNotNull(call.argument<String>("path")))
                                 "writeBytes" -> {
                                     files.createBytes(tree, requireNotNull(call.argument<String>("path")),

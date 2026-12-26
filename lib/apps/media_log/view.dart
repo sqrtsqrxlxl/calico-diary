@@ -268,7 +268,7 @@ class _MediaLogHomeState extends State<MediaLogHome>
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
-                    height: 40,
+                    height: chipRowHeight(context),
                     child: ListView(
                       key: const ValueKey('media-tag-filter'),
                       scrollDirection: Axis.horizontal,

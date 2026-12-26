@@ -16,7 +16,44 @@ fun decode(bytes: ByteArray): String = Charsets.UTF_8.newDecoder().decode(java.n
 
 /** Files inside the chosen data folder: a document tree on Android, or a plain folder. Shared by the app and the widget. */
 class DataTree(private val resolver: ContentResolver) {
-    data class Document(val name: String, val uri: Uri, val directory: Boolean)
+    data class Document(val name: String, val uri: Uri, val directory: Boolean, val modified: Long = 0)
+
+    companion object {
+        /** One save at a time, whether from the app or a widget. */
+        private val saving = Any()
+
+        /** The folders [restore] has already looked at since calico started. */
+        private val checked = mutableSetOf<Uri>()
+
+        private val aside = Regex("""^\.(.+)\.backup-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$""")
+
+        /**
+         * The files that a stopped save left moved aside, with the names to give them back. A name still in use is left
+         * alone, and the latest copy is taken when there are several.
+         */
+        fun interrupted(documents: List<Document>): Map<String, Document> {
+            val names = documents.map { it.name }.toSet()
+            return documents.filter { !it.directory }
+                .mapNotNull { document -> aside.find(document.name)?.let { it.groupValues[1] to document } }
+                .filter { (name, _) -> name !in names }
+                .groupBy({ it.first }, { it.second })
+                .mapValues { (_, copies) -> copies.maxBy { it.modified } }
+        }
+    }
+
+    /**
+     * [folder]'s documents. The first time after calico starts, this also puts back a file whose save was cut off between
+     * moving the old version aside and putting the new one in its place.
+     */
+    fun childrenRestored(tree: Uri, folder: Uri): List<Document> = synchronized(saving) {
+        val found = children(tree, folder)
+        val lost = if (checked.add(folder)) interrupted(found) else emptyMap()
+        if (lost.isEmpty()) return found
+        for ((name, copy) in lost) {
+            try { DocumentsContract.renameDocument(resolver, copy.uri, name) } catch (_: Exception) {}
+        }
+        children(tree, folder)
+    }
 
     fun components(path: String): List<String> {
         if (path.isEmpty()) return emptyList()
@@ -29,14 +66,15 @@ class DataTree(private val resolver: ContentResolver) {
     fun children(tree: Uri, parent: Uri): List<Document> {
         val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(parent))
         val projection = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE)
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED)
         val result = mutableListOf<Document>()
         requireNotNull(resolver.query(uri, projection, null, null, null)).use { cursor ->
             while (cursor.moveToNext()) {
                 val name = cursor.getString(1)
                 check(result.none { it.name == name }) { "Duplicate document $name" }
                 result.add(Document(name, DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0)),
-                    cursor.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR))
+                    cursor.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR, cursor.getLong(3)))
             }
         }
         return result
@@ -62,7 +100,7 @@ class DataTree(private val resolver: ContentResolver) {
         return folder?.let { parent -> children(tree, parent).find { it.name == parts.last() } }
     }
 
-    fun write(tree: Uri, folder: Uri, name: String, expected: String?, contents: String) {
+    fun write(tree: Uri, folder: Uri, name: String, expected: String?, contents: String) = synchronized(saving) {
         fun current(): Document? = children(tree, folder).find { it.name == name }
         fun compare(document: Document?) {
             if ((document?.let { read(it.uri) }) != expected) throw DataChanged()
@@ -99,6 +137,13 @@ class DataTree(private val resolver: ContentResolver) {
         }
         val document = find(Uri.parse(location), parts)
         return if (document == null || document.directory) null else read(document.uri)
+    }
+
+    /** The files called [names] in the folder [path], in the same order, with null for one that is missing. */
+    fun readFiles(tree: Uri, path: String, names: List<String>): List<String?> {
+        val folder = resolveDirectory(tree, root(tree), components(path), false) ?: return names.map { null }
+        val found = children(tree, folder).associateBy { it.name }
+        return names.map { name -> found[name]?.takeUnless { it.directory }?.let { read(it.uri) } }
     }
 
     /** The bytes of [path] inside [location], a tree URI or a folder path. Null when it is missing. */

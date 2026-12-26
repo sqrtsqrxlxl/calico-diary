@@ -223,10 +223,12 @@ class Journal extends ChangeNotifier {
       throw FileSystemException(tr.fileAMonthlyHistoryFileIsMissing);
     }
     final sources = <String, String>{};
-    for (final month in months) {
-      final contents = await file.directory.read(monthPath(month));
+    final read = await file.directory.readAll(monthDirectory, [
+      for (final month in months) '$month.json',
+    ]);
+    for (final (i, contents) in read.indexed) {
       if (contents == null) throw const DataChanged();
-      sources[month] = contents;
+      sources[months[i]] = contents;
     }
     // Refuse a mixed snapshot if settings changed while the months were being read.
     if (await file.read() != source) throw const DataChanged();

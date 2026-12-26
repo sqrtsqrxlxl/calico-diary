@@ -367,7 +367,8 @@ class _SwitchRow extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
   @override
-  Widget build(BuildContext context) => MergeSemantics(
+  Widget build(BuildContext context) => SwitchRow(
+    onTap: () => onChanged(!value),
     child: Row(
       children: [
         Expanded(

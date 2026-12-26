@@ -12,6 +12,7 @@ import '../../portable.dart' show describeError;
 import '../../tool_page.dart' show FillOrScroll;
 import '../../theme.dart'
     show
+        chipRowHeight,
         ErrorBanner,
         HomeButton,
         PebbleButton,
@@ -1174,7 +1175,7 @@ class _TaskHomeState extends State<TaskHome> {
         : Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: SizedBox(
-              height: 40,
+              height: chipRowHeight(context),
               child: ListView(
                 key: const ValueKey('list-filter'),
                 scrollDirection: Axis.horizontal,

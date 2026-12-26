@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:calico/app.dart';
@@ -15,6 +16,7 @@ import 'package:calico/workspace.dart';
 
 import 'dart:io';
 
+import 'language_test.dart' show loadFonts;
 import 'support/memory_directory.dart';
 
 void phone(WidgetTester tester) {
@@ -83,6 +85,139 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     workspace.dispose();
+  });
+
+  testWidgets('the arrows stay put and Today sits left of Select', (
+    tester,
+  ) async {
+    await tester.runAsync(loadFonts);
+    addTearDown(() => setLanguage(Language.english));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final language in Language.values) {
+      setLanguage(language);
+      for (final (width, scale) in [
+        (320.0, 1.0),
+        (411.0, 1.0),
+        (360.0, 2.0),
+        (1280.0, 1.0),
+      ]) {
+        tester.view.physicalSize = Size(width, 844);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        final journal = Journal(
+          file: DataFile(MemoryDirectory(), 'kronoblok.json'),
+        );
+        await journal.initialize();
+        await tester.pumpWidget(
+          KronoblokApp(key: UniqueKey(), journal: journal),
+        );
+        await tester.pumpAndSettle();
+        final next = find.byTooltip(tr.kronoNextDay);
+        final previous = find.byTooltip(tr.kronoPreviousDay);
+        final today = find.text(tr.commonToday);
+        final places = (tester.getRect(previous), tester.getRect(next));
+        expect(today, findsNothing);
+        // Tapping the same spot again and again keeps moving forward.
+        final spot = tester.getCenter(next);
+        for (var i = 0; i < 9; i++) {
+          await tester.tapAt(spot);
+          await tester.pumpAndSettle();
+          expect((tester.getRect(previous), tester.getRect(next)), places);
+          expect(today, findsOneWidget);
+        }
+        final select = tester.getRect(find.text(tr.commonSelect));
+        final button = tester.getRect(today);
+        expect(button.right, lessThan(select.left));
+        expect(button.center.dy, closeTo(select.center.dy, 1));
+        expect(button.top, greaterThan(places.$2.bottom));
+        await tester.tap(today);
+        await tester.pumpAndSettle();
+        expect(today, findsNothing);
+        // The same in the week view.
+        await tester.tap(find.text(tr.kronoWeek));
+        await tester.pumpAndSettle();
+        final weekSpot = tester.getCenter(find.byTooltip(tr.kronoNextWeek));
+        for (var i = 0; i < 9; i++) {
+          await tester.tapAt(weekSpot);
+          await tester.pumpAndSettle();
+          expect(
+            tester.getRect(find.byTooltip(tr.kronoNextWeek)).contains(weekSpot),
+            isTrue,
+          );
+        }
+        expect(today, findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        journal.dispose();
+      }
+    }
+  });
+
+  testWidgets('hours and filters stay whole at the largest text size', (
+    tester,
+  ) async {
+    phone(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final journal = Journal(
+      file: DataFile(MemoryDirectory(), 'kronoblok.json'),
+    );
+    await journal.initialize();
+    await tester.pumpWidget(KronoblokApp(journal: journal));
+    await tester.pumpAndSettle();
+    final hour = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.byKey(const ValueKey('hour-row-23')),
+        matching: find.text('23', findRichText: true),
+      ),
+    );
+    // On one line, not broken into "2" and "3".
+    expect(hour.size.width, greaterThan(hour.size.height / 2));
+    await tester.pumpWidget(const SizedBox());
+    journal.dispose();
+
+    final root = MemoryDirectory();
+    root.files['tasks.txt'] = '<Todo-List>\n\nA\n\n[] x\n\n---\n\nB\n\n[] y\n';
+    final workspace = AppWorkspace();
+    await workspace.use(root);
+    await tester.pumpWidget(ToolboxApp(workspace: workspace));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Plain Tasks'));
+    await tester.pumpAndSettle();
+    final row = find.byKey(const ValueKey('list-filter'));
+    final label = find.descendant(of: row, matching: find.text('All lists'));
+    expect(
+      tester.getSize(row).height,
+      greaterThan(tester.getSize(label).height + 8),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Home'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpWidget(const SizedBox());
+    workspace.dispose();
+  });
+
+  testWidgets('a phone on its side keeps rows that can be read and tapped', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(914, 411);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final journal = Journal(
+      file: DataFile(MemoryDirectory(), 'kronoblok.json'),
+    );
+    await journal.initialize();
+    await tester.pumpWidget(KronoblokApp(journal: journal));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(find.byKey(const ValueKey('hour-row-9'))).height,
+      greaterThanOrEqualTo(40),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    journal.dispose();
   });
 
   testWidgets(
