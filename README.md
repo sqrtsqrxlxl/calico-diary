@@ -56,6 +56,21 @@ If several databases for the same app are found, opening that app asks which fil
 
 The selected files are authoritative. The app keeps only the open document in memory. It writes edits back to the selected file and remembers the folder and relative filenames in private `workspace.json` settings. There is no private database mirror, connected-folder state, or disconnect action. If the folder is unavailable, saving fails visibly; it never silently saves somewhere else. Missing or corrupt files are preserved rather than reset.
 
+## Calico Weekend Update
+
+The newspaper button on the home screen opens a weekly issue of short items worked out from the diary, on the device and without a connection. A week runs from Monday to Sunday, and its issue is written once the week is over and the app is open. Its text is always in English.
+
+Nothing is recorded until the newspaper is first opened. After that a `Weekend Update` folder in the data folder holds:
+
+- `weekend-update.json`: when coverage began, the time zone weeks are reckoned in, the Kronoblok tag that means sleep, and whether lines from Meigen may be printed.
+- `Events/YYYY-MM.json`: what was changed in Plain Tasks and MochaList and when, by month in UTC. It holds IDs, never titles.
+- `state.json`: which task has which ID, since `tasks.txt` has none, and the stretches in which a file was changed by something that kept no log.
+- `Issues/YYYY-MM-DD.json`: each issue, named by its Monday. It is never rewritten.
+
+Copies made by Syncthing are merged. A change made by hand or by a version of calico without the newspaper has no known time, so items that would depend on it are left out. The rules are in `lib/weekend/rules.dart`, their scoring in `lib/weekend/scoring.dart`, and the lines in `assets/weekend/weekend-update.en-GB.json`.
+
+`tools/build_nightly.ps1` builds this branch as calico nightly, a separate app that installs beside calico and keeps its own settings.
+
 ## Syncthing
 
 Pair the `My App Data` folders on your devices in Syncthing, then select each device's local folder in calico. Syncthing transfers the ordinary JSON and text files. The app rereads the active files periodically and when resumed.

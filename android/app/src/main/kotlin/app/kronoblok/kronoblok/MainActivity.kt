@@ -34,6 +34,10 @@ class MainActivity : FlutterActivity() {
                             call.argument<String>("daymark"), call.argument<String>("meigen"))
                         result.success(null)
                     }
+                    "weekendConfig" -> {
+                        WeekendOutbox.enable(this, call.arguments as Boolean)
+                        result.success(null)
+                    }
                     "setLanguage" -> {
                         Words.choose(this, call.arguments as String?)
                         ChronoReminder.createChannel(this)

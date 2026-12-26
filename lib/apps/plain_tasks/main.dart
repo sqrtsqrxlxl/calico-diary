@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'controller.dart';
 import 'document.dart';
 import 'storage.dart';
+import '../../weekend/identity.dart' show TaskHint;
 import 'outline.dart';
 import 'outline_view.dart';
 import 'task_editor.dart';
@@ -120,8 +121,12 @@ class _TaskHomeState extends State<TaskHome> {
   void clearSelection() => setState(selection.clear);
 
   /// Saves one change to every picked task, then offers Undo.
-  Future<void> batch(String next, String message) async {
-    final saved = await model.save(_selectionSource!.source, next);
+  Future<void> batch(
+    String next,
+    String message, {
+    TaskHint hint = const TaskHint(),
+  }) async {
+    final saved = await model.save(_selectionSource!.source, next, hint: hint);
     if (!saved || !mounted) return;
     setState(selection.clear);
     ScaffoldMessenger.of(context)
@@ -141,12 +146,18 @@ class _TaskHomeState extends State<TaskHome> {
     return batch(
       _selectionSource!.completeTasks(selection),
       open == 0 ? tr.tasksNothingLeftToTickOff : tr.taskCompletedCount(n: open),
+      hint: const TaskHint(sameOrder: true),
     );
   }
 
   Future<void> deleteSelected() => batch(
     _selectionSource!.deleteTasks(selection),
     tr.taskDeletedCount(n: selection.length),
+    hint: TaskHint(
+      removed: {
+        for (final task in selection) _selectionSource!.tasks.indexOf(task),
+      },
+    ),
   );
 
   /// Asks where the picked tasks go, or for a new folder to put them in.
@@ -552,6 +563,14 @@ class _TaskHomeState extends State<TaskHome> {
                   description: value.description,
                 )
               : updateAndMove(document, task, value),
+          hint: task == null
+              ? const TaskHint()
+              : TaskHint(
+                  edited: document.tasks.indexOf(task),
+                  sameOrder:
+                      value.group == null ||
+                      value.group!.address == task.group.address,
+                ),
         ),
       ),
     );
@@ -587,7 +606,11 @@ class _TaskHomeState extends State<TaskHome> {
   /// Deletes a task (from a swipe) and offers the way back.
   Future<void> deleteTask(TodoTask task) async {
     final document = model.document;
-    final saved = await model.save(document.source, document.deleteTask(task));
+    final saved = await model.save(
+      document.source,
+      document.deleteTask(task),
+      hint: TaskHint(removed: {document.tasks.indexOf(task)}),
+    );
     if (!saved || !mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -628,6 +651,7 @@ class _TaskHomeState extends State<TaskHome> {
       final saved = await model.save(
         document.source,
         document.addCategory(title, parent: parent),
+        hint: const TaskHint(sameOrder: true),
       );
       if (!dialog.mounted) return;
       if (saved) {
@@ -708,6 +732,7 @@ class _TaskHomeState extends State<TaskHome> {
       final saved = await model.save(
         document.source,
         document.renameCategory(group, title),
+        hint: const TaskHint(sameOrder: true),
       );
       if (!dialog.mounted) return;
       if (!saved) {

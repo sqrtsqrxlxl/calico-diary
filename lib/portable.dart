@@ -6,6 +6,11 @@ import 'package:flutter/services.dart';
 import 'model.dart';
 import 'l10n/l10n.dart';
 
+/// Whether this is a build of what is still being tried out. It installs and
+/// keeps its settings apart from calico itself.
+const nightly = bool.fromEnvironment('CALICO_NIGHTLY');
+const appName = nightly ? 'calico nightly' : 'calico';
+
 const storageChannel = MethodChannel('app.kronoblok/storage');
 
 /// Tells the Android home-screen widget where the data folder is and which
@@ -34,6 +39,15 @@ Future<void> refreshHomeWidget() async {
   if (!Platform.isAndroid) return;
   try {
     await storageChannel.invokeMethod<void>('widgetRefresh');
+  } catch (_) {}
+}
+
+/// Tells the Android home-screen widget whether to note what it changes for the
+/// Weekend Update. Elsewhere it does nothing.
+Future<void> configureWeekendWidget({required bool enabled}) async {
+  if (!Platform.isAndroid) return;
+  try {
+    await storageChannel.invokeMethod<void>('weekendConfig', enabled);
   } catch (_) {}
 }
 

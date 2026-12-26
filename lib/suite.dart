@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import 'apps/daymark/view.dart';
 import 'apps/tally/view.dart';
 import 'apps/meigen/view.dart';
 import 'tool_page.dart';
+import 'weekend/view.dart';
 
 class ToolboxApp extends StatelessWidget {
   const ToolboxApp({super.key, this.workspace});
@@ -20,7 +22,7 @@ class ToolboxApp extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: paletteNotifier,
     builder: (context, palette, _) => MaterialApp(
-      title: 'calico',
+      title: appName,
       locale: language.locale,
       supportedLocales: toolboxLocales,
       debugShowCheckedModeBanner: false,
@@ -323,6 +325,7 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    workspace?.weekend.rest();
     super.dispose();
   }
 
@@ -332,7 +335,9 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _followLaunch();
+    if (state != AppLifecycleState.resumed) return;
+    _followLaunch();
+    _publish();
   }
 
   /// Goes where a tapped reminder or home-screen widget points: Kronoblok, or
@@ -364,6 +369,31 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
     await _open(app);
   }
 
+  /// Brings out any issue of the newspaper that is due, in the background.
+  void _publish() {
+    final model = workspace;
+    if (model?.directory == null) return;
+    unawaited(model!.weekend.publish(model.weekendSources));
+  }
+
+  Future<void> _newspaper() async {
+    if (busy || workspace == null) return;
+    if (workspace!.directory == null) {
+      await _folders();
+      if (!mounted || workspace!.directory == null) return;
+    }
+    final model = workspace!;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => WeekendPage(
+          desk: model.weekend,
+          sources: model.weekendSources,
+          onHome: () => Navigator.pop(context),
+        ),
+      ),
+    );
+  }
+
   Future<void> _load() async {
     try {
       final loaded = widget.initialWorkspace ?? await AppWorkspace.restore();
@@ -371,6 +401,7 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
       setState(() {
         workspace = loaded;
       });
+      _publish();
       await _followLaunch();
     } catch (e) {
       final support = await appSupportDirectory();
@@ -551,6 +582,7 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
           busy = false;
           current = null;
         });
+        _publish();
       }
     }
     if (showFolders && mounted) await _folders();
@@ -651,15 +683,15 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(8, 4, 8, 24),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 24),
                   child: Row(
                     children: [
-                      ToolboxMark(size: 34),
-                      SizedBox(width: 14),
+                      const ToolboxMark(size: 34),
+                      const SizedBox(width: 14),
                       Text(
-                        'calico',
-                        style: TextStyle(
+                        appName,
+                        style: const TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.7,
@@ -761,6 +793,11 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
                                 ),
                               ],
                             ),
+                          ),
+                          PebbleButton(
+                            tooltip: weekendTitle,
+                            onPressed: _newspaper,
+                            icon: Icons.newspaper_rounded,
                           ),
                           Builder(
                             builder: (context) => PebbleButton(

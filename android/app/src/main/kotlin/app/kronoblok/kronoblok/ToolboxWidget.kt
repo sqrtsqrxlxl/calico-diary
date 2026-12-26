@@ -188,6 +188,7 @@ class ToolboxWidget : AppWidgetProvider() {
         val next = StringBuilder()
         lines.forEachIndexed { i, (body, ending) -> next.append(if (i == line) toggled else body).append(ending) }
         files.writeFile(folder, path, source, next.toString())
+        WeekendOutbox.note(context, folder, path, source, next.toString(), sameOrder = true)
     }
 }
 

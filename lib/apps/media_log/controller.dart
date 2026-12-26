@@ -8,6 +8,9 @@ import '../../l10n/l10n.dart';
 class MediaController extends ChangeNotifier {
   MediaController(this.file);
   final DataFile file;
+
+  /// Told of every change once it is in the file.
+  void Function(String before, String after, bool undo)? onSaved;
   MediaDocument document = MediaDocument.empty();
   String? error;
   bool busy = false;
@@ -63,11 +66,13 @@ class MediaController extends ChangeNotifier {
     if (_source == null) throw StateError(tr.mediaOpenAMochaListDatabaseFirst);
     final encoded = next.encode();
     final checked = MediaDocument.decode(encoded);
-    await file.write(encoded, expected: _source);
+    final before = _source!;
+    await file.write(encoded, expected: before);
     _undo = undo ? null : document;
     document = checked;
     _source = encoded;
     unawaited(refreshHomeWidget());
+    onSaved?.call(before, encoded, undo);
   }
 
   Future<void> saveEntry(MediaEntry entry) => _serial(() async {

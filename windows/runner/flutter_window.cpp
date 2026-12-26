@@ -71,7 +71,7 @@ bool FlutterWindow::OnCreate() {
       }
       std::wstring directory(path);
       CoTaskMemFree(path);
-      directory += L"\\Kronoblok";
+      directory += SETTINGS_FOLDER;
       result->Success(flutter::EncodableValue(Utf8FromUtf16(directory.c_str())));
     } else if (call.method_name() == "pickFolder" ||
                call.method_name() == "pickImage") {
@@ -158,7 +158,7 @@ bool FlutterWindow::Notify(const std::wstring& title, const std::wstring& body) 
   data.uCallbackMessage = kNotificationMessage;
   data.hIcon = ::LoadIcon(::GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON));
   data.dwInfoFlags = NIIF_USER;
-  wcsncpy_s(data.szTip, L"calico", _TRUNCATE);
+  wcsncpy_s(data.szTip, APP_NAME, _TRUNCATE);
   wcsncpy_s(data.szInfoTitle, title.c_str(), _TRUNCATE);
   wcsncpy_s(data.szInfo, body.c_str(), _TRUNCATE);
   notification_icon_ = ::Shell_NotifyIconW(NIM_ADD, &data) != FALSE;

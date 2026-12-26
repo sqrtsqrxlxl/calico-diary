@@ -4,10 +4,14 @@ import '../../portable.dart' show describeError, refreshHomeWidget;
 import 'document.dart';
 import 'storage.dart';
 import '../../l10n/l10n.dart';
+import '../../weekend/identity.dart' show TaskHint;
 
 class TodoController extends ChangeNotifier {
   TodoDocument document = TodoDocument.parse('');
   TextStore? store;
+
+  /// Told of every change once it is in the file.
+  void Function(String before, String after, TaskHint hint, bool undo)? onSaved;
   bool busy = false;
   String? error;
   String? _undoBefore, _undoAfter;
@@ -76,7 +80,13 @@ class TodoController extends ChangeNotifier {
     }
   }
 
-  Future<bool> save(String expected, String next, {bool undo = false}) async {
+  /// [hint] says what [next] did to the tasks where the text alone cannot.
+  Future<bool> save(
+    String expected,
+    String next, {
+    bool undo = false,
+    TaskHint hint = const TaskHint(),
+  }) async {
     if (busy) return false;
     busy = true;
     _notify();
@@ -91,6 +101,7 @@ class TodoController extends ChangeNotifier {
       _undoBefore = undo ? null : expected;
       _undoAfter = undo ? null : next;
       unawaited(refreshHomeWidget());
+      if (store != null) onSaved?.call(expected, next, hint, undo);
       return true;
     } catch (e) {
       error = describeError(e);
@@ -103,7 +114,11 @@ class TodoController extends ChangeNotifier {
 
   Future<void> toggle(TodoTask task) async {
     if (!task.done && task.waiting) return;
-    await save(document.source, document.toggle(task));
+    await save(
+      document.source,
+      document.toggle(task),
+      hint: const TaskHint(sameOrder: true),
+    );
   }
 
   Future<void> undo() async {

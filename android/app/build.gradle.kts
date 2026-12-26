@@ -6,11 +6,16 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val signingPropertiesFile = rootProject.file("key.properties")
+// A checkout beside the main one borrows its key instead of holding a copy.
+val signingPropertiesFile = rootProject.file(System.getenv("CALICO_KEY_PROPERTIES") ?: "key.properties")
 val signingProperties = Properties()
 if (signingPropertiesFile.exists()) {
     signingPropertiesFile.inputStream().use { signingProperties.load(it) }
 }
+
+// A build of what is still being tried out, which installs beside calico and shares nothing with it. Set by
+// tools/build_nightly.ps1.
+val nightly = System.getenv("CALICO_NIGHTLY") == "1"
 
 android {
     namespace = "app.kronoblok.kronoblok"
@@ -30,6 +35,12 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appLabel"] = if (nightly) "calico nightly" else "calico"
+        manifestPlaceholders["widgetTask"] = if (nightly) "app.kronoblok.widget.nightly" else "app.kronoblok.widget"
+        if (nightly) {
+            applicationIdSuffix = ".nightly"
+            versionNameSuffix = "-nightly"
+        }
     }
 
     signingConfigs {
@@ -37,7 +48,7 @@ android {
             if (signingPropertiesFile.exists()) {
                 keyAlias = signingProperties.getProperty("keyAlias")
                 keyPassword = signingProperties.getProperty("keyPassword")
-                storeFile = file(signingProperties.getProperty("storeFile"))
+                storeFile = signingPropertiesFile.resolveSibling("app").resolve(signingProperties.getProperty("storeFile"))
                 storePassword = signingProperties.getProperty("storePassword")
             }
         }

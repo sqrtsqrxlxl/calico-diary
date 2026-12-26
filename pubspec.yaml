@@ -1,7 +1,7 @@
 name: calico
 description: calico, a local-first personal app with time tracking, tasks, and MochaList.
 publish_to: none
-version: 0.4.2+19
+version: 0.5.0+20
 
 environment:
   sdk: ^3.12.2
@@ -12,6 +12,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: any
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:
@@ -24,6 +25,7 @@ flutter:
   assets:
     - assets/fonts/Calico-Rounded-OFL.txt
     - assets/plain_tasks/scratchpad.txt
+    - assets/weekend/weekend-update.en-GB.json
   fonts:
     - family: Nunito
       fonts:

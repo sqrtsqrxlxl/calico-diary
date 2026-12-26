@@ -1,0 +1,938 @@
+{
+  "schema": 1,
+  "locale": "en-GB",
+  "sets": {
+    "task_moves": {
+      "fields": [
+        "title",
+        "m"
+      ],
+      "variants": [
+        {
+          "id": "task_moves.1",
+          "text": "{title} moved {m} times this week. It still hasn't made it to Done."
+        },
+        {
+          "id": "task_moves.2",
+          "text": "We have a forwarding address for {title}. In fact, we have {m}."
+        },
+        {
+          "id": "task_moves.3",
+          "text": "After {m} moves, {title} remains open. Lovely to see a task getting out of the house."
+        },
+        {
+          "id": "task_moves.4",
+          "text": "{title} has moved {m} times. At this point it qualifies as touring theatre."
+        },
+        {
+          "id": "task_moves.5",
+          "text": "This week {title} made {m} moves. None was the finishing move."
+        },
+        {
+          "id": "task_moves.6",
+          "text": "{title} moved {m} times and remains unfinished. A change of scenery has done wonders for the scenery."
+        },
+        {
+          "id": "task_moves.7",
+          "text": "{title} is still open after {m} moves. It's getting quite good at the move."
+        },
+        {
+          "id": "task_moves.8",
+          "text": "{title} moved {m} times. Completion remains a little further down the property ladder."
+        }
+      ]
+    },
+    "task_names": {
+      "fields": [
+        "title",
+        "r"
+      ],
+      "variants": [
+        {
+          "id": "task_names.1",
+          "text": "{title} got a new name {r} times this week. Same job, though."
+        },
+        {
+          "id": "task_names.2",
+          "text": "After {r} name changes, {title} is still open. The rebrand is complete."
+        },
+        {
+          "id": "task_names.3",
+          "text": "{title} has been renamed {r} times. We'll bring you the final title as soon as work on the title wraps."
+        },
+        {
+          "id": "task_names.4",
+          "text": "{title} has had {r} rewrites. That's just the title."
+        },
+        {
+          "id": "task_names.5",
+          "text": "{title} changed its name {r} times this week. Its current name is correct at the time of going to press."
+        },
+        {
+          "id": "task_names.6",
+          "text": "The task now known as {title} was renamed {r} times. Please update your programmes."
+        },
+        {
+          "id": "task_names.7",
+          "text": "{title} is still open. Its name, however, has been extensively workshopped."
+        },
+        {
+          "id": "task_names.8",
+          "text": "{title} underwent {r} name changes. Legal would prefer we call it “the task”."
+        }
+      ]
+    },
+    "task_return": {
+      "fields": [
+        "title"
+      ],
+      "variants": [
+        {
+          "id": "task_return.1",
+          "text": "Correction. {title} is back on the list."
+        },
+        {
+          "id": "task_return.2",
+          "text": "Last time we reported that {title} was done. We stand by the past tense."
+        },
+        {
+          "id": "task_return.3",
+          "text": "An update on {title}. It's accepting work again."
+        },
+        {
+          "id": "task_return.4",
+          "text": "We'd like to retract the full stop at the end of our last report on {title}."
+        },
+        {
+          "id": "task_return.5",
+          "text": "{title} has reopened. Readers who kept the receipt for our last issue are entitled to a correction."
+        },
+        {
+          "id": "task_return.6",
+          "text": "{title} is back. Please disregard the closing credits."
+        },
+        {
+          "id": "task_return.7",
+          "text": "In an earlier edition, we described {title} as finished. That edition is now a collector's item."
+        },
+        {
+          "id": "task_return.8",
+          "text": "{title} has been renewed for another series."
+        }
+      ]
+    },
+    "task_stars": {
+      "fields": [
+        "n"
+      ],
+      "variants": [
+        {
+          "id": "task_stars.1",
+          "text": "All {n} open tasks have top priority. The tie-break will be held shortly."
+        },
+        {
+          "id": "task_stars.2",
+          "text": "Asked to identify the most important task, you submitted a shortlist of {n}. That's the entire list."
+        },
+        {
+          "id": "task_stars.3",
+          "text": "All {n} open tasks share first place. We're going to need a wider podium."
+        },
+        {
+          "id": "task_stars.4",
+          "text": "There are {n} open tasks, each more urgent than all the others."
+        },
+        {
+          "id": "task_stars.5",
+          "text": "The priority system has narrowed the field from {n} to {n}."
+        },
+        {
+          "id": "task_stars.6",
+          "text": "All {n} outstanding tasks have maximum stars. Congratulations to the entire cast."
+        },
+        {
+          "id": "task_stars.7",
+          "text": "Every open task has top priority. The queue for first place is {n} deep."
+        },
+        {
+          "id": "task_stars.8",
+          "text": "All {n} open tasks are top priority. Alphabetical order has been called in to assist."
+        }
+      ]
+    },
+    "media_range": {
+      "fields": [
+        "n",
+        "d"
+      ],
+      "variants": [
+        {
+          "id": "media_range.1",
+          "text": "Across {n} ratings you've used {d} of the eleven available scores. The others are still in their original packaging."
+        },
+        {
+          "id": "media_range.2",
+          "text": "Your {n} ratings cover {d} of eleven possible scores. The slider could have been a button or two."
+        },
+        {
+          "id": "media_range.3",
+          "text": "After {n} ratings, the judging panel has tried {d} scores. It knows what it likes."
+        },
+        {
+          "id": "media_range.4",
+          "text": "MochaList offers eleven scores. You've used {d}. The rest are available for private hire."
+        },
+        {
+          "id": "media_range.5",
+          "text": "In a survey of {n} ratings, {d} distinct scores were identified. Fieldwork continues."
+        },
+        {
+          "id": "media_range.6",
+          "text": "You've used {d} of the eleven scores. We'll inform the other candidates by email."
+        },
+        {
+          "id": "media_range.7",
+          "text": "Eleven scores auditioned. Across {n} ratings, {d} got speaking parts."
+        },
+        {
+          "id": "media_range.8",
+          "text": "Your ratings have explored {d} of eleven possible values. Plenty left for the sequel."
+        }
+      ]
+    },
+    "media_drop": {
+      "fields": [
+        "drop",
+        "finish"
+      ],
+      "variants": [
+        {
+          "id": "media_drop.1",
+          "text": "Dropped titles averaged {drop} stars. Finished titles averaged {finish}. Imagine how good the endings might have been."
+        },
+        {
+          "id": "media_drop.2",
+          "text": "Your dropped titles score {drop} on average, ahead of the finishers on {finish}. A strong showing for leaving early."
+        },
+        {
+          "id": "media_drop.3",
+          "text": "The higher-rated shelf is Dropped, {drop} to {finish}. The awards ceremony will end halfway through."
+        },
+        {
+          "id": "media_drop.4",
+          "text": "Dropped wins on ratings, {drop} to {finish}. The winners have already left."
+        },
+        {
+          "id": "media_drop.5",
+          "text": "You gave dropped titles {drop} stars on average and finished ones {finish}. The jury has seen enough."
+        },
+        {
+          "id": "media_drop.6",
+          "text": "At {drop} stars, Dropped beats Finished at {finish}. We join the acceptance speech briefly."
+        },
+        {
+          "id": "media_drop.7",
+          "text": "Dropped titles lead by {drop} stars to {finish}. A result for the highlights reel."
+        },
+        {
+          "id": "media_drop.8",
+          "text": "Your ratings favour Dropped over Finished, {drop} to {finish}. Critics are calling it “a promising start”."
+        }
+      ]
+    },
+    "media_burst": {
+      "fields": [
+        "b"
+      ],
+      "variants": [
+        {
+          "id": "media_burst.1",
+          "text": "You added {b} titles in ten minutes. Several are still getting their coats off."
+        },
+        {
+          "id": "media_burst.2",
+          "text": "In ten minutes, {b} titles joined MochaList. Please move down inside the carriage."
+        },
+        {
+          "id": "media_burst.3",
+          "text": "{b} titles were added in a ten-minute window. The window has since been fitted with a turnstile."
+        },
+        {
+          "id": "media_burst.4",
+          "text": "You catalogued {b} titles in ten minutes. Even the end credits take longer than that sometimes."
+        },
+        {
+          "id": "media_burst.5",
+          "text": "{b} new arrivals in ten minutes. MochaList would like a moment to learn everyone's names."
+        },
+        {
+          "id": "media_burst.6",
+          "text": "You entered {b} titles in ten minutes. At this speed the librarian needs a pit crew."
+        },
+        {
+          "id": "media_burst.7",
+          "text": "MochaList admitted {b} titles in ten minutes. Nobody checked the fire capacity."
+        },
+        {
+          "id": "media_burst.8",
+          "text": "For ten minutes this week, MochaList was a very small book fair. {b} titles came in."
+        }
+      ]
+    },
+    "tag_run": {
+      "fields": [
+        "tag",
+        "time",
+        "d"
+      ],
+      "variants": [
+        {
+          "id": "tag_run.1",
+          "text": "At {time} on {d} days this week, the diary says {tag}. You could set a rather specialised clock by it."
+        },
+        {
+          "id": "tag_run.2",
+          "text": "{tag} occupied the {time} slot on {d} days. The scheduling department has found a format that works."
+        },
+        {
+          "id": "tag_run.3",
+          "text": "{time}, {d} days this week. Previously on {tag}…"
+        },
+        {
+          "id": "tag_run.4",
+          "text": "At {time}, {tag} appeared on {d} days. It's practically a residency."
+        },
+        {
+          "id": "tag_run.5",
+          "text": "{tag} took the {time} slot on {d} days. The repeats are doing well."
+        },
+        {
+          "id": "tag_run.6",
+          "text": "{tag} checked in at {time} on {d} days. Reception has started leaving the key out."
+        },
+        {
+          "id": "tag_run.7",
+          "text": "{tag} was there at {time} on {d} days. No need to check the listings."
+        },
+        {
+          "id": "tag_run.8",
+          "text": "At {time} on {d} days we found {tag}. Same time next week?"
+        }
+      ]
+    },
+    "sleep_range": {
+      "fields": [
+        "mean",
+        "low",
+        "high"
+      ],
+      "variants": [
+        {
+          "id": "sleep_range.1",
+          "text": "Your recorded sleep averaged {mean} hours. At {low} and {high} hours, the shortest and longest nights have agreed to share the credit."
+        },
+        {
+          "id": "sleep_range.2",
+          "text": "Average sleep logged, {mean} hours. Range, {low} to {high}. We'd like a word with the average in private."
+        },
+        {
+          "id": "sleep_range.3",
+          "text": "{mean} hours of sleep on average. The {low}-hour night would like to know where its share went."
+        },
+        {
+          "id": "sleep_range.4",
+          "text": "Your sleep log went from a low of {low} hours to a high of {high}. The average, {mean}, has declined to take sides."
+        },
+        {
+          "id": "sleep_range.5",
+          "text": "The average night's sleep came in at {mean} hours. The nights themselves submitted bids ranging from {low} to {high}."
+        },
+        {
+          "id": "sleep_range.6",
+          "text": "{low} hours at one end, {high} at the other. At {mean} hours, the mean has negotiated a settlement."
+        },
+        {
+          "id": "sleep_range.7",
+          "text": "Your sleep average of {mean} hours looks very composed for someone who works with {low} and {high}."
+        },
+        {
+          "id": "sleep_range.8",
+          "text": "{mean} hours a night, on paper. Also on that same paper, {low} and {high}."
+        }
+      ]
+    },
+    "sleep_books": {
+      "fields": [
+        "a",
+        "b"
+      ],
+      "variants": [
+        {
+          "id": "sleep_books.1",
+          "text": "Titles added during blocks marked Sleep, {a}. All other blocks, {b}. A win for the night shift."
+        },
+        {
+          "id": "sleep_books.2",
+          "text": "Sleep beat the rest of the diary {a}–{b} at adding titles to MochaList."
+        },
+        {
+          "id": "sleep_books.3",
+          "text": "Of the two catalogue departments, Sleep leads with {a} additions. Everyone else managed {b} between them."
+        },
+        {
+          "id": "sleep_books.4",
+          "text": "The diary says Sleep. MochaList says {a} new titles. Outside Sleep it says {b}. We'll let the two departments sort this out."
+        },
+        {
+          "id": "sleep_books.5",
+          "text": "Your Sleep blocks accounted for {a} catalogue entries, against {b} elsewhere. Quite a productive label."
+        },
+        {
+          "id": "sleep_books.6",
+          "text": "You logged {a} new titles under Sleep and {b} outside it. The pillow has requested a library card."
+        },
+        {
+          "id": "sleep_books.7",
+          "text": "MochaList received {a} entries during Sleep blocks and {b} elsewhere. We cannot independently verify the involvement of a duvet."
+        },
+        {
+          "id": "sleep_books.8",
+          "text": "Sleep wins this week's acquisitions race, {a} to {b}. We are referring strictly to the label."
+        }
+      ]
+    },
+    "date_pile": {
+      "fields": [
+        "date",
+        "k"
+      ],
+      "variants": [
+        {
+          "id": "date_pile.1",
+          "text": "{date} has {k} occasions booked. Other dates are available."
+        },
+        {
+          "id": "date_pile.2",
+          "text": "Daymark has seated {k} occasions at the same table on {date}."
+        },
+        {
+          "id": "date_pile.3",
+          "text": "{date} is hosting {k} occasions. We suggest name badges."
+        },
+        {
+          "id": "date_pile.4",
+          "text": "{k} occasions fall on {date}. The calendar has asked if anyone is flexible."
+        },
+        {
+          "id": "date_pile.5",
+          "text": "The running order for {date} now contains {k} occasions. Please applaud only at the end."
+        },
+        {
+          "id": "date_pile.6",
+          "text": "{date} has {k} entries. The date next door is keeping an eye on the parking."
+        },
+        {
+          "id": "date_pile.7",
+          "text": "{k} occasions have chosen {date}. It's a popular little square."
+        },
+        {
+          "id": "date_pile.8",
+          "text": "{date} appears once on the calendar and {k} times on the guest list."
+        }
+      ]
+    },
+    "day_100": {
+      "fields": [
+        "title"
+      ],
+      "variants": [
+        {
+          "id": "day_100.1",
+          "text": "{title} reached day 100. Only 99 days had to pass. Excellent use of day one."
+        },
+        {
+          "id": "day_100.2",
+          "text": "It's day 100 for {title}. The opening day did count for something."
+        },
+        {
+          "id": "day_100.3",
+          "text": "Daymark has awarded {title} its century. The first point was scored on arrival."
+        },
+        {
+          "id": "day_100.4",
+          "text": "{title} reached day 100 this week. Day zero was unavailable for comment."
+        },
+        {
+          "id": "day_100.5",
+          "text": "{title} has made it to three digits. Please allow extra space on the cake."
+        },
+        {
+          "id": "day_100.6",
+          "text": "Day 100 for {title}. The counter has moved into a larger font's worst nightmare."
+        },
+        {
+          "id": "day_100.7",
+          "text": "{title} reached day 100. Our correspondent has been counting from one."
+        },
+        {
+          "id": "day_100.8",
+          "text": "{title} turned 100 in Daymark days. Calendar days elapsed, 99. Both departments are correct."
+        }
+      ]
+    },
+    "last_regular": {
+      "fields": [
+        "title",
+        "weekday"
+      ],
+      "variants": [
+        {
+          "id": "last_regular.1",
+          "text": "The last five records for {title} all landed on {weekday}, seven days apart. At this point it's a standing booking."
+        },
+        {
+          "id": "last_regular.2",
+          "text": "Four gaps of exactly seven calendar days for {title}. {weekday} has secured the exclusive rights."
+        },
+        {
+          "id": "last_regular.3",
+          "text": "{title} has appeared on five consecutive {weekday}s. Same time slot in the week, same lead actor."
+        },
+        {
+          "id": "last_regular.4",
+          "text": "For five weeks running, {weekday} has meant {title}. We checked the other six days for understudies."
+        },
+        {
+          "id": "last_regular.5",
+          "text": "{title} has kept five consecutive dates with {weekday}. The calendar is getting ideas."
+        },
+        {
+          "id": "last_regular.6",
+          "text": "Another {weekday}, another entry for {title}. That's five in a row, exactly a week apart."
+        },
+        {
+          "id": "last_regular.7",
+          "text": "{title} has appeared every {weekday} for five weeks. No reminder was needed to spot the pattern."
+        },
+        {
+          "id": "last_regular.8",
+          "text": "The last four gaps for {title} were seven, seven, seven and seven days. We think we have a lead."
+        }
+      ]
+    },
+    "last_return": {
+      "fields": [
+        "title",
+        "g"
+      ],
+      "variants": [
+        {
+          "id": "last_return.1",
+          "text": "An update on {title}. After {g} days between records, Last Time finally has a new answer."
+        },
+        {
+          "id": "last_return.2",
+          "text": "We previously reported a long gap for {title}. The final score is {g} days."
+        },
+        {
+          "id": "last_return.3",
+          "text": "{title} returned to the log after {g} days. Our gap correspondent can go home."
+        },
+        {
+          "id": "last_return.4",
+          "text": "The {title} gap we covered ended at {g} days. Thank you for following our live coverage."
+        },
+        {
+          "id": "last_return.5",
+          "text": "After {g} days, a new log entry for {title}. We now return you to your regularly scheduled uncertainty."
+        },
+        {
+          "id": "last_return.6",
+          "text": "The wait for another {title} entry ended at {g} days. The stopwatch has been stood down."
+        },
+        {
+          "id": "last_return.7",
+          "text": "{title} is back in Last Time. The gap retired on {g} days."
+        },
+        {
+          "id": "last_return.8",
+          "text": "Following our earlier report, {title} has checked in. That closes the file on a {g}-day gap."
+        }
+      ]
+    },
+    "tally_zero": {
+      "fields": [
+        "counter",
+        "n"
+      ],
+      "variants": [
+        {
+          "id": "tally_zero.1",
+          "text": "{counter} took {n} adjustments to get exactly where it started."
+        },
+        {
+          "id": "tally_zero.2",
+          "text": "After {n} changes to {counter}, we're pleased to confirm the opening figure."
+        },
+        {
+          "id": "tally_zero.3",
+          "text": "{counter} closed unchanged. It took {n} transactions to hold that position."
+        },
+        {
+          "id": "tally_zero.4",
+          "text": "{n} adjustments to {counter} this week. For the final result, see the opening figure."
+        },
+        {
+          "id": "tally_zero.5",
+          "text": "Following {n} changes, {counter} has completed a round trip."
+        },
+        {
+          "id": "tally_zero.6",
+          "text": "{counter} went nowhere in {n} easy steps."
+        },
+        {
+          "id": "tally_zero.7",
+          "text": "Net movement in {counter} was zero. Footage of all {n} adjustments is available exclusively in the history tab."
+        },
+        {
+          "id": "tally_zero.8",
+          "text": "{counter} has returned to its starting point. The scenic route took {n} adjustments."
+        }
+      ]
+    },
+    "tally_undo": {
+      "fields": [
+        "counter",
+        "gross",
+        "net"
+      ],
+      "variants": [
+        {
+          "id": "tally_undo.1",
+          "text": "{counter} travelled {gross} units to finish with a net change of {net}. Lovely scenery, apparently."
+        },
+        {
+          "id": "tally_undo.2",
+          "text": "Total movement for {counter}, {gross}. Net change, {net}. Our mileage claim is going to look ridiculous."
+        },
+        {
+          "id": "tally_undo.3",
+          "text": "{counter} logged {gross} in absolute changes. The bit that stuck was {net}."
+        },
+        {
+          "id": "tally_undo.4",
+          "text": "The extended cut of {counter} runs to {gross} units of movement. The highlights come to {net}."
+        },
+        {
+          "id": "tally_undo.5",
+          "text": "{counter} had {gross} units of traffic. The delivery was {net}."
+        },
+        {
+          "id": "tally_undo.6",
+          "text": "{counter} moved {gross} units altogether. By closing time the difference was {net}. Quite a lot happened in the middle."
+        },
+        {
+          "id": "tally_undo.7",
+          "text": "Gross activity on {counter} reached {gross}. The net result was {net}. The rest cancelled politely."
+        },
+        {
+          "id": "tally_undo.8",
+          "text": "{counter} put in {gross} units of movement for a net change of {net}. The long way round remains open."
+        }
+      ]
+    },
+    "meigen_repeat": {
+      "fields": [
+        "quote",
+        "d"
+      ],
+      "variants": [
+        {
+          "id": "meigen_repeat.1",
+          "text": "On {d} different days you published {quote}. It bears repeating, apparently."
+        },
+        {
+          "id": "meigen_repeat.2",
+          "text": "{quote} appeared on {d} days. We can now confirm the spelling."
+        },
+        {
+          "id": "meigen_repeat.3",
+          "text": "{quote} ran on {d} separate days. It's been picked up for syndication."
+        },
+        {
+          "id": "meigen_repeat.4",
+          "text": "Your diary printed {quote} on {d} days. We're only printing it once."
+        },
+        {
+          "id": "meigen_repeat.5",
+          "text": "{quote} has appeared on {d} different days. A new edition with the original text."
+        },
+        {
+          "id": "meigen_repeat.6",
+          "text": "You posted {quote} on {d} days. The minutes of the meeting have been approved again."
+        },
+        {
+          "id": "meigen_repeat.7",
+          "text": "{quote} appeared on {d} days. We believe we've captured the gist."
+        },
+        {
+          "id": "meigen_repeat.8",
+          "text": "Once a thought, now a regular column. {quote} appeared on {d} days this week."
+        }
+      ]
+    },
+    "meigen_last": {
+      "fields": [
+        "date"
+      ],
+      "variants": [
+        {
+          "id": "meigen_last.1",
+          "text": "On {date}, you posted “Last one” three times. Third time lucky."
+        },
+        {
+          "id": "meigen_last.2",
+          "text": "There were three final remarks on {date}. All three read “Last one”."
+        },
+        {
+          "id": "meigen_last.3",
+          "text": "“Last one” was the first, second and third entry on {date}."
+        },
+        {
+          "id": "meigen_last.4",
+          "text": "On {date}, “Last one” returned for two encores."
+        },
+        {
+          "id": "meigen_last.5",
+          "text": "You put out three closing statements on {date}. The wording held up nicely."
+        },
+        {
+          "id": "meigen_last.6",
+          "text": "On {date}, the last word was “one”. So was the second-to-last entry's last word."
+        },
+        {
+          "id": "meigen_last.7",
+          "text": "On {date}, “Last one” came out as a trilogy."
+        },
+        {
+          "id": "meigen_last.8",
+          "text": "There were three entries on {date}. In a very competitive field, the third “Last one” won."
+        }
+      ]
+    },
+    "meigen_clock": {
+      "fields": [
+        "k"
+      ],
+      "variants": [
+        {
+          "id": "meigen_clock.1",
+          "text": "You published {k} lines in a row between sixty and sixty-one minutes apart. The cooldown has become a timetable."
+        },
+        {
+          "id": "meigen_clock.2",
+          "text": "{k} consecutive entries arrived within a minute of the hourly limit, starting with the second. The clock is under considerable supervision."
+        },
+        {
+          "id": "meigen_clock.3",
+          "text": "For {k} posts running, the gaps were all within a minute of an hour. Greenwich has been notified."
+        },
+        {
+          "id": "meigen_clock.4",
+          "text": "{k} entries, each gap sixty to sixty-one minutes. Poetry now runs on a clock-face timetable."
+        },
+        {
+          "id": "meigen_clock.5",
+          "text": "You logged {k} lines with barely a minute to spare between the cooldown ending and the next submission. A very punctual muse."
+        },
+        {
+          "id": "meigen_clock.6",
+          "text": "{k} entries in a row with gaps of sixty to sixty-one minutes. The repeat service is running to schedule."
+        },
+        {
+          "id": "meigen_clock.7",
+          "text": "Your {k}-entry run kept every gap between sixty and sixty-one minutes. The kitchen timer has a literary rival."
+        },
+        {
+          "id": "meigen_clock.8",
+          "text": "The last word in punctuality. {k} posts in a row, each gap within a minute of the minimum."
+        }
+      ]
+    },
+    "quiet_four": {
+      "fields": [],
+      "variants": [
+        {
+          "id": "quiet_four.1",
+          "text": "For the fourth week running, nothing made the paper. Until that did."
+        },
+        {
+          "id": "quiet_four.2",
+          "text": "Four quiet weeks in a row. A shortage of stories is now a recurring feature."
+        },
+        {
+          "id": "quiet_four.3",
+          "text": "It took four weeks without a headline to produce this headline."
+        },
+        {
+          "id": "quiet_four.4",
+          "text": "No ordinary story made the cut for four weeks. Our silence has become a developing story."
+        },
+        {
+          "id": "quiet_four.5",
+          "text": "After four weeks of quiet, we finally have a trend to report. Quiet."
+        },
+        {
+          "id": "quiet_four.6",
+          "text": "Four consecutive weeks without a qualifying story. We regret to announce that this qualifies."
+        },
+        {
+          "id": "quiet_four.7",
+          "text": "The paper has gone four weeks without a story. Reporting this has complicated the figures."
+        },
+        {
+          "id": "quiet_four.8",
+          "text": "We had a lovely run of four quiet weeks. Then somebody checked the statistics."
+        }
+      ]
+    },
+    "tally_zero.short": {
+      "fields": [
+        "counter"
+      ],
+      "variants": [
+        {
+          "id": "tally_zero.short.1",
+          "text": "{counter} recorded 24 changes. A busy week on the desk."
+        },
+        {
+          "id": "tally_zero.short.2",
+          "text": "Twenty-four adjustments to {counter}. Someone kept the buttons warm."
+        },
+        {
+          "id": "tally_zero.short.3",
+          "text": "{counter} moved 24 times this week. Plenty for the business pages."
+        },
+        {
+          "id": "tally_zero.short.4",
+          "text": "There were 24 changes to {counter}. That is the short version."
+        }
+      ]
+    },
+    "tally_zero.long": {
+      "fields": [
+        "counter"
+      ],
+      "variants": [
+        {
+          "id": "tally_zero.long.1",
+          "text": "{counter} rose twelve times in succession. Then it fell twelve times in succession. All 24 moves were a single unit. For those just joining us, you haven't missed a thing."
+        },
+        {
+          "id": "tally_zero.long.2",
+          "text": "We open with twelve straight gains for {counter}. We close with twelve straight losses of exactly the same size. That's 24 developments. Our original headline is still accurate."
+        },
+        {
+          "id": "tally_zero.long.3",
+          "text": "{counter} put on twelve units, one at a time. The next twelve adjustments took them off in the same instalments. The week ended where it began. The suspense was available only to live viewers."
+        },
+        {
+          "id": "tally_zero.long.4",
+          "text": "An extraordinary week for {counter}. Twelve consecutive rises were followed by twelve consecutive falls. Each move was exactly one unit. The before and after photographs are interchangeable."
+        },
+        {
+          "id": "tally_zero.long.5",
+          "text": "{counter} gained one unit twelve times. It then lost one unit twelve times. We'd prepared a graph. Fold it down the middle and you can take it home half price."
+        },
+        {
+          "id": "tally_zero.long.6",
+          "text": "Our markets desk followed all 24 movements in {counter}. Up one, twelve times. Down one, twelve times. We could have sent them to lunch."
+        },
+        {
+          "id": "tally_zero.long.7",
+          "text": "{counter} climbed twelve steps. It came straight back down the same twelve steps. The lift would have made no difference. Neither, as it happens, did the stairs."
+        },
+        {
+          "id": "tally_zero.long.8",
+          "text": "There were twelve one-unit increases in {counter}. Then came twelve one-unit decreases. Thank you for following our rolling coverage. We now return to the figure already in progress."
+        }
+      ]
+    },
+    "meigen_last.long": {
+      "fields": [
+        "date"
+      ],
+      "variants": [
+        {
+          "id": "meigen_last.long.1",
+          "text": "On {date}, you wrote “Last one”. Exactly an hour later, “Last one”. Exactly an hour after that, “Last one”. Both sequels were released at the earliest opportunity permitted by Meigen."
+        },
+        {
+          "id": "meigen_last.long.2",
+          "text": "Three entries on {date}, all saying “Last one”. Each came exactly an hour after the previous one. Meigen makes you wait an hour. You didn't make Meigen wait at all."
+        },
+        {
+          "id": "meigen_last.long.3",
+          "text": "On {date}, the opening statement was “Last one”. The next two statements agreed. Both appeared the second the cooldown expired. We've rarely seen such a punctual refusal to continue."
+        },
+        {
+          "id": "meigen_last.long.4",
+          "text": "You announced “Last one” three times on {date}. The gaps were exactly sixty minutes. That's also the shortest interval Meigen allows. For a farewell tour, the turnaround was exceptional."
+        },
+        {
+          "id": "meigen_last.long.5",
+          "text": "On {date}, “Last one” ran three times. Precisely one hour separated each edition. The app requires an hour between posts. Every second of the delay has now been accounted for."
+        },
+        {
+          "id": "meigen_last.long.6",
+          "text": "“Last one” premiered on {date}. The first encore came exactly an hour later, the second exactly an hour after that. Meigen imposes a one-hour wait. The audience had no say in the matter."
+        },
+        {
+          "id": "meigen_last.long.7",
+          "text": "On {date}, all three entries read “Last one”. Both gaps were precisely an hour. We checked whether the app had been holding you back. For a total of two hours, yes."
+        },
+        {
+          "id": "meigen_last.long.8",
+          "text": "You wrote “Last one” on {date}. Then twice more, each time the instant you were allowed back in. The mandatory waiting period is sixty minutes. The voluntary waiting period was zero."
+        }
+      ]
+    },
+    "quiet": {
+      "fields": [],
+      "variants": [
+        {
+          "id": "quiet.1",
+          "text": "Nothing made the cut this week. Enjoy the extra space."
+        },
+        {
+          "id": "quiet.2",
+          "text": "A quiet week at the news desk. We've kept the date at the top."
+        },
+        {
+          "id": "quiet.3",
+          "text": "No headlines this week. The crossword is also taking the week off."
+        },
+        {
+          "id": "quiet.4",
+          "text": "This concludes our shortest possible edition."
+        },
+        {
+          "id": "quiet.5",
+          "text": "No stories cleared the bar this week. The bar remains where it was."
+        },
+        {
+          "id": "quiet.6",
+          "text": "No headlines. You can put the kettle back down."
+        },
+        {
+          "id": "quiet.7",
+          "text": "A brief edition this week. That was it."
+        },
+        {
+          "id": "quiet.8",
+          "text": "The news desk has returned the entire page to the margins."
+        }
+      ]
+    }
+  }
+}

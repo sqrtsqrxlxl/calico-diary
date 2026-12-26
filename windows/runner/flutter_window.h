@@ -11,6 +11,16 @@
 
 #include "win32_window.h"
 
+// The name on the window, and the folder under the local application data that
+// holds this app's settings on this computer.
+#ifdef CALICO_NIGHTLY
+#define APP_NAME L"calico nightly"
+#define SETTINGS_FOLDER L"\\Kronoblok Nightly"
+#else
+#define APP_NAME L"calico"
+#define SETTINGS_FOLDER L"\\Kronoblok"
+#endif
+
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
  public:

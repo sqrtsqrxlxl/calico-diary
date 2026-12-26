@@ -14,6 +14,9 @@ import 'apps/tally/controller.dart';
 import 'apps/meigen/controller.dart';
 import 'document_controller.dart';
 import 'l10n/l10n.dart';
+import 'weekend/desk.dart';
+import 'weekend/events.dart' show mochaList, plainTasks;
+import 'weekend/outbox.dart';
 
 enum PersonalApp { kronoblok, tasks, media, daymark, tally, meigen }
 
@@ -21,6 +24,13 @@ class AppWorkspace extends ChangeNotifier {
   AppWorkspace({this.settingsFile, this.support, this.directory});
   final File? settingsFile;
   final Directory? support;
+
+  /// The weekly newspaper, and the log it is written from.
+  late final WeekendDesk weekend = WeekendDesk(
+    outbox: Outbox(
+      support == null ? null : Directory('${support!.path}/weekend'),
+    ),
+  );
   DataDirectory? directory;
   List<DataEntry> entries = [];
   final Map<PersonalApp, List<String>> candidates = {
@@ -105,11 +115,15 @@ class AppWorkspace extends ChangeNotifier {
           if (depth < 4 &&
               !{'build', 'node_modules', 'dist', '.git'}.contains(entry.name)) {
             // Monthly history never holds an app's main file: show it in the
-            // browser, but do not read years of months on every scan.
+            // browser, but do not read years of months on every scan. The same
+            // goes for the newspaper's own files.
             await scan(
               entry.path,
               depth + 1,
-              inspect: inspect && !entry.name.endsWith('.months'),
+              inspect:
+                  inspect &&
+                  !entry.name.endsWith('.months') &&
+                  entry.path != weekendFolder,
             );
           }
         } else if (entry.path.toLowerCase().endsWith('.json') &&
@@ -152,6 +166,7 @@ class AppWorkspace extends ChangeNotifier {
         'files': <String, String>{},
       });
     }
+    if (!identical(next, weekend.directory)) unawaited(weekend.attach(next));
     directory = next;
     entries = found;
     bindings.clear();
@@ -165,19 +180,30 @@ class AppWorkspace extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The widget shows the files the apps open: the remembered one, or the
-  /// only one found.
+  /// The file an app opens: the remembered one, or the only one found.
+  String? fileOf(PersonalApp app) =>
+      bindings[app] ??
+      (candidates[app]!.length == 1 ? candidates[app]!.single : null);
+
+  /// The files the newspaper is written from.
+  Sources get weekendSources => Sources(
+    kronoblok: fileOf(PersonalApp.kronoblok),
+    tasks: fileOf(PersonalApp.tasks),
+    media: fileOf(PersonalApp.media),
+    daymark: fileOf(PersonalApp.daymark),
+    tally: fileOf(PersonalApp.tally),
+    meigen: fileOf(PersonalApp.meigen),
+  );
+
+  /// The widget shows the files the apps open.
   void _syncWidget() {
-    String? file(PersonalApp app) =>
-        bindings[app] ??
-        (candidates[app]!.length == 1 ? candidates[app]!.single : null);
     unawaited(
       configureHomeWidget(
         folder: directory?.location,
-        tasks: file(PersonalApp.tasks),
-        media: file(PersonalApp.media),
-        daymark: file(PersonalApp.daymark),
-        meigen: file(PersonalApp.meigen),
+        tasks: fileOf(PersonalApp.tasks),
+        media: fileOf(PersonalApp.media),
+        daymark: fileOf(PersonalApp.daymark),
+        meigen: fileOf(PersonalApp.meigen),
       ),
     );
   }
@@ -316,6 +342,15 @@ class AppWorkspace extends ChangeNotifier {
       await controller.initialize(
         createIfMissing: !bindings.containsKey(PersonalApp.media),
       );
+      controller.onSaved = (before, after, undo) => unawaited(
+        weekend.record(
+          app: mochaList,
+          path: path,
+          before: before,
+          after: after,
+          undo: undo,
+        ),
+      );
       await remember(PersonalApp.media, path);
       return controller;
     } catch (_) {
@@ -378,6 +413,16 @@ class AppWorkspace extends ChangeNotifier {
       controller.dispose();
       throw StateError(message);
     }
+    controller.onSaved = (before, after, hint, undo) => unawaited(
+      weekend.record(
+        app: plainTasks,
+        path: path,
+        before: before,
+        after: after,
+        hint: hint,
+        undo: undo,
+      ),
+    );
     await remember(PersonalApp.tasks, path);
     return controller;
   }

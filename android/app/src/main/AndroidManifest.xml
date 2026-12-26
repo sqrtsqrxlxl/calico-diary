@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
-        android:label="calico"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -31,7 +31,7 @@
         <receiver
             android:name=".ToolboxWidget"
             android:exported="false"
-            android:label="calico">
+            android:label="${appLabel}">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -87,7 +87,7 @@
             android:name=".DaymarkPickActivity"
             android:exported="true"
             android:excludeFromRecents="true"
-            android:taskAffinity="app.kronoblok.widget"
+            android:taskAffinity="${widgetTask}"
             android:theme="@style/WidgetDialog">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -110,7 +110,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
-            android:taskAffinity="app.kronoblok.widget"
+            android:taskAffinity="${widgetTask}"
             android:theme="@style/WidgetDialog"
             android:windowSoftInputMode="stateVisible|adjustResize" />
         <service

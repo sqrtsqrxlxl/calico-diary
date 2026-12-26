@@ -6,6 +6,13 @@ project(calico LANGUAGES CXX)
 # the on-disk name of your application.
 set(BINARY_NAME "calico")
 
+# A build of what is still being tried out, with its own name and settings
+# folder so that it runs beside calico. Set by tools/build_nightly.ps1.
+if("$ENV{CALICO_NIGHTLY}" STREQUAL "1")
+  set(BINARY_NAME "calico-nightly")
+  add_definitions(-DCALICO_NIGHTLY)
+endif()
+
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
 cmake_policy(VERSION 3.14...3.25)

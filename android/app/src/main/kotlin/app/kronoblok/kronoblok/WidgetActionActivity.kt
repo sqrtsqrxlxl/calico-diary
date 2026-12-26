@@ -133,7 +133,9 @@ class WidgetActionActivity : Activity() {
                 val result = try {
                     val files = DataTree(contentResolver)
                     val source = files.readFile(location, path) ?: ""
-                    files.writeFile(location, path, source, TaskFile.add(source, folder, title))
+                    val next = TaskFile.add(source, folder, title)
+                    files.writeFile(location, path, source, next)
+                    WeekendOutbox.note(this, location, path, source, next, sameOrder = false)
                     null
                 } catch (_: Exception) {
                     Words.text(this, R.string.widgetCouldNotAddTheTaskOpen)
