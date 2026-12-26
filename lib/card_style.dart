@@ -118,8 +118,8 @@ class PatternPainter extends CustomPainter {
 
 /// The faint colour a pattern has on [fill], or on a plain card.
 Color patternInk(Color? fill) => fill == null
-    ? burgundy.withValues(alpha: .11)
-    : CardInk.on(fill).main.withValues(alpha: .15);
+    ? burgundy.withValues(alpha: .05)
+    : CardInk.on(fill).main.withValues(alpha: .06);
 
 /// Swatches, with a mixer for any other colour.
 class ColorField extends StatefulWidget {

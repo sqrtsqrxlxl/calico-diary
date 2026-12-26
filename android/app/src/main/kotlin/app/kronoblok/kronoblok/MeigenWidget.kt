@@ -75,7 +75,7 @@ class MeigenWidget : AppWidgetProvider() {
             val shape = Path().apply { addRoundRect(RectF(0f, 0f, w, h), 28f, 28f, Path.Direction.CW) }
             canvas.drawPath(shape, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill })
             canvas.clipPath(shape)
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (ink and 0xFFFFFF) or 0x24000000 }
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (ink and 0xFFFFFF) or 0x0F000000 }
             fun line(size: Float) = Paint(paint).apply { style = Paint.Style.STROKE; strokeWidth = size }
             fun steps(from: Float, to: Float, step: Float) = generateSequence(from) { it + step }.takeWhile { it < to }
             when (pattern) {
