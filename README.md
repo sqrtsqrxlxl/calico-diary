@@ -1,39 +1,44 @@
 # calico
 
-calico is a personal organiser for Android and Windows. It started as a time tracker called Kronoblok. There are six tools now, all of which save their data in a folder you choose.
+calico is a diary for Android and Windows. If you're wondering what sort of diary, I had a paper one in mind. The kind with a weekly timetable, a few pages for lists and a little space in the margin.
+
+I made it for my own use. It started with Kronoblok, and I kept finding things I wanted to put in the same diary.
 
 ## What's in it?
 
-| Tool | What it does |
-| --- | --- |
-| **Kronoblok** | Record how you spent the day in half-hour blocks. The week view adds up the time for each tag. |
-| **Plain Tasks** | Keep multiple to-do lists in one [plain text file](docs/plain_tasks/SYNTAX.md). Tasks can have due dates, priorities and dependencies. |
-| **MochaList** | Keep track of books, films, anime and shows. You can leave a rating or a note. |
-| **Daymark** | Count down to a date or check how long it's been since you last did something. For example, when did you last change the sheets? |
-| **Tally** | Keep a running count. You can set the step size and correct individual entries later. |
-| **Meigen** | Write one line an hour. If you have two brilliant thoughts in quick succession, please remember the second one. |
+**Kronoblok** is the timetable. Each square is half an hour. You colour it in according to what you actually did, then check the weekly totals for each tag.
 
-The interface is available in English (UK), Simplified Chinese and Japanese. It follows your device language by default. You can change it under **Menu → Language**.
+**Plain Tasks** keeps all your to-do lists in [one text file](docs/plain_tasks/SYNTAX.md). It supports due dates, priorities and dependencies. You can also open `tasks.txt` in your usual text editor.
 
-## Getting started
+**MochaList** is for books, films, anime and stage shows. It keeps track of what's on your wish list, what you've started and what you thought of it. Ratings are optional.
 
-Open **Data folder** and choose a folder for your diary. An empty one is fine. Each tool creates its own files the first time you open it. If you already have a calico folder, select it and calico will use the files where they are.
+**Daymark** counts days in either direction. You can count down to a concert or check how long it's been since you last changed the sheets.
 
-On Android, you can add home screen widgets for Plain Tasks, MochaList, Daymark and Meigen.
+**Tally** is a counter. You can choose how much to add or subtract each time. If you spot a mistake a week later, you can go back and correct that particular entry.
 
-Kronoblok can send **reminders**. Plain Tasks saves reminder times in the text file but doesn't send notifications yet.
+**Meigen** is the space in the margin. You get one line an hour. I think that's a fairly generous allowance for memorable remarks.
 
-## Backups and sync
+## Using calico
 
-To back up your diary, copy the **whole data folder**. Kronoblok stores each month's records separately, and Daymark keeps photos next to its data file.
+Choose **Data folder** when you first open calico. If you're starting from scratch, an empty folder will do. Each tool creates its files the first time you use it. If you already have a diary, just select the folder it's in.
 
-You can sync the folder between devices with [Syncthing](https://syncthing.net/). Select the local copy on each device and let it finish syncing before you switch over. Editing the same file on both devices at once can leave you with two conflicting copies.
+The interface follows your device language. You can choose English (UK), Simplified Chinese or Japanese under **Menu → Language**.
 
-If you're upgrading from an older version of Kronoblok or Toolbox, read the [migration notes](docs/technical-notes.md#upgrade-from-the-separate-apps) first. Some file format changes are one-way.
+On Android, Plain Tasks, MochaList, Daymark and Meigen have home screen widgets.
+
+If you set a reminder in Plain Tasks, the time goes into `tasks.txt`. Only Kronoblok sends notifications at the moment.
+
+## Keeping a copy
+
+Back up the whole folder. `kronoblok.json` contains your tags and settings. The actual timetable lives in `kronoblok.months/`, one file per month. Daymark also keeps its pictures in a separate folder.
+
+To use the same diary on your phone and PC, sync the folder with [Syncthing](https://syncthing.net/) and select the local copy on each device. Give it time to finish syncing before you switch devices. Otherwise you may end up with two versions of the same file.
+
+If you're upgrading from Kronoblok or Toolbox, please read the [migration notes](docs/technical-notes.md#upgrade-from-the-separate-apps) first. Some older versions can't open the files once they've been converted.
 
 ## Building from source
 
-With Flutter set up for your target platform, run these commands from the repository root.
+Once you've set up Flutter for Android or Windows, run the following from the repository root.
 
 ```sh
 flutter pub get
@@ -42,6 +47,4 @@ flutter run
 
 For file formats, tests and release builds, see the [technical notes](docs/technical-notes.md).
 
-## About the project
-
-I made calico for my own use. I decide what goes in it and test the results. Claude Code wrote the code and tests. I also use AI to help with the documentation.
+I used Claude Code to write the code and tests. I specify how calico should work and check the results. I also use AI to help write the documentation.
