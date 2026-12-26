@@ -75,6 +75,19 @@ class DaymarkFileTest {
         assertEquals(listOf("c", "a"), DaymarkFile.chosen(entries, listOf("c", "gone", "b", "a"), 0).map { it.id })
     }
 
+    @Test fun aResetMadeOnAClockAheadIsTodayRatherThanTomorrow() {
+        val now = System.currentTimeMillis()
+        val today = Civil.local(now, utc)
+        fun entry(day: Int, at: Long) = DaymarkEntry.parse(JSONObject()
+            .put("id", "a").put("title", "a").put("kind", "last")
+            .put("date", Civil.parts(day).let { "%04d-%02d-%02d".format(it.first, it.second, it.third) })
+            .put("records", JSONArray().put(JSONObject().put("id", "r").put("at", java.time.Instant.ofEpochMilli(at).toString()))))
+        assertEquals(today, entry(today + 1, now).day(today, utc))
+        assertEquals(today, entry(today, now).day(today, utc))
+        // One truly set for tomorrow stays there.
+        assertEquals(today + 1, entry(today + 1, now + 86_400_000).day(today, utc))
+    }
+
     @Test fun aLineStaysUntilItIsDeletedOrAnotherIsAskedFor() {
         val one = "1".repeat(32); val two = "2".repeat(32); val gone = "3".repeat(32)
         val lines = MeigenFile.parse("# Meigen\r\n\r\n" +
