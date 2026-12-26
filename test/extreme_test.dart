@@ -496,12 +496,13 @@ void main() {
         final clock = FakeClock(DateTime.utc(2027, 1, 1, 9));
         final model = await meigen(MemoryDirectory(), clock);
         final line = await model.submit('Now');
+        // Two devices are seldom exactly together.
+        clock.instant = line.at.subtract(const Duration(seconds: 5));
+        expect(model.unlocksAt, line.at.add(cooldown));
         clock.instant = line.at.subtract(const Duration(hours: 3));
         expect(model.eligible, false);
         clock.instant = line.at.add(const Duration(minutes: 5));
         expect(model.eligible, false);
-        clock.instant = line.at.subtract(const Duration(seconds: 5));
-        expect(model.unlocksAt, line.at.add(cooldown));
         clock.instant = line.at.add(cooldown);
         expect(model.eligible, true);
         model.dispose();
