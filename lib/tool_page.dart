@@ -89,6 +89,7 @@ void offerUndo(
       SnackBar(
         // With an action, Flutter otherwise leaves it up until it is tapped.
         persist: false,
+        duration: noticeTime,
         content: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis),
         action: SnackBarAction(
           label: 'Undo',
@@ -229,17 +230,21 @@ class ToolScaffold extends StatelessWidget {
   );
 }
 
-/// A small heading above a control in an editor.
+/// The heading of a section in an editor, larger than the controls under it.
 class FieldLabel extends StatelessWidget {
   const FieldLabel(this.text, {super.key});
   final String text;
+  static TextStyle get style => TextStyle(
+    fontSize: 18,
+    height: 1.3,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.2,
+    color: ink,
+  );
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 8),
-    child: Text(
-      text,
-      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: muted),
-    ),
+    padding: const EdgeInsets.only(left: 4, bottom: 10),
+    child: Semantics(header: true, child: Text(text, style: style)),
   );
 }
 

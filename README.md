@@ -92,7 +92,7 @@ A bar or a row of blocks fills up towards a date from the day the daymark was ma
 
 Tally counters have a name, a step and an optional unit. The plus and minus buttons use the step, or the amount typed between them. A counter's page shows today, this week and this month, and any earlier change can be corrected or deleted.
 
-Meigen takes one line of any length, without line breaks, and optionally an emoji, a background colour and a pattern. The wait of 60 minutes counts from the latest saved quote in the file, so it also holds after a restart or on another device.
+Meigen takes one line of any length, without line breaks, and optionally an emoji, a background colour and a pattern. The emoji to choose from are built in, in `lib/emoji_data.dart`, so choosing one needs no connection. The wait of 60 minutes counts from the latest saved quote in the file, so it also holds after a restart or on another device.
 
 ## Android widgets
 

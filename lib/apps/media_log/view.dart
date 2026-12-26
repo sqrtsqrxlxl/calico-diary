@@ -113,6 +113,8 @@ class _MediaLogHomeState extends State<MediaLogHome>
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
+          duration: noticeTime,
           content: Text(
             action == 'delete'
                 ? 'Deleted “${entry.title}”'

@@ -168,6 +168,44 @@ class JournalState {
   }
 }
 
+/// Backgrounds for cards: light pastels for dark text, then a few deep colours
+/// for white text.
+const cardColors = <int>[
+  0xffffd0c2,
+  0xffffdcbf,
+  0xfffff0bd,
+  0xffe9f2c2,
+  0xffcfeecf,
+  0xffc6eee7,
+  0xffcde4fa,
+  0xffd9d7fa,
+  0xffecd6f6,
+  0xfffbd3e0,
+  0xffefe3d5,
+  0xffe2e6ec,
+  0xff4a3b66,
+  0xff2c4866,
+  0xff2b5548,
+  0xff5d2e46,
+];
+
+/// The pastel shown for each dusty colour that cards were offered until 0.2.8.
+/// The file keeps what was chosen. The Android widgets have the same list.
+const _softened = {
+  0xffc98a6b: 0xffffdcbf,
+  0xffcfa66e: 0xfffff0bd,
+  0xffa3a67c: 0xffe9f2c2,
+  0xff86a08a: 0xffcfeecf,
+  0xff6f9a98: 0xffc6eee7,
+  0xff7f93ad: 0xffcde4fa,
+  0xff9a88b0: 0xffd9d7fa,
+  0xffb08aa3: 0xffecd6f6,
+  0xffd4a5a5: 0xfffbd3e0,
+  0xffb87d6d: 0xffffd0c2,
+  0xff8a5a72: 0xffecd6f6,
+};
+int? cardColor(int? saved) => _softened[saved] ?? saved;
+
 const tagColors = <int>[
   // Desert Rose: dusty tones that sit with the app's palette.
   0xffc98a6b,

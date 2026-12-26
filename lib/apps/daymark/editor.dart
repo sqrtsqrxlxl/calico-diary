@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../calendar.dart';
 import '../../card_style.dart';
-import '../../model.dart' show newId;
+import '../../emoji_picker.dart';
+import '../../model.dart' show cardColor, newId;
 import '../../portable.dart';
 import '../../theme.dart';
 import '../../tool_page.dart';
@@ -29,7 +30,7 @@ class DaymarkEditor extends StatefulWidget {
 class _DaymarkEditorState extends State<DaymarkEditor> {
   late final Daymark? original = widget.entry;
   late final title = TextEditingController(text: original?.title ?? '');
-  late final emoji = TextEditingController(text: original?.emoji ?? '');
+  late String emoji = original?.emoji ?? '';
   late final note = TextEditingController(text: original?.note ?? '');
   late bool resettable = original?.resettable ?? false;
 
@@ -45,7 +46,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
   late Set<int> weekdays = original?.weekdays ?? const {};
   late CountStyle style = original?.style ?? CountStyle.number;
   late Afterwards afterwards = original?.afterwards ?? Afterwards.count;
-  late int? color = original?.color;
+  late int? color = cardColor(original?.color);
   late String? image = original?.image;
 
   bool saving = false;
@@ -55,7 +56,6 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
   void dispose() {
     title.dispose();
     note.dispose();
-    emoji.dispose();
     super.dispose();
   }
 
@@ -76,7 +76,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
     repeat: repeat,
     afterwards: afterwards,
     records: original?.records ?? const [],
-    emoji: emoji.text,
+    emoji: emoji,
     color: color,
     image: image,
     archived: original?.archived ?? false,
@@ -144,13 +144,19 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                 autofocus: original == null,
                 maxLength: 200,
                 textCapitalization: TextCapitalization.sentences,
+                style: const TextStyle(
+                  fontSize: 23,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                ),
                 decoration: const InputDecoration(
                   labelText: 'Title',
+                  labelStyle: TextStyle(fontSize: 23),
                   counterText: '',
                 ),
                 onChanged: (_) => setState(() {}),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 18),
               TextField(
                 key: const ValueKey('daymark-note'),
                 controller: note,
@@ -158,8 +164,15 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                 minLines: 1,
                 maxLines: 3,
                 textCapitalization: TextCapitalization.sentences,
+                style: const TextStyle(fontSize: 14.5),
                 decoration: const InputDecoration(
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 15,
+                  ),
                   labelText: 'Description',
+                  labelStyle: TextStyle(fontSize: 14.5),
                   counterText: '',
                 ),
                 onChanged: (_) => setState(() {}),
@@ -174,7 +187,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                   onChanged: (day) => setState(() => date = day),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 16),
               _SwitchRow(
                 key: const ValueKey('daymark-resettable'),
                 label: 'Resettable',
@@ -182,7 +195,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                 onChanged: (value) => setState(() => resettable = value),
               ),
               if (!resettable) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 26),
                 const FieldLabel('Repeat'),
                 ChoiceRow<Repeat>(
                   options: {for (final r in Repeat.values) r: r.label},
@@ -242,7 +255,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                   ),
                 ],
                 if (repeat == Repeat.none) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 30),
                   const FieldLabel('When the day is over'),
                   ChoiceRow<Afterwards>(
                     options: {for (final a in Afterwards.values) a: a.label},
@@ -250,7 +263,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                     onChanged: (value) => setState(() => afterwards = value),
                   ),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: 26),
                 _SwitchRow(
                   key: const ValueKey('daymark-first'),
                   label: 'Count the first day',
@@ -261,7 +274,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                   onChanged: (value) => setState(() => countFirstDay = value),
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 30),
               const FieldLabel('Show as'),
               ChoiceRow<CountStyle>(
                 options: {for (final s in CountStyle.values) s: s.label},
@@ -282,10 +295,11 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  EmojiField(
-                    key: const ValueKey('daymark-emoji'),
-                    controller: emoji,
-                    onChanged: () => setState(() {}),
+                  Expanded(
+                    child: EmojiButton(
+                      value: emoji,
+                      onChanged: (value) => setState(() => emoji = value),
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -303,7 +317,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                     ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 30),
               const FieldLabel('Colour'),
               ColorField(
                 value: color,
@@ -359,13 +373,7 @@ class _SwitchRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                Text(label, style: FieldLabel.style),
                 if (detail != null)
                   Text(
                     detail!,

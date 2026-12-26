@@ -689,7 +689,10 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                     await journal.addPreset(preset.key);
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('${preset.key} tags added')),
+                        SnackBar(
+                          duration: noticeTime,
+                          content: Text('${preset.key} tags added'),
+                        ),
                       );
                     }
                   }),

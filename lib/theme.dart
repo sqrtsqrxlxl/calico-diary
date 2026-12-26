@@ -1023,6 +1023,9 @@ class SectionLabel extends StatelessWidget {
   );
 }
 
+/// How long a message at the bottom that says what was done stays up.
+const noticeTime = Duration(seconds: 2);
+
 /// A search box with a clear button that appears once something is typed.
 class SearchField extends StatefulWidget {
   const SearchField({super.key, required this.hint, required this.onChanged});

@@ -93,6 +93,6 @@ class DaymarkFileTest {
         val id = "4".repeat(32)
         val line = MeigenFile.parse("- 2026-12-26T00:30:00.000+09:00 · Rain <!-- $id edited 2026-12-26T00:00:00.000Z " +
             "emoji=👩‍🔬 color=#d4a5a5 pattern=dots -->").single()
-        assertEquals(MeigenQuote(id, "Rain", Civil.parse("2026-12-26"), "👩‍🔬", 0xFFD4A5A5.toInt(), "dots"), line)
+        assertEquals(MeigenQuote(id, "Rain", Civil.parse("2026-12-26"), "👩‍🔬", 0xFFFBD3E0.toInt(), "dots"), line)
     }
 }

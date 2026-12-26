@@ -394,10 +394,16 @@ void main() {
       expect(find.byTooltip('Waves'), findsNothing);
       await tester.tap(find.byTooltip('Emoji, colour and pattern'));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const ValueKey('meigen-emoji')),
-        'ab🌧',
-      );
+      await tester.tap(find.text('Emoji'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Food and drink'));
+      await tester.pumpAndSettle();
+      expect(find.text('🍇'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, 'cloud rain');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('🌧️'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose an emoji'), findsNothing);
       await tester.tap(find.byTooltip('Waves'));
       await tester.pump();
       await tester.enterText(field, 'Rain again');
@@ -405,8 +411,8 @@ void main() {
       await tester.pump();
       await tester.pump();
       final line = model.document.visible.single;
-      expect((line.style.emoji, line.style.pattern), ('🌧', 'waves'));
-      expect(find.text('🌧'), findsOneWidget);
+      expect((line.style.emoji, line.style.pattern), ('🌧️', 'waves'));
+      expect(find.text('🌧️'), findsOneWidget);
       expect(find.byTooltip('Waves'), findsNothing);
       expect(tester.takeException(), isNull);
       await close(tester);
@@ -544,7 +550,7 @@ void main() {
     await tester.tap(find.byTooltip('Add 1'));
     await tester.pumpAndSettle();
     expect(find.text('Undo'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(find.text('Undo'), findsNothing);
     await tester.tap(find.byTooltip('Add 1'));

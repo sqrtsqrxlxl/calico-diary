@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'color_picker.dart';
-import 'model.dart' show tagColors;
+import 'model.dart' show cardColors;
 import 'theme.dart';
 
 /// The text colours that stay readable on a card's own background.
@@ -121,40 +121,6 @@ Color patternInk(Color? fill) => fill == null
     ? burgundy.withValues(alpha: .11)
     : CardInk.on(fill).main.withValues(alpha: .15);
 
-/// A field that keeps one emoji, however many code points it is made of.
-class EmojiField extends StatelessWidget {
-  const EmojiField({
-    super.key,
-    required this.controller,
-    required this.onChanged,
-  });
-  final TextEditingController controller;
-  final VoidCallback onChanged;
-
-  void _changed(String value) {
-    final characters = value.trim().characters;
-    final last = characters.isEmpty ? '' : characters.last;
-    if (last != value) {
-      controller.value = TextEditingValue(
-        text: last,
-        selection: TextSelection.collapsed(offset: last.length),
-      );
-    }
-    onChanged();
-  }
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 104,
-    child: TextField(
-      controller: controller,
-      onChanged: _changed,
-      style: const TextStyle(fontSize: 20),
-      decoration: const InputDecoration(labelText: 'Emoji'),
-    ),
-  );
-}
-
 /// Swatches, with a mixer for any other colour.
 class ColorField extends StatefulWidget {
   const ColorField({super.key, required this.value, required this.onChanged});
@@ -167,14 +133,14 @@ class ColorField extends StatefulWidget {
 class _ColorFieldState extends State<ColorField> {
   /// Kept apart from the value, which loses the hue of a grey.
   late HSLColor hsl = HSLColor.fromColor(
-    Color(widget.value ?? tagColors.first),
+    Color(widget.value ?? cardColors.first),
   );
   bool mixing = false;
 
   @override
   Widget build(BuildContext context) {
     final color = widget.value;
-    final own = color != null && !tagColors.take(12).contains(color);
+    final own = color != null && !cardColors.contains(color);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -190,7 +156,7 @@ class _ColorFieldState extends State<ColorField> {
                 widget.onChanged(null);
               },
             ),
-            for (final swatch in tagColors.take(12))
+            for (final swatch in cardColors)
               Swatch(
                 label: 'Colour ${swatch.toRadixString(16).substring(2)}',
                 color: Color(swatch),
@@ -206,7 +172,7 @@ class _ColorFieldState extends State<ColorField> {
               color: own ? Color(color) : null,
               selected: own,
               onTap: () {
-                final next = color ?? tagColors.first;
+                final next = color ?? cardColors.first;
                 mixing = !mixing;
                 hsl = HSLColor.fromColor(Color(next));
                 widget.onChanged(next);

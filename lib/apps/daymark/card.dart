@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../calendar.dart';
 import '../../card_style.dart';
+import '../../model.dart' show cardColor;
 import '../../theme.dart';
 import 'controller.dart';
 import 'model.dart';
@@ -27,7 +28,8 @@ class DaymarkSurface extends StatelessWidget {
   final bool highlight;
 
   Widget _surface(BuildContext context, ImageProvider? picture) {
-    final fill = entry.color == null ? null : Color(entry.color!);
+    final color = cardColor(entry.color);
+    final fill = color == null ? null : Color(color);
     final colours = picture != null
         ? CardInk.photo
         : fill != null

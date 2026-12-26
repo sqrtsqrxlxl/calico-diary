@@ -19,6 +19,7 @@ import '../../theme.dart'
         danger,
         ink,
         muted,
+        noticeTime,
         onPrimary,
         palette,
         paper,
@@ -126,6 +127,8 @@ class _TaskHomeState extends State<TaskHome> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
+          duration: noticeTime,
           content: Text(message),
           action: SnackBarAction(label: 'Undo', onPressed: model.undo),
         ),
@@ -294,6 +297,8 @@ class _TaskHomeState extends State<TaskHome> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
+            persist: false,
+            duration: noticeTime,
             content: Text('Moved ${_count(moving.length)} to $title'),
             action: SnackBarAction(label: 'Undo', onPressed: model.undo),
           ),
@@ -576,6 +581,8 @@ class _TaskHomeState extends State<TaskHome> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
+          duration: noticeTime,
           content: Text(
             'Deleted “${task.title}”',
             maxLines: 2,
@@ -800,6 +807,8 @@ class _TaskHomeState extends State<TaskHome> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          persist: false,
+          duration: noticeTime,
           content: Text('Deleted “${node.title}”'),
           action: SnackBarAction(label: 'Undo', onPressed: model.undo),
         ),

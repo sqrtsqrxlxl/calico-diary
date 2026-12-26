@@ -100,6 +100,25 @@ data class DayCount(val big: String, val small: String) {
     }
 }
 
+/** The pastel shown for each dusty colour that cards were offered until 0.2.8, as in the app's model.dart. */
+object CardColor {
+    private val softened = mapOf(
+        0xC98A6B to 0xFFDCBF,
+        0xCFA66E to 0xFFF0BD,
+        0xA3A67C to 0xE9F2C2,
+        0x86A08A to 0xCFEECF,
+        0x6F9A98 to 0xC6EEE7,
+        0x7F93AD to 0xCDE4FA,
+        0x9A88B0 to 0xD9D7FA,
+        0xB08AA3 to 0xECD6F6,
+        0xD4A5A5 to 0xFBD3E0,
+        0xB87D6D to 0xFFD0C2,
+        0x8A5A72 to 0xECD6F6,
+    )
+
+    fun of(saved: Int): Int = softened[saved and 0xFFFFFF]?.let { it or 0xFF000000.toInt() } ?: saved
+}
+
 /** One time something was done. Without [timed], only the day is known. */
 class DaymarkRecord(val at: Long, val timed: Boolean)
 
@@ -230,7 +249,7 @@ class DaymarkEntry(
             id = json.getString("id"),
             title = json.getString("title"),
             emoji = json.text("emoji") ?: "",
-            color = if (json.isNull("color")) null else json.getLong("color").toInt(),
+            color = if (json.isNull("color")) null else CardColor.of(json.getLong("color").toInt()),
             image = json.text("image"),
             createdAt = json.text("createdAt") ?: "",
             style = json.text("style") ?: "number",
@@ -286,7 +305,7 @@ object MeigenFile {
         else try {
             val look = field.findAll(match[5]).associate { it.groupValues[1] to it.groupValues[2] }
             MeigenQuote(match[3], match[2], Civil.parse(match[1]), look["emoji"] ?: "",
-                look["color"]?.takeIf(hex::matches)?.let { 0xFF000000.toInt() or it.drop(1).toInt(16) }, look["pattern"])
+                look["color"]?.takeIf(hex::matches)?.let { CardColor.of(0xFF000000.toInt() or it.drop(1).toInt(16)) }, look["pattern"])
         } catch (_: IllegalArgumentException) { null }
     }
 

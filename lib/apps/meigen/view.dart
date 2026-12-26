@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../../calendar.dart';
 import '../../card_style.dart';
 import '../../document_controller.dart';
+import '../../emoji_picker.dart';
+import '../../model.dart' show cardColor;
 import '../../portable.dart' show describeError;
 import '../../reminder.dart' show clockLabel;
 import '../../theme.dart';
@@ -30,7 +32,7 @@ class _MeigenHomeState extends State<MeigenHome>
   @override
   DocumentController<Object?> get source => model;
 
-  final draft = TextEditingController(), emoji = TextEditingController();
+  final draft = TextEditingController();
   LineStyle look = const LineStyle();
   bool styling = false;
   Timer? _second;
@@ -66,7 +68,6 @@ class _MeigenHomeState extends State<MeigenHome>
     launchEntry.removeListener(_follow);
     stopPage();
     draft.dispose();
-    emoji.dispose();
     super.dispose();
   }
 
@@ -99,7 +100,6 @@ class _MeigenHomeState extends State<MeigenHome>
       if (!mounted) return;
       submitted = true;
       draft.clear();
-      emoji.clear();
       look = const LineStyle();
       styling = false;
       FocusScope.of(context).unfocus();
@@ -180,7 +180,6 @@ class _MeigenHomeState extends State<MeigenHome>
               child: SoftCard(
                 child: StyleFields(
                   value: look,
-                  emoji: emoji,
                   onChanged: (next) => setState(() => look = next),
                 ),
               ),
@@ -268,7 +267,8 @@ class LineCard extends StatelessWidget {
   final EdgeInsets padding;
   @override
   Widget build(BuildContext context) {
-    final fill = style.color == null ? null : Color(style.color!);
+    final color = cardColor(style.color);
+    final fill = color == null ? null : Color(color);
     return SoftCard(
       color: fill,
       radius: radius,
@@ -290,43 +290,40 @@ class LineCard extends StatelessWidget {
 
 /// The controls for how a line looks.
 class StyleFields extends StatelessWidget {
-  const StyleFields({
-    super.key,
-    required this.value,
-    required this.emoji,
-    required this.onChanged,
-  });
+  const StyleFields({super.key, required this.value, required this.onChanged});
   final LineStyle value;
-  final TextEditingController emoji;
   final ValueChanged<LineStyle> onChanged;
 
-  void _set({int? color, String? pattern}) =>
-      onChanged(LineStyle(emoji: emoji.text, color: color, pattern: pattern));
-
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      EmojiField(
-        key: const ValueKey('meigen-emoji'),
-        controller: emoji,
-        onChanged: () => _set(color: value.color, pattern: value.pattern),
-      ),
-      const SizedBox(height: 14),
-      const FieldLabel('Colour'),
-      ColorField(
-        value: value.color,
-        onChanged: (color) => _set(color: color, pattern: value.pattern),
-      ),
-      const SizedBox(height: 14),
-      const FieldLabel('Pattern'),
-      PatternField(
-        value: value.pattern,
-        color: value.color,
-        onChanged: (pattern) => _set(color: value.color, pattern: pattern),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final LineStyle(:emoji, :pattern) = value;
+    final color = cardColor(value.color);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        EmojiButton(
+          value: emoji,
+          onChanged: (next) =>
+              onChanged(LineStyle(emoji: next, color: color, pattern: pattern)),
+        ),
+        const SizedBox(height: 24),
+        const FieldLabel('Colour'),
+        ColorField(
+          value: color,
+          onChanged: (next) =>
+              onChanged(LineStyle(emoji: emoji, color: next, pattern: pattern)),
+        ),
+        const SizedBox(height: 24),
+        const FieldLabel('Pattern'),
+        PatternField(
+          value: pattern,
+          color: color,
+          onChanged: (next) =>
+              onChanged(LineStyle(emoji: emoji, color: color, pattern: next)),
+        ),
+      ],
+    );
+  }
 }
 
 /// How long until the next line, and when that is here.
@@ -477,7 +474,6 @@ class _LineEditor extends StatefulWidget {
 
 class _LineEditorState extends State<_LineEditor> {
   late final text = TextEditingController(text: widget.line.text);
-  late final emoji = TextEditingController(text: widget.line.style.emoji);
   late LineStyle look = widget.line.style;
   bool saving = false;
   String? error;
@@ -485,7 +481,6 @@ class _LineEditorState extends State<_LineEditor> {
   @override
   void dispose() {
     text.dispose();
-    emoji.dispose();
     super.dispose();
   }
 
@@ -555,7 +550,6 @@ class _LineEditorState extends State<_LineEditor> {
             const SizedBox(height: 16),
             StyleFields(
               value: look,
-              emoji: emoji,
               onChanged: (next) => setState(() => look = next),
             ),
           ],
