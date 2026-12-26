@@ -85,6 +85,43 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('the arrows stay put through journeys', (tester) async {
+    addTearDown(() => setLanguage(Language.english));
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final trips = [
+      trip(1, DateTime(2026, 12, 27), 44, london, tokyo, 14),
+      trip(2, DateTime(2026, 12, 29), 42, tokyo, honolulu, 7.5),
+      trip(3, DateTime(2026, 12, 31), 24, honolulu, badajoz, 20),
+      trip(4, DateTime(2027, 1, 2), 24, badajoz, elvas, .5),
+    ];
+    for (final language in Language.values) {
+      setLanguage(language);
+      for (final (width, scale) in [
+        (320.0, 1.0),
+        (411.0, 1.0),
+        (360.0, 2.0),
+        (1280.0, 1.0),
+      ]) {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        await open(tester, trips: trips, size: Size(width, 844));
+        for (final arrow in [tr.kronoNextDay, tr.kronoPreviousDay]) {
+          final place = tester.getRect(find.byTooltip(arrow));
+          for (var i = 0; i < 10; i++) {
+            await tester.tapAt(place.center);
+            await tester.pumpAndSettle();
+            expect(
+              tester.getRect(find.byTooltip(arrow)),
+              place,
+              reason: '$language $width $scale tap $i',
+            );
+          }
+          await look(tester, 'arrows-${language.name}-${width.round()}-$scale');
+        }
+        await close(tester);
+      }
+    }
+  });
+
   testWidgets('a flight is added, set up, filled in, undone and removed', (
     tester,
   ) async {

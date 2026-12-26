@@ -486,6 +486,8 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
     final start = shiftDay(day, 1 - day.weekday);
     final end = shiftDay(start, 6);
     return Row(
+      // From the top, so the arrows stay put when the date takes two lines.
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: InkWell(

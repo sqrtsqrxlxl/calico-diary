@@ -287,17 +287,6 @@ class _DayViewState extends State<DayView> {
           onPressed: () => _changePage(plan.next(page)),
           icon: Icons.chevron_right_rounded,
         ),
-        if (!_today)
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: palette.onAccent,
-              backgroundColor: accent,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              minimumSize: const Size(0, 38),
-            ),
-            onPressed: () => _changeDay(calendarDay(DateTime.now())),
-            child: Text(tr.commonToday),
-          ),
       ],
     ),
   );
@@ -345,26 +334,25 @@ class _DayViewState extends State<DayView> {
                         color: roseWash,
                         shape: StadiumBorder(),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            hoursLabel(total),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: burgundy,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              hoursLabel(total),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: burgundy,
+                              ),
                             ),
-                          ),
-                          Flexible(
-                            child: Text(
+                            Text(
                               ' / ${hoursLabel(page.length)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 13, color: muted),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -391,7 +379,22 @@ class _DayViewState extends State<DayView> {
               onPressed: widget.onToggleSelection,
               icon: const Icon(Icons.close, size: 18),
             ),
-          ] else
+          ] else ...[
+            // Away from the arrows, which stay in one place on every day, so
+            // repeated taps never land on this.
+            if (!_today) ...[
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: palette.onAccent,
+                  backgroundColor: accent,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  minimumSize: const Size(0, 38),
+                ),
+                onPressed: () => _changeDay(calendarDay(DateTime.now())),
+                child: Text(tr.commonToday),
+              ),
+              const SizedBox(width: 8),
+            ],
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(0, 38),
@@ -401,6 +404,7 @@ class _DayViewState extends State<DayView> {
               icon: const Icon(Icons.checklist_rounded, size: 17),
               label: Text(tr.commonSelect),
             ),
+          ],
         ],
       ),
     );
@@ -1004,6 +1008,18 @@ class _PaletteButton extends StatelessWidget {
   final VoidCallback onTap;
   final IconData? icon;
 
+  Widget _text(int lines) => Text(
+    label,
+    maxLines: lines,
+    overflow: TextOverflow.ellipsis,
+    style: TextStyle(
+      fontSize: 13,
+      height: 1.2,
+      color: ink,
+      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -1039,17 +1055,14 @@ class _PaletteButton extends StatelessWidget {
                 ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.2,
-                    color: ink,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  ),
-                ),
+                child: icon != null && !label.contains(' ')
+                    // One of the app's own words shrinks rather than breaks.
+                    ? FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: _text(1),
+                      )
+                    : _text(2),
               ),
               if (selected)
                 Padding(
