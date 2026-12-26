@@ -8,6 +8,12 @@ import java.util.UUID
 
 class DataChanged : Exception("The file changed outside the app. Reload before saving.")
 
+/**
+ * [bytes] as text. Anything that is not UTF-8 throws a [java.nio.charset.CharacterCodingException]: reading it with
+ * replacement characters would let the next save write those over the original.
+ */
+fun decode(bytes: ByteArray): String = Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+
 /** Files inside the chosen data folder: a document tree on Android, or a plain folder. Shared by the app and the widget. */
 class DataTree(private val resolver: ContentResolver) {
     data class Document(val name: String, val uri: Uri, val directory: Boolean)
@@ -18,8 +24,7 @@ class DataTree(private val resolver: ContentResolver) {
         return path.split('/').also { parts -> require(parts.none { it.isEmpty() || it == "." || it == ".." }) }
     }
 
-    fun read(uri: Uri): String = requireNotNull(resolver.openInputStream(uri))
-        .bufferedReader(Charsets.UTF_8).use { it.readText() }
+    fun read(uri: Uri): String = decode(requireNotNull(resolver.openInputStream(uri)).use { it.readBytes() })
 
     fun children(tree: Uri, parent: Uri): List<Document> {
         val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(parent))
@@ -90,7 +95,7 @@ class DataTree(private val resolver: ContentResolver) {
         val parts = components(path)
         if (!location.startsWith("content:")) {
             val file = File(location, parts.joinToString(File.separator))
-            return if (file.isFile) file.readText(Charsets.UTF_8) else null
+            return if (file.isFile) decode(file.readBytes()) else null
         }
         val document = find(Uri.parse(location), parts)
         return if (document == null || document.directory) null else read(document.uri)
@@ -132,7 +137,7 @@ class DataTree(private val resolver: ContentResolver) {
         require(parts.isNotEmpty())
         if (!location.startsWith("content:")) {
             val file = File(location, parts.joinToString(File.separator))
-            if (!file.isFile || file.readText(Charsets.UTF_8) != expected) throw DataChanged()
+            if (!file.isFile || decode(file.readBytes()) != expected) throw DataChanged()
             val temporary = File(file.parentFile, ".myapps-${UUID.randomUUID()}.tmp")
             temporary.writeText(contents, Charsets.UTF_8)
             if (!temporary.renameTo(file)) {

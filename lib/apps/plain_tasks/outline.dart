@@ -68,6 +68,15 @@ List<OutlineEntry> buildOutline(
     }
   }
   final result = <OutlineEntry>[];
+  // Two lists may share a name; their headings still need an id each.
+  final used = <String, int>{};
+  void heading(String title, int level, String id) {
+    final count = used.update(id, (n) => n + 1, ifAbsent: () => 1);
+    result.add(
+      OutlineHeading(title, level, id: count == 1 ? id : '$id\u0000$count'),
+    );
+  }
+
   String? previousList;
   var previousPath = <String>[];
   for (final group in document.displayGroups) {
@@ -85,11 +94,16 @@ List<OutlineEntry> buildOutline(
       continue;
     }
     if (previousList != group.list) {
-      result.add(OutlineHeading(group.list, 0, id: group.list));
+      heading(group.list, 0, group.list);
       previousList = group.list;
       previousPath = [];
     }
-    final path = group.address.split('/').skip(1).toList();
+    // Counted from the end of the name, which may hold a slash of its own.
+    final path = group.address
+        .substring(group.list.length)
+        .split('/')
+        .skip(1)
+        .toList();
     var common = 0;
     while (common < path.length &&
         common < previousPath.length &&
@@ -97,12 +111,10 @@ List<OutlineEntry> buildOutline(
       common++;
     }
     for (var i = common; i < group.headings.length; i++) {
-      result.add(
-        OutlineHeading(
-          group.headings[i],
-          i + 1,
-          id: '${group.list}\u0000${path.take(i + 1).join('/')}',
-        ),
+      heading(
+        group.headings[i],
+        i + 1,
+        '${group.list}\u0000${path.take(i + 1).join('/')}',
       );
     }
     previousPath = path;

@@ -158,7 +158,13 @@ void main() {
       find.byKey(const ValueKey('new-folder-name')),
       'Post office',
     );
-    await tester.tap(find.byKey(const ValueKey('folder-place-Home/2')));
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) =>
+            w is ListTile &&
+            '${w.key}'.contains(RegExp(r'folder-place-\d+-Home/2')),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(
       find.text('Location — Home › Errands › Post office'),

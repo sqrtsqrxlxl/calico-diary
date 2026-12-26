@@ -82,10 +82,16 @@ class Journal extends ChangeNotifier {
       '${file.path.replaceFirst(RegExp(r'\.json$', caseSensitive: false), '')}.months';
   String monthPath(String month) => '$monthDirectory/$month.json';
 
-  static Map<String, dynamic> _json(String source) => Map<String, dynamic>.from(
-    jsonDecode(source.startsWith('\uFEFF') ? source.substring(1) : source)
-        as Map,
-  );
+  static Map<String, dynamic> _json(String source) {
+    try {
+      return Map<String, dynamic>.from(
+        jsonDecode(source.startsWith('\uFEFF') ? source.substring(1) : source)
+            as Map,
+      );
+    } catch (_) {
+      throw FormatException(tr.fileCannotReadTheKronoblokDatabaseThe);
+    }
+  }
 
   static String _encodeJson(Map<String, dynamic> value) =>
       '${const JsonEncoder.withIndent('  ').convert(value)}\n';

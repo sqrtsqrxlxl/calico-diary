@@ -249,13 +249,18 @@ class _TaskEditorState extends State<TaskEditor> {
                 final title = name.text.trim();
                 if (title.isEmpty ||
                     title.contains(RegExp(r'[\r\n]')) ||
+                    (parent != null && title.contains('=')) ||
                     (parent == null &&
                         (TodoDocument.parse(
                                   '$title\n',
                                 ).groups.firstOrNull?.list !=
                                 title ||
                             document.groups.any((g) => g.list == title)))) {
-                  update(() => error = tr.tasksEnterANameThatNoOther);
+                  update(
+                    () => error = parent == null
+                        ? tr.tasksEnterANameThatNoOther
+                        : tr.taskInvalidFolderName,
+                  );
                   return;
                 }
                 Navigator.pop(dialog, title);
@@ -377,8 +382,7 @@ class _TaskEditorState extends State<TaskEditor> {
             spacing: 8,
             children: [
               Text(tr.tasksStars),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
                 children: [
                   for (var i = 1; i <= 5; i++)
                     IconButton(

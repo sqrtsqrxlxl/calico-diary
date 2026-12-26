@@ -19,4 +19,8 @@ class ChronoReminderTest {
     @Test fun aReminderStillToComeIsKept() {
         assertEquals(4 * hour, ChronoReminder.nextAfter(4 * hour, 4 * hour, hour))
     }
+
+    @Test fun aClockSetBackDoesNotSilenceIt() {
+        assertEquals(5 * hour, ChronoReminder.nextAfter(9000 * hour, 4 * hour, hour))
+    }
 }

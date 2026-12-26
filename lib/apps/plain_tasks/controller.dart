@@ -79,6 +79,8 @@ class TodoController extends ChangeNotifier {
   Future<bool> save(String expected, String next, {bool undo = false}) async {
     if (busy) return false;
     busy = true;
+    final done = Completer<void>();
+    _saving = done.future;
     _notify();
     try {
       // Let a reload that is already reading the file land first; if it
@@ -97,11 +99,33 @@ class TodoController extends ChangeNotifier {
       return false;
     } finally {
       busy = false;
+      done.complete();
       _notify();
     }
   }
 
-  Future<void> toggle(TodoTask task) async {
+  /// Ends when the save that is running does.
+  Future<void> _saving = Future.value();
+
+  Future<void> toggle(TodoTask tapped) async {
+    var task = tapped;
+    if (busy) {
+      // Several ticks in a row: each waits its turn, then finds its task again
+      // in what the one before it saved.
+      while (busy) {
+        await _saving;
+      }
+      final now = document.tasks
+          .where(
+            (t) =>
+                t.line == tapped.line &&
+                t.title == tapped.title &&
+                t.done == tapped.done,
+          )
+          .firstOrNull;
+      if (_closed || now == null) return;
+      task = now;
+    }
     if (!task.done && task.waiting) return;
     await save(document.source, document.toggle(task));
   }

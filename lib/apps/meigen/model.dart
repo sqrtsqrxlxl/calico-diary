@@ -161,7 +161,12 @@ class LineRefused implements Exception {
 /// Trims what was typed and refuses anything that is not one line.
 String cleanLine(String typed) {
   final text = typed.trim();
-  if (text.isEmpty) throw LineRefused(tr.meigenWriteSomethingFirst);
+  // Zero-width characters alone would save a line nobody can see.
+  final visible = text.replaceAll(
+    RegExp('[\\s\u00ad\u200b-\u200f\u2060-\u2064\ufeff]'),
+    '',
+  );
+  if (visible.isEmpty) throw LineRefused(tr.meigenWriteSomethingFirst);
   if (RegExp('[\n\r\u000b\u000c\u0085\u2028\u2029]').hasMatch(text)) {
     throw LineRefused(tr.meigenKeepItToOneLine);
   }

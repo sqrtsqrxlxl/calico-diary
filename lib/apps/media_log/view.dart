@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../theme.dart';
+import '../../tool_page.dart' show StoredLength;
 import '../../model.dart' show newId;
 import '../../portable.dart' show describeError;
 import 'controller.dart';
@@ -723,6 +724,7 @@ class _EntryEditorState extends State<EntryEditor> {
               controller: title,
               autofocus: widget.entry == null,
               maxLength: 300,
+              inputFormatters: const [StoredLength(300)],
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
@@ -805,6 +807,7 @@ class _EntryEditorState extends State<EntryEditor> {
               minLines: 2,
               maxLines: 5,
               maxLength: 10000,
+              inputFormatters: const [StoredLength(10000)],
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: tr.commonNotes,
@@ -964,6 +967,7 @@ class _TagEditorState extends State<_TagEditor> {
       controller: name,
       autofocus: true,
       maxLength: 80,
+      inputFormatters: const [StoredLength(80)],
       decoration: InputDecoration(
         labelText: tr.commonName,
         errorText: error,

@@ -15,8 +15,9 @@ class LocalClock {
   DateTime startOf(DateTime day, [int hour = 0]) {
     final wall = DateTime.utc(day.year, day.month, day.day, hour);
     var instant = wall;
-    // The second pass is for a change of clocks in between.
-    for (var i = 0; i < 2; i++) {
+    // The second pass is for a change of clocks in between. Where the clocks
+    // skip this very time, the third goes to the moment they jump.
+    for (var i = 0; i < 3; i++) {
       final here = local(instant);
       final shown = DateTime.utc(
         here.year,
@@ -26,6 +27,7 @@ class LocalClock {
         here.minute,
         here.second,
       );
+      if (i == 2 && !shown.isBefore(wall)) break;
       instant = instant.add(wall.difference(shown));
     }
     return instant;

@@ -73,7 +73,10 @@ class TodoDocument {
   final List<String> warnings = [];
   static final _task = RegExp(
     r'^(\s*)(?:\{([^|}]+?)(?:\s*\|\s*"(.*?)")?\s*\}\s*)?(->\s*)?\[([ xX]?)\]\s*(.*)$',
+    // Some line separators end a line for `.` but not in this format.
+    dotAll: true,
   );
+  static final _heading = RegExp(r'^(={1,3})(.*?)\1$', dotAll: true);
 
   factory TodoDocument.parse(String source) {
     final doc = TodoDocument._(source);
@@ -137,7 +140,7 @@ class TodoDocument {
         counters.fillRange(0, 3, 0);
         continue;
       }
-      final h = RegExp(r'^(={1,3})(.*?)\1$').firstMatch(text);
+      final h = _heading.firstMatch(text);
       if (h != null) {
         closeGroup(i);
         group = null;
@@ -281,14 +284,37 @@ class TodoDocument {
     ].join();
   }
 
-  /// Removes every task in [selection] together with its description.
+  /// Removes every task in [selection] together with its description. A task
+  /// that came after a deleted one follows on from the task before that, or
+  /// loses its link when there is none; otherwise it could never be ticked.
   String deleteTasks(Iterable<TodoTask> selection) {
-    final removed = _taskLines(selection);
+    final gone = selection.toSet();
+    final removed = _taskLines(gone);
+    final freed = <int>{};
+    TodoTask? before;
+    for (final task in tasks) {
+      if (gone.contains(task)) continue;
+      if (gone.contains(task.parent)) {
+        var parent = task.parent;
+        if (task.reference == null) {
+          while (gone.contains(parent) && parent!.reference == null) {
+            parent = parent.parent;
+          }
+        }
+        if (parent == null || parent != before) freed.add(task.line);
+      }
+      before = task;
+    }
     return [
       for (var i = 0; i < lines.length; i++)
-        if (!removed.contains(i)) '${lines[i].text}${lines[i].ending}',
+        if (!removed.contains(i))
+          '${freed.contains(i) ? _unlinked(lines[i].text) : lines[i].text}${lines[i].ending}',
     ].join();
   }
+
+  /// A task line without its `{List | "Task"}` and `->`.
+  static String _unlinked(String text) =>
+      text.replaceFirst(RegExp(r'(?:\{[^}]*\}\s*)?->\s*(?=\[)'), '');
 
   Set<int> _taskLines(Iterable<TodoTask> selection) => {
     for (final task in selection)
@@ -331,7 +357,7 @@ class TodoDocument {
             task.deferred &&
             task.reference == null &&
             !moving.contains(task.parent)) {
-          text = text.replaceFirst(RegExp(r'->\s*(?=\[)'), '');
+          text = _unlinked(text);
         }
         block.add(
           '$text${lines[i].ending.isEmpty ? newline : lines[i].ending}',
@@ -361,7 +387,7 @@ class TodoDocument {
   (int, int) blockOf(TaskGroup group) {
     bool closes(String text, int depth) {
       if (text == '---' || text == '</Todo-List>') return true;
-      final heading = RegExp(r'^(={1,3})(.*?)\1$').firstMatch(text);
+      final heading = _heading.firstMatch(text);
       return heading != null && 4 - heading[1]!.length <= depth;
     }
 
@@ -560,7 +586,7 @@ class TodoDocument {
 
   /// The `>` lines that hold [description], without their final line break.
   List<String> noteLines(String indent, String description, String ending) {
-    final parts = description.replaceAll('\r\n', '\n').split('\n');
+    final parts = description.replaceAll(RegExp('\r\n?'), '\n').split('\n');
     while (parts.isNotEmpty && parts.last.trim().isEmpty) {
       parts.removeLast();
     }
@@ -576,11 +602,7 @@ class TodoDocument {
   }
 
   /// Removes a task and its description lines.
-  String deleteTask(TodoTask task) => [
-    for (var i = 0; i < lines.length; i++)
-      if (i < task.line || i >= task.noteEnd)
-        '${lines[i].text}${lines[i].ending}',
-  ].join();
+  String deleteTask(TodoTask task) => deleteTasks([task]);
 
   /// The groups in the order the app shows them: the list called My Day
   /// first, wherever it sits in the file, then the rest in file order.
@@ -611,6 +633,9 @@ class TodoDocument {
     if (name.isEmpty || name.contains(RegExp(r'[\r\n]'))) {
       throw FormatException(tr.tasksEnterANameOnOneLine);
     }
+    if (parent != null && name.contains('=')) {
+      throw FormatException(tr.taskInvalidFolderName);
+    }
     if (parent != null && parent.headings.length >= 3) {
       throw FormatException(tr.tasksThereAreThreeHeadingLevels);
     }
@@ -624,7 +649,7 @@ class TodoDocument {
     }
     for (var i = parent.start; i < end; i++) {
       final text = lines[i].text.trim();
-      final heading = RegExp(r'^(={1,3})(.*?)\1$').firstMatch(text);
+      final heading = _heading.firstMatch(text);
       if (text == '---' ||
           (heading != null &&
               4 - heading[1]!.length <= parent.headings.length)) {

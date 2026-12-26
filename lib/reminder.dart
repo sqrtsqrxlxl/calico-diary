@@ -103,19 +103,32 @@ class DesktopReminders implements Reminders {
 
   void stop() => _timer?.cancel();
 
-  /// The first due time from now on that keeps the rhythm of [due].
+  /// The first due time from now on that keeps the rhythm of [due]. It is
+  /// never more than one interval away, even when the clock was set back.
   DateTime _after(DateTime due, int minutes) {
     final late = clock().difference(due);
-    if (late.isNegative) return due;
     final step = Duration(minutes: minutes);
+    if (late < -step) return clock().add(step);
+    if (late.isNegative) return due;
     return due.add(step * (late.inMicroseconds ~/ step.inMicroseconds + 1));
   }
 
   /// Shows the reminder if it is due.
   Future<void> check() async {
     final due = _status.next;
-    if (due == null || clock().isBefore(due)) return;
+    if (due == null) return;
     final minutes = _status.minutes;
+    if (clock().isBefore(due)) {
+      final next = _after(due, minutes);
+      if (next == due) return;
+      _status = ReminderStatus(minutes: minutes, next: next);
+      try {
+        await _save();
+      } catch (_) {
+        // Kept for as long as calico stays open.
+      }
+      return;
+    }
     _status = ReminderStatus(minutes: minutes, next: _after(due, minutes));
     final since = due.subtract(Duration(minutes: minutes));
     try {

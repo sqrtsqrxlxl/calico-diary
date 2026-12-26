@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'calendar.dart';
 import 'document_controller.dart';
 import 'portable.dart' show describeError;
@@ -304,7 +306,12 @@ class DateButton extends StatelessWidget {
     label: Text(label ?? plainDate(day)),
     onPressed: () async {
       final limit = last ?? DateTime.utc(2200, 12, 31);
-      final initial = day.isAfter(limit) ? limit : day;
+      final first = DateTime.utc(1800);
+      final initial = day.isAfter(limit)
+          ? limit
+          : day.isBefore(first)
+          ? first
+          : day;
       final picked = await showDatePicker(
         context: context,
         initialDate: DateTime(initial.year, initial.month, initial.day),
@@ -411,5 +418,72 @@ class StatTile extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+/// Stops typing at [max] UTF-16 units, which is how the files count length.
+/// `maxLength` counts whole characters instead, and one emoji can be eleven
+/// units, so it alone would let through a name that cannot be saved.
+class StoredLength extends TextInputFormatter {
+  const StoredLength(this.max);
+  final int max;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue old,
+    TextEditingValue now,
+  ) {
+    if (now.text.length <= max ||
+        now.text.length < old.text.length ||
+        // Not while a word is still being composed; it is checked at the end.
+        (now.composing.isValid && !now.composing.isCollapsed)) {
+      return now;
+    }
+    // Shorten what was just typed or pasted, not the text after the cursor.
+    final cursor = now.selection.isValid ? now.selection.end : now.text.length;
+    final after = now.text.substring(cursor);
+    final head = StringBuffer();
+    for (final character in now.text.substring(0, cursor).characters) {
+      if (head.length + character.length + after.length > max) break;
+      head.write(character);
+    }
+    return TextEditingValue(
+      text: '$head$after',
+      selection: TextSelection.collapsed(offset: head.length),
+    );
+  }
+}
+
+/// Fills the height there is, so that a [Column] inside can use [Spacer] and
+/// [Expanded], and scrolls when that is less than it needs. Without
+/// [minHeight] the content is measured, which a list inside cannot do.
+class FillOrScroll extends StatelessWidget {
+  const FillOrScroll({
+    super.key,
+    required this.child,
+    required this.padding,
+    this.minHeight,
+  });
+  final Widget child;
+  final EdgeInsets padding;
+  final double? minHeight;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, room) {
+      final inside = Padding(padding: padding, child: child);
+      return SingleChildScrollView(
+        primary: false,
+        child: minHeight == null
+            ? ConstrainedBox(
+                constraints: BoxConstraints(minHeight: room.maxHeight),
+                child: IntrinsicHeight(child: inside),
+              )
+            : SizedBox(
+                height: math.max(room.maxHeight, minHeight!),
+                child: inside,
+              ),
+      );
+    },
   );
 }

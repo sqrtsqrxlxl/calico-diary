@@ -202,9 +202,14 @@ void main() {
   });
 
   for (final language in Language.values) {
-    for (final (device, size) in const [
-      ('phone', Size(360, 740)),
-      ('desktop', Size(1280, 800)),
+    for (final (device, size, scale) in const [
+      ('phone', Size(360, 740), 1.0),
+      ('desktop', Size(1280, 800), 1.0),
+      ('phone with large text', Size(360, 740), 2.0),
+      ('phone on its side', Size(740, 360), 1.0),
+      ('tiny window', Size(300, 420), 1.0),
+      ('low window', Size(1280, 400), 1.0),
+      ('desktop with large text', Size(1280, 800), 2.0),
     ]) {
       testWidgets('every screen fits in ${language.id} on a $device', (
         tester,
@@ -213,6 +218,8 @@ void main() {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         setLanguage(language);
         final now = DateTime.now();
         final root = MemoryDirectory();
@@ -331,6 +338,11 @@ void main() {
         await home();
 
         await open('Plain Tasks');
+        if (size.width < 780) {
+          await tap(find.byIcon(Icons.menu_rounded).first);
+          await look('lists');
+          await back();
+        }
         await tap(find.byTooltip(tr.widgetNewTask).last);
         await look('new-task');
         await back();
