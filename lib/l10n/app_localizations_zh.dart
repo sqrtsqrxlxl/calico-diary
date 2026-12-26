@@ -681,6 +681,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get meigenALineWasSavedLessThan => '距上次发表不足一小时。当前输入已保留。';
 
   @override
+  String meigenCopySkipped({required String name}) {
+    return '有一份同步冲突副本无法读取，其中的内容未显示。文件仍保留在文件夹中：$name';
+  }
+
+  @override
   String get meigenThisLineWasDeleted => '这句名言已删除。';
 
   @override

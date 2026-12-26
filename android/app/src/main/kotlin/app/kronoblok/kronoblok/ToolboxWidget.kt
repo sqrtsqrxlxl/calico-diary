@@ -330,8 +330,8 @@ data class TaskFolder(val list: String, val headings: List<String>) {
 
 /** The small part of the Plain Tasks text format the widget needs. The app's parser is the full one. */
 object TaskFile {
-    private val task = Regex("""^(\s*)(?:\{([^|}]+?)(?:\s*\|\s*"(.*?)")?\s*\}\s*)?(->\s*)?\[([ xX]?)\]\s*(.*)$""")
-    private val heading = Regex("""^(={1,3})(.*?)\1$""")
+    private val task = Regex("""^(\s*)(?:\{([^|}]+?)(?:\s*\|\s*"(.*?)")?\s*\}\s*)?(->\s*)?\[([ xX]?)\]\s*(.*)$""", RegexOption.DOT_MATCHES_ALL)
+    private val heading = Regex("""^(={1,3})(.*?)\1$""", RegexOption.DOT_MATCHES_ALL)
 
     /** Lines with their own endings, so a rewrite keeps the file's line breaks. */
     fun split(source: String): List<Pair<String, String>> {

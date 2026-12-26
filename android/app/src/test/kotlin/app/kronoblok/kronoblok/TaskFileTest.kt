@@ -63,4 +63,14 @@ class TaskFileTest {
         val empty = TaskFile.add("My Day\n", myDay, "First")
         assertEquals("My Day\n[] First\n", empty)
     }
+
+    @Test fun aLineSeparatorInsideATitleStaysInIt() {
+        assertEquals("[x] a\u2028b", TaskFile.check("[] a\u2028b"))
+    }
+
+    @Test fun textInAnotherEncodingIsRefusedRatherThanReplaced() {
+        assertEquals("\uFEFF茶 ☕", decode("\uFEFF茶 ☕".toByteArray()))
+        val gbk = byteArrayOf(0xC4.toByte(), 0xE3.toByte(), 0xBA.toByte(), 0xC3.toByte())
+        org.junit.Assert.assertThrows(java.nio.charset.CharacterCodingException::class.java) { decode(gbk) }
+    }
 }

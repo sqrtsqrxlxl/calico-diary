@@ -1246,6 +1246,12 @@ abstract class AppLocalizations {
   /// **'Less than an hour since the last entry. Your draft is still here.'**
   String get meigenALineWasSavedLessThan;
 
+  /// No description provided for @meigenCopySkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'A sync-conflict copy couldn\'t be read, so its lines aren\'t shown. It is still in your folder: {name}'**
+  String meigenCopySkipped({required String name});
+
   /// No description provided for @meigenThisLineWasDeleted.
   ///
   /// In en, this message translates to:

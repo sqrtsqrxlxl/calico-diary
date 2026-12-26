@@ -146,9 +146,14 @@ class MediaDocument {
       '${const JsonEncoder.withIndent('  ').convert({...extra, 'schema': schema, 'app': 'media_log', 'revision': newId(), 'tags': tags.map((tag) => tag.toJson()).toList(), 'entries': entries.map((entry) => entry.toJson()).toList()})}\n';
   factory MediaDocument.decode(String source) {
     try {
-      final value =
-          jsonDecode(source.startsWith('\uFEFF') ? source.substring(1) : source)
-              as Map<String, dynamic>;
+      final Map<String, dynamic> value;
+      try {
+        value = jsonDecode(
+          source.startsWith('\uFEFF') ? source.substring(1) : source,
+        );
+      } on FormatException {
+        throw FormatException(tr.mediaCannotReadMochaListDataTheFile);
+      }
       if (value['app'] != 'media_log' || value['schema'] != schema) {
         throw FormatException(tr.mediaUpdateCalicoToOpenThisMochaList);
       }

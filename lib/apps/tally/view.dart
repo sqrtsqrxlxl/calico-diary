@@ -18,7 +18,12 @@ const _numberKeyboard = TextInputType.numberWithOptions(
 /// Reads a typed amount. Some phone keyboards only offer a comma, so one that
 /// can only be a decimal comma is taken as such; "1,000" is refused, not
 /// guessed at.
-Decimal parseAmount(String text) {
+Decimal parseAmount(String typed) {
+  // Chinese and Japanese keyboards can type full-width digits and signs.
+  final text = typed.replaceAllMapped(
+    RegExp('[\uff0b\uff0c\uff0d\uff0e\uff10-\uff19]'),
+    (match) => String.fromCharCode(match[0]!.codeUnitAt(0) - 0xfee0),
+  );
   final comma = RegExp(
     r'^\s*[+\-\u2212]?(0?,\d+|\d+,\d{1,2}|\d+,\d{4,})\s*$',
   ).hasMatch(text);

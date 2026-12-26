@@ -191,6 +191,7 @@
   "commonATagWithThisNameAlready": "已有同名标签",
   "meigenYourMeigenFileIsMissing": "找不到 Meigen 文件。",
   "meigenALineWasSavedLessThan": "距上次发表不足一小时。当前输入已保留。",
+  "meigenCopySkipped": "有一份同步冲突副本无法读取，其中的内容未显示。文件仍保留在文件夹中：{name}",
   "meigenThisLineWasDeleted": "这句名言已删除。",
   "meigenWriteSomethingFirst": "请输入内容。",
   "meigenKeepItToOneLine": "只能输入一行。",

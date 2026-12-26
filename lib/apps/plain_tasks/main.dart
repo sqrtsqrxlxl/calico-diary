@@ -9,6 +9,7 @@ import 'outline_view.dart';
 import 'task_editor.dart';
 import 'section_tree.dart';
 import '../../portable.dart' show describeError;
+import '../../tool_page.dart' show FillOrScroll;
 import '../../theme.dart'
     show
         ErrorBanner,
@@ -199,9 +200,10 @@ class _TaskHomeState extends State<TaskHome> {
               onTap: () => Navigator.pop(sheet, 'new'),
             ),
             const SizedBox(height: 8),
-            for (final group in document.displayGroups)
+            for (final (i, group) in document.displayGroups.indexed)
               ListTile(
-                key: ValueKey('move-to-${group.address}-${group.label}'),
+                // Two lists with one name have the same address.
+                key: ValueKey('move-to-$i-${group.address}'),
                 contentPadding: EdgeInsets.only(
                   left: 12.0 + group.headings.length * 18,
                   right: 12,
@@ -352,10 +354,10 @@ class _TaskHomeState extends State<TaskHome> {
                   child: ListView(
                     shrinkWrap: true,
                     children: [
-                      for (final option in [...places, null])
+                      for (final (i, option) in [...places, null].indexed)
                         ListTile(
                           key: ValueKey(
-                            'folder-place-${option?.address ?? 'new-list'}',
+                            'folder-place-$i-${option?.address ?? 'new-list'}',
                           ),
                           dense: true,
                           selected: identical(inside, option),
@@ -641,11 +643,16 @@ class _TaskHomeState extends State<TaskHome> {
       final title = name.text.trim();
       if (title.isEmpty ||
           title.contains(RegExp(r'[\r\n]')) ||
+          (parent != null && title.contains('=')) ||
           (parent == null &&
               (TodoDocument.parse('$title\n').groups.firstOrNull?.list !=
                       title ||
                   document.groups.any((g) => g.list == title)))) {
-        update(() => error = tr.tasksEnterANameThatNoOther);
+        update(
+          () => error = parent == null
+              ? tr.tasksEnterANameThatNoOther
+              : tr.taskInvalidFolderName,
+        );
         return;
       }
       final saved = await model.save(
@@ -884,8 +891,10 @@ class _TaskHomeState extends State<TaskHome> {
       width: 270,
       child: Material(
         color: compact ? paper : palette.panel,
-        child: Padding(
+        child: FillOrScroll(
           padding: EdgeInsets.fromLTRB(16, compact ? 16 : 30, 16, 16),
+          // Leaves the lists some room of their own in a short window.
+          minHeight: MediaQuery.textScalerOf(context).scale(160) + 440,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

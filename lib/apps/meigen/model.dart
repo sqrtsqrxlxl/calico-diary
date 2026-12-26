@@ -161,7 +161,12 @@ class LineRefused implements Exception {
 /// Trims what was typed and refuses anything that is not one line.
 String cleanLine(String typed) {
   final text = typed.trim();
-  if (text.isEmpty) throw LineRefused(tr.meigenWriteSomethingFirst);
+  // Zero-width characters alone would save a line nobody can see.
+  final visible = text.replaceAll(
+    RegExp('[\\s\u00ad\u200b-\u200f\u2060-\u2064\ufeff]'),
+    '',
+  );
+  if (visible.isEmpty) throw LineRefused(tr.meigenWriteSomethingFirst);
   if (RegExp('[\n\r\u000b\u000c\u0085\u2028\u2029]').hasMatch(text)) {
     throw LineRefused(tr.meigenKeepItToOneLine);
   }
@@ -181,15 +186,31 @@ class MeigenDocument {
 
   /// When the next line may be saved, from the latest one saved anywhere this
   /// file has come from. Null before the first.
-  DateTime? get unlocksAt {
+  ///
+  /// A line dated an hour or more ahead was saved while a clock was wrong. It
+  /// holds back the next for an hour from when this device first saw it, as
+  /// noted in [ahead], instead of until its own time has come and gone. Seeing
+  /// it is never earlier than saving it, so the hour is never cut short.
+  DateTime? unlocksAt(DateTime now, Map<String, DateTime> ahead) {
     DateTime? latest;
     for (final line in lines) {
-      if (latest == null || line.at.isAfter(latest)) latest = line.at;
+      var until = line.at.add(cooldown);
+      final seen = ahead[line.id];
+      if (seen != null) {
+        final free = seen.add(cooldown);
+        if (line.at.isAfter(now)) {
+          if (free.isBefore(until)) until = free;
+        } else if (lines.any(
+          (next) => !next.at.isBefore(free) && next.at.isBefore(line.at),
+        )) {
+          // Its wait was over long ago: another line has been saved since.
+          continue;
+        }
+      }
+      if (latest == null || until.isAfter(latest)) latest = until;
     }
-    return latest?.add(cooldown);
+    return latest;
   }
-
-  bool eligible(DateTime now) => !(unlocksAt?.isAfter(now) ?? false);
 
   MeigenLine? find(String id) =>
       lines.where((line) => line.id == id).firstOrNull;

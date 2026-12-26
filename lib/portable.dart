@@ -184,7 +184,12 @@ class DiskDirectory extends DataDirectory {
         bytes[0] == 239 &&
         bytes[1] == 187 &&
         bytes[2] == 191;
-    return '${bom ? '\uFEFF' : ''}${utf8.decode(bytes)}';
+    try {
+      return '${bom ? '\uFEFF' : ''}${utf8.decode(bytes)}';
+    } on FormatException {
+      // Without the byte numbers, which help nobody.
+      throw FormatException(tr.fileTheFileIsNotInA);
+    }
   }
 
   @override
@@ -274,12 +279,17 @@ class AndroidDirectory extends DataDirectory {
   }
 
   @override
-  Future<String?> read(String path) {
+  Future<String?> read(String path) async {
     validateDataPath(path);
-    return storageChannel.invokeMethod<String>('readFile', {
-      'uri': location,
-      'path': path,
-    });
+    try {
+      return await storageChannel.invokeMethod<String>('readFile', {
+        'uri': location,
+        'path': path,
+      });
+    } on PlatformException catch (error) {
+      if (error.code != 'ENCODING') rethrow;
+      throw FormatException(tr.fileTheFileIsNotInA);
+    }
   }
 
   @override

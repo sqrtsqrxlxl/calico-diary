@@ -722,6 +722,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Less than an hour since the last entry. Your draft is still here.';
 
   @override
+  String meigenCopySkipped({required String name}) {
+    return 'A sync-conflict copy couldn\'t be read, so its lines aren\'t shown. It is still in your folder: $name';
+  }
+
+  @override
   String get meigenThisLineWasDeleted => 'This line was deleted.';
 
   @override

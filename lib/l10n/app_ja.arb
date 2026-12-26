@@ -191,6 +191,7 @@
   "commonATagWithThisNameAlready": "同じ名前のタグがあります",
   "meigenYourMeigenFileIsMissing": "Meigen のファイルが見つかりません。",
   "meigenALineWasSavedLessThan": "前回の投稿から1時間たっていません。入力内容は残っています。",
+  "meigenCopySkipped": "同期の競合コピーを読み取れないため、その内容は表示されていません。ファイルはフォルダーに残っています：{name}",
   "meigenThisLineWasDeleted": "この一言は削除されました。",
   "meigenWriteSomethingFirst": "内容を入力してください。",
   "meigenKeepItToOneLine": "入力は1行までです。",

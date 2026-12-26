@@ -92,6 +92,16 @@ class AppWorkspace extends ChangeNotifier {
       'tally.json': PersonalApp.tally,
     };
     final legacy = <String>[];
+    // Null for a missing file, and for one that is not UTF-8 text, such as an
+    // old note. That must not keep the rest of the folder from opening.
+    Future<(String?, {bool foreign})> peek(String path) async {
+      try {
+        return (await next.read(path), foreign: false);
+      } on FormatException {
+        return (null, foreign: true);
+      }
+    }
+
     Future<void> scan(String path, int depth, {bool inspect = true}) async {
       final children = await next.list(path);
       for (final entry in children) {
@@ -128,9 +138,10 @@ class AppWorkspace extends ChangeNotifier {
           }
         } else if (entry.path.toLowerCase().endsWith('.json') &&
             !entry.name.contains('sync-conflict')) {
-          final source = await next.read(entry.path);
-          if (source == null) continue;
+          final (source, :foreign) = await peek(entry.path);
+          if (source == null && !foreign) continue;
           try {
+            if (source == null) throw const FormatException();
             final value = jsonDecode(
               source.startsWith('\uFEFF') ? source.substring(1) : source,
             );
@@ -146,13 +157,15 @@ class AppWorkspace extends ChangeNotifier {
           matches[PersonalApp.meigen]!.add(entry.path);
         } else if (entry.path.toLowerCase().endsWith('.txt') &&
             !entry.name.contains('sync-conflict')) {
-          final source = await next.read(entry.path);
+          final (source, :foreign) = await peek(entry.path);
           final name = entry.name.toLowerCase();
-          if (source != null &&
-              (name == 'tasks.txt' ||
-                  name.contains('todo') ||
-                  source.contains('<Todo-List>') ||
-                  source.contains('===Tasks==='))) {
+          if (source != null || foreign) {
+            final known = name == 'tasks.txt' || name.contains('todo');
+            if (!known &&
+                !(source?.contains(RegExp('<Todo-List>|===Tasks===')) ??
+                    false)) {
+              continue;
+            }
             matches[PersonalApp.tasks]!.add(entry.path);
           }
         }
@@ -380,8 +393,16 @@ class AppWorkspace extends ChangeNotifier {
       _openDocument(PersonalApp.daymark, path, DaymarkController.new);
   Future<TallyController> openTally(String path) =>
       _openDocument(PersonalApp.tally, path, TallyController.new);
-  Future<MeigenController> openMeigen(String path) =>
-      _openDocument(PersonalApp.meigen, path, MeigenController.new);
+  Future<MeigenController> openMeigen(String path) => _openDocument(
+    PersonalApp.meigen,
+    path,
+    (file) => MeigenController(
+      file,
+      aheadFile: settingsFile == null
+          ? null
+          : File('${settingsFile!.parent.path}/meigen-clock.json'),
+    ),
+  );
 
   Future<TodoController> openTasks(String path) async {
     final file = DataFile(directory!, path);
@@ -397,11 +418,15 @@ class AppWorkspace extends ChangeNotifier {
         final previousSettings = File(
           '${Platform.environment['APPDATA']}/Plain Tasks/settings.json',
         );
-        if (await previousSettings.exists()) {
-          final config =
-              jsonDecode(await previousSettings.readAsString()) as Map;
-          final source = File(config['location'] as String);
-          if (await source.exists()) initial = await source.readAsString();
+        try {
+          if (await previousSettings.exists()) {
+            final config =
+                jsonDecode(await previousSettings.readAsString()) as Map;
+            final source = File(config['location'] as String);
+            if (await source.exists()) initial = await source.readAsString();
+          }
+        } catch (_) {
+          // Old settings that cannot be read are no reason not to start.
         }
       }
       await file.write(initial, expected: null);

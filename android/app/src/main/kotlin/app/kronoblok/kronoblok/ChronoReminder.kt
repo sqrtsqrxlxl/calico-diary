@@ -30,9 +30,12 @@ object ChronoReminder {
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
 
-    /** The first due time after [now] on the same rhythm as [due]. */
+    /**
+     * The first due time after [now] on the same rhythm as [due], and never more than one interval away, even when the
+     * clock was set back.
+     */
     fun nextAfter(due: Long, interval: Long, now: Long): Long =
-        if (due > now) due else due + ((now - due) / interval + 1) * interval
+        if (due > now) minOf(due, now + interval) else due + ((now - due) / interval + 1) * interval
 
     /** What the settings panel shows: the interval (0 is off), the next due time, and whether Android lets it show. */
     fun status(context: Context): Map<String, Any> = mapOf(
@@ -59,11 +62,21 @@ object ChronoReminder {
         } else schedule(context, next)
     }
 
-    /** Puts the alarm back after a restart or an update, which clear it. One missed meanwhile is shown now. */
+    /**
+     * Puts the alarm back after a restart or an update, which clear it, or after the clock was changed. One missed
+     * meanwhile is shown now.
+     */
     fun restore(context: Context) {
         if (prefs(context).getInt("minutes", 0) == 0) return
-        val next = prefs(context).getLong("next", 0L)
-        if (next <= System.currentTimeMillis()) fire(context) else schedule(context, next)
+        if (prefs(context).getLong("next", 0L) <= System.currentTimeMillis()) fire(context) else keep(context)
+    }
+
+    /** Sets the alarm for the one still to come. */
+    private fun keep(context: Context) {
+        val next = nextAfter(prefs(context).getLong("next", 0L), prefs(context).getInt("minutes", 0) * MINUTE,
+            System.currentTimeMillis())
+        prefs(context).edit().putLong("next", next).apply()
+        schedule(context, next)
     }
 
     fun fire(context: Context) {
@@ -72,7 +85,7 @@ object ChronoReminder {
         val due = prefs(context).getLong("next", 0L)
         val now = System.currentTimeMillis()
         // An alarm that was already on its way when the interval changed.
-        if (due > now) { schedule(context, due); return }
+        if (due > now) { keep(context); return }
         val next = nextAfter(due, interval, now)
         prefs(context).edit().putLong("next", next).apply()
         schedule(context, next)
@@ -123,7 +136,8 @@ class ChronoReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ChronoReminder.ACTION_FIRE -> ChronoReminder.fire(context)
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> ChronoReminder.restore(context)
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED -> ChronoReminder.restore(context)
         }
     }
 }

@@ -678,7 +678,7 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
       width: 310,
       child: SafeArea(
         child: Builder(
-          builder: (context) => Padding(
+          builder: (context) => FillOrScroll(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

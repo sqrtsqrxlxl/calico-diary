@@ -124,7 +124,7 @@ class _MeigenHomeState extends State<MeigenHome>
     return ToolScaffold(
       title: 'Meigen',
       onHome: widget.onApps,
-      error: model.error,
+      error: model.error ?? model.skipped,
       onRetry: refresh,
       actions: [
         MoreButton(
@@ -341,7 +341,7 @@ class _Waiting extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = controller.clock.now();
-    final unlocks = controller.document.unlocksAt!;
+    final unlocks = controller.unlocksAt!;
     // Rounded up, so it reaches 0:00 only when the wait is really over.
     final seconds = (unlocks.difference(now).inMilliseconds / 1000).ceil();
     final wall = controller.clock.local(unlocks);

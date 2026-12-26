@@ -146,6 +146,7 @@ class MainActivity : FlutterActivity() {
                             }
                             runOnUiThread { result.success(response) }
                         } catch (e: DataChanged) { runOnUiThread { result.error("CONFLICT", e.message, null) } }
+                        catch (e: java.nio.charset.CharacterCodingException) { runOnUiThread { result.error("ENCODING", e.message, null) } }
                         catch (e: Exception) { runOnUiThread { result.error("storage", e.message ?: Words.text(this, R.string.widgetDataFolderUnavailable), null) } }
                     }
                     else -> result.notImplemented()

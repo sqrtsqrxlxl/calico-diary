@@ -688,6 +688,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get meigenALineWasSavedLessThan => '前回の投稿から1時間たっていません。入力内容は残っています。';
 
   @override
+  String meigenCopySkipped({required String name}) {
+    return '同期の競合コピーを読み取れないため、その内容は表示されていません。ファイルはフォルダーに残っています：$name';
+  }
+
+  @override
   String get meigenThisLineWasDeleted => 'この一言は削除されました。';
 
   @override

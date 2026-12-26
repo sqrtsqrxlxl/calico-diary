@@ -11,6 +11,7 @@ import 'day_view.dart';
 import 'color_picker.dart';
 import 'reminder_settings.dart';
 import 'theme.dart';
+import 'tool_page.dart' show StoredLength;
 
 export 'theme.dart';
 
@@ -35,17 +36,24 @@ class JournalHome extends StatefulWidget {
     required this.journal,
     this.onApps,
     this.onDataFolder,
+    this.now = DateTime.now,
   });
   final VoidCallback? onApps;
   final VoidCallback? onDataFolder;
   final Journal journal;
+
+  /// Replaced in tests.
+  final DateTime Function() now;
   @override
   State<JournalHome> createState() => _JournalHomeState();
 }
 
 class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
   Journal get journal => widget.journal;
-  DateTime day = calendarDay(DateTime.now());
+  late DateTime day = calendarDay(widget.now());
+
+  /// What today was when [day] was last chosen.
+  late DateTime _today = day;
   int page = 0;
   String? brush;
   bool erasing = false;
@@ -73,6 +81,10 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(journal.refresh().catchError((Object _) {}));
+      // Coming back on a later day to what was today's page. Another day that
+      // was opened on purpose stays, and so does a selection.
+      final today = calendarDay(widget.now());
+      if (today != _today && day == _today && selection.isEmpty) _go(today);
     }
   }
 
@@ -99,17 +111,24 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
 
   void _go(DateTime value) => setState(() {
     day = calendarDay(value);
+    _today = calendarDay(widget.now());
     selection.clear();
     selecting = false;
     if (scroll.hasClients) scroll.jumpTo(0);
   });
 
   Future<void> _datePicker() async {
+    final first = DateTime(2000), last = DateTime(2100, 12, 31);
     final picked = await showDatePicker(
       context: context,
-      initialDate: day,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100, 12, 31),
+      // The arrows can go past either end.
+      initialDate: day.isBefore(first)
+          ? first
+          : day.isAfter(last)
+          ? last
+          : day,
+      firstDate: first,
+      lastDate: last,
     );
     if (picked != null) _go(picked);
   }
@@ -419,23 +438,29 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                 style: TextStyle(fontSize: 13, color: muted),
               ),
               const SizedBox(height: 2),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(
-                    hoursLabel(tracked),
-                    style: const TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      hoursLabel(tracked),
+                      style: const TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1,
+                      ),
                     ),
-                  ),
-                  Text(
-                    ' / ${tr.sharedH(hours: '168')}',
-                    style: TextStyle(color: muted, fontWeight: FontWeight.w700),
-                  ),
-                ],
+                    Text(
+                      ' / ${tr.sharedH(hours: '168')}',
+                      style: TextStyle(
+                        color: muted,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 14),
               _Distribution(
@@ -489,45 +514,49 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                         children: [
                           SizedBox(
                             height: 48,
-                            child: Column(
-                              children: [
-                                Text(
-                                  shortWeekday(d + 1),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.clip,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: muted,
-                                  ),
-                                ),
-                                Container(
-                                  width: 26,
-                                  height: 26,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color:
-                                        dayKey(shiftDay(start, d)) ==
-                                            dayKey(DateTime.now())
-                                        ? accent
-                                        : Colors.transparent,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Text(
-                                    '${shiftDay(start, d).day}',
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.topCenter,
+                              child: Column(
+                                children: [
+                                  Text(
+                                    shortWeekday(d + 1),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.clip,
+                                    softWrap: false,
                                     style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w800,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: muted,
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 26,
+                                    height: 26,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
                                       color:
                                           dayKey(shiftDay(start, d)) ==
                                               dayKey(DateTime.now())
-                                          ? palette.onAccent
-                                          : ink,
+                                          ? accent
+                                          : Colors.transparent,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Text(
+                                      '${shiftDay(start, d).day}',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        color:
+                                            dayKey(shiftDay(start, d)) ==
+                                                dayKey(DateTime.now())
+                                            ? palette.onAccent
+                                            : ink,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                           for (var slot = 0; slot < 48; slot++)
@@ -700,14 +729,15 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                   }),
                   child: Row(
                     children: [
-                      Text(
-                        presetLabel(preset),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                      Expanded(
+                        child: Text(
+                          presetLabel(preset),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       for (final tag in presets[preset]!)
                         Padding(
                           padding: const EdgeInsets.only(left: 4),
@@ -915,6 +945,7 @@ class _TagEditorState extends State<TagEditor> {
               controller: name,
               autofocus: widget.tag == null,
               maxLength: 40,
+              inputFormatters: const [StoredLength(40)],
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: tr.commonName,

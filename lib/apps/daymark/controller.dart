@@ -153,7 +153,8 @@ class DaymarkController extends DocumentController<DaymarkDocument> {
   /// a second of the first is the same tap; returns whether this one counted.
   Future<bool> reset(String id) async {
     final record = Occurrence(id: newId(), at: clock.now().toUtc());
-    final date = document.find(id)?.date;
+    // As it is when this reset is applied: another may still be on its way.
+    DateTime? date;
     try {
       await apply(
         _on(id, (now) {
@@ -163,6 +164,7 @@ class DaymarkController extends DocumentController<DaymarkDocument> {
                   const Duration(seconds: 1)) {
             throw const _SameTap();
           }
+          date = now.date;
           return now.copyWith(
             records: [...now.records, record],
             date: () => dayOf(clock.local(record.at)),
