@@ -2,19 +2,22 @@
 
 > **Honesty note:** this whole project is vibecoded. Every line of code, test and doc here was written by Claude (Anthropic's AI) through Claude Code, steered by me in plain language. I describe what I want and check the result; I haven't written the code by hand.
 
-calico is a small personal app for Android and Windows that keeps three everyday tools in one place:
+calico is a small personal app for Android and Windows that keeps six everyday tools in one place:
 
 - **Kronoblok:** paint your day in half-hour blocks to see where your time actually went.
 - **Plain Tasks:** a to-do list that lives in an ordinary text file. You get lists and folders (My Day first), due dates, reminders, stars and "later" tasks, and you can still open and edit the file by hand in any text editor.
 - **MochaList:** a log of the books, anime, films and shows you're on or want to get to, with ratings.
+- **Daymark:** the days until something, or since. A daymark counts to or from a date, or from the last time you did a thing such as changing the sheets.
+- **Tally:** counters that go up and down by any step, with a history of every change.
+- **Meigen:** one line at a time. After you publish a quote, the next one waits an hour.
 
-Everything is saved as plain files in a folder you choose, never in a hidden database, so you can back them up or sync them between devices yourself (Syncthing works well). There's also an Android home-screen widget for ticking off and adding tasks, or glancing at what you're reading and watching. The look can be switched between several colour themes; Lavender Haze is the default.
+Everything is saved as plain files in a folder you choose, never in a hidden database, so you can back them up or sync them between devices yourself (Syncthing works well). On Android there are home-screen widgets for tasks and MochaList, for your daymarks, and for a random line from Meigen. The look can be switched between several colour themes; Lavender Haze is the default.
 
 It's built with Flutter and made for my own use, so expect rough edges. It's still in development: public versions start at 0.2.5 (internally this was Toolbox 2.5.0, earlier builds went by Toolbox and Kronoblok).
 
 ## Technical notes
 
-One Flutter project builds one Android/Windows application containing all three apps. The home screen is an application picker; the grid button inside each app returns to that menu. Plain Tasks lives in `lib/apps/plain_tasks/`, `test/plain_tasks/` and `docs/plain_tasks/`.
+One Flutter project builds one Android/Windows application containing all six apps. The home screen is an application picker; the home button inside each app returns to it. Plain Tasks lives in `lib/apps/plain_tasks/`, `test/plain_tasks/` and `docs/plain_tasks/`. Daymark, Tally and Meigen live in `lib/apps/<name>/` and `test/<name>/`, and share `lib/document_controller.dart` (saving and undo), `lib/calendar.dart` (dates) and `lib/tool_page.dart` (page layout).
 
 ## Data files
 
@@ -32,11 +35,22 @@ My App Data/
     tasks.txt
   MochaList/
     mochalist.json
+  Daymark/
+    daymark.json
+    images/
+      <id>.jpg
+  Tally/
+    tally.json
+  Meigen/
+    meigen.md
 ```
 
 - **Kronoblok:** `kronoblok.json` contains tags and settings (`schema: 2`, `app: kronoblok`, `storage: monthly`). Its sibling `kronoblok.months/` folder contains `YYYY-MM.json` activity files (`schema: 1`, `app: kronoblok_month`). A slot key such as `2026-11-05/18` means 09:00–09:30. Painting or erasing writes only the affected month; tag changes write only settings. Empty months are retained after erasing. A custom settings filename such as `personal.json` uses `personal.months/` beside it.
 - **MochaList:** one JSON collection file; older `Media Log/media-log.json` files remain discoverable and are opened in place.
 - **Plain Tasks:** one UTF-8 text file in the original task syntax. Existing task text, headings, metadata, and dependencies are retained. See [task syntax](docs/plain_tasks/SYNTAX.md).
+- **Daymark:** one JSON file (`schema: 1`, `app: daymark`). An entry has `kind: date`, with a `YYYY-MM-DD` date, or `kind: last`, with a list of `records` in UTC. Counts are worked out from the date each time and never stored. A picture you choose is copied to `images/` beside the file, and the entry holds its relative path (`images/<id>.jpg`), so it travels with the folder. The copy is deleted when you leave Daymark after replacing the picture or deleting the entry. A missing or unreadable picture falls back to the entry's colour, or a plain card.
+- **Tally:** one JSON file (`schema: 1`, `app: tally`). Each counter keeps every change with its time; the total is their sum. Amounts are exact decimals written as text, such as `"0.5"`.
+- **Meigen:** one Markdown file that reads as a list of quotes, newest first, each with its local time. The ID in the comment after each line is how calico recognises it. A deleted quote loses its words but keeps its time, so deleting does not shorten the wait. Notes you add to the file by hand are kept.
 
 If several databases for the same app are found, opening that app asks which file to use. The folder browser shows the selected folder's real contents. Other app folders are left untouched.
 
@@ -46,7 +60,7 @@ The selected files are authoritative. The app keeps only the open document in me
 
 Pair the `My App Data` folders on your devices in Syncthing, then select each device's local folder in calico. Syncthing transfers the ordinary JSON and text files. The app rereads the active files periodically and when resumed.
 
-Let Syncthing finish before switching devices to edit. Each month is an independent document, so edits to different months do not rewrite the same activity file. Concurrent edits to the same month, tag settings, MochaList file, or tasks file can still produce a Syncthing conflict file requiring manual resolution. The app refuses stale writes it can detect; it does not merge simultaneous offline edits. Sync the entire app folder, including settings and all monthly files. Known monthly files disappearing during an open session produce an error; a month absent when first opening a folder is treated as untracked history, so let Syncthing finish before opening the app. Enable Syncthing versioning for history if desired. Do not sync the private device settings, signing keys, or build folders.
+Let Syncthing finish before switching devices to edit. Each month is an independent document, so edits to different months do not rewrite the same activity file. Concurrent edits to the same month, tag settings, MochaList, Daymark or Tally file, or tasks file can still produce a Syncthing conflict file requiring manual resolution. The app refuses stale writes it can detect; it does not merge simultaneous offline edits. Meigen is the exception: quotes in `meigen.sync-conflict-*.md` copies are merged into `meigen.md` by ID, and the copies are then removed. Sync the entire app folder, including settings and all monthly files. Known monthly files disappearing during an open session produce an error; a month absent when first opening a folder is treated as untracked history, so let Syncthing finish before opening the app. Enable Syncthing versioning for history if desired. Do not sync the private device settings, signing keys, or build folders.
 
 Windows writes a flushed temporary sibling file, checks the previous contents again, and replaces the original. Android accesses the selected folder through its system document provider and resolves the relative filename on each read/write. It uses a temporary sibling and a recoverable rename sequence; provider replacement is not a cross-device transaction. Permission to the selected Android folder persists across restarts. No broad storage permission or virtual filesystem is used.
 
@@ -70,6 +84,23 @@ Kronoblok can remind you to fill in what you have been doing. Tap the settings b
 
 Plain Tasks retains task lists, nested categories, dependencies, My Day/Upcoming/Completed/Everything, search, stars, due/reminder fields, source editing, folding, and undo. Reminder fields are metadata; they do not schedule notifications (only Kronoblok has those).
 
+Daymark lists what is coming up, nearest first, and below it what is past, together with the things you track by when you last did them. A date can repeat monthly or yearly; one from the 31st falls on the last day of shorter months. A date that does not repeat either counts up once it is over or moves to the archive. **Count the first day** makes the day itself day 1. Dates that count up mark 100, 200, 300, 500 and 1,000 days, then every thousand. For things you do now and again, **Record now** starts the count over, and the history shows the average and longest interval.
+
+Tally counters have a name, a step and an optional unit. The plus and minus buttons use the step, or the amount typed between them. A counter's page shows today, this week and this month, and any earlier change can be corrected or deleted.
+
+Meigen takes one line of any length, without line breaks. The wait of 60 minutes counts from the latest saved quote in the file, so it also holds after a restart or on another device.
+
+## Android widgets
+
+Add them from the home screen's widget list. They read the data folder themselves and stay current while the app is closed.
+
+- **calico:** Plain Tasks or MochaList.
+- **Daymark:** one daymark, with its colour, emoji or picture. Tap it to open it. To show another one, touch and hold the widget and use its settings (Android 12 and later), or add it again.
+- **Daymark list:** several daymarks in the order you tap them when choosing. The pencil changes the choice.
+- **Meigen:** a random quote and its date. Another is picked about every half hour; one you delete disappears at once.
+
+Every widget keeps its own choice. Archived and deleted daymarks are left out, and a widget with none left offers to choose again. Counts change at local midnight, and are worked out again after a restart or a change of clock or time zone. Android may deliver the midnight update a little late to save battery; the widgets also refresh about every half hour.
+
 ## MochaList data and compatibility
 
 MochaList is a text-only collection for books, films, anime, plays, musicals, stage shows, and TV drama, with editable tags. Entries have a title, optional description, one tag, status, and optional 0–5 rating in increments of 0.5. Unrated and zero are distinct. Status sections are Wish list, In progress, Finished, On hold, and Dropped. Use the grouping button for tag sections, or the filter button to show one tag.
@@ -82,12 +113,13 @@ Website imports and MyAnimeList/Bangumi integration are deliberately deferred. N
 
 ## Development
 
-Flutter 3.44.2 / Dart 3.12.2, with Android API 36, minimum API 24, Java 17, NDK 28.2.13676358, and CMake 3.22.1. There are no third-party Dart runtime plugins.
+Flutter 3.44.2 / Dart 3.12.2, with Android API 36, minimum API 24, Java 17, NDK 28.2.13676358, and CMake 3.22.1. There are no third-party Dart runtime plugins. The Android unit tests use Robolectric, which downloads Android's own code from Maven the first time; it is not part of the app. `test/fixtures/daymark_counts.json` is read by both the Dart and the Android tests, so the app and the widgets count alike.
 
 ```powershell
 flutter pub get
 flutter analyze
 flutter test
+cd android; ./gradlew :app:testDebugUnitTest; cd ..
 flutter build windows --release
 ./tools/build_release.ps1 -AndroidSdk <your-android-sdk>
 ```

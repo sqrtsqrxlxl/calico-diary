@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -16,6 +17,7 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private var picker: MethodChannel.Result? = null
+    private var imagePicker: MethodChannel.Result? = null
     private var permission: MethodChannel.Result? = null
     private val files by lazy { DataTree(contentResolver) }
 
@@ -28,10 +30,11 @@ class MainActivity : FlutterActivity() {
                     "supportDirectory" -> result.success(filesDir.absolutePath)
                     "widgetConfig" -> {
                         ToolboxWidget.configure(this, call.argument<String>("folder"),
-                            call.argument<String>("tasks"), call.argument<String>("media"))
+                            call.argument<String>("tasks"), call.argument<String>("media"),
+                            call.argument<String>("daymark"), call.argument<String>("meigen"))
                         result.success(null)
                     }
-                    "widgetRefresh" -> { ToolboxWidget.refresh(this); result.success(null) }
+                    "widgetRefresh" -> { Widgets.refresh(this); result.success(null) }
                     "reminderStatus" -> result.success(ChronoReminder.status(this))
                     "reminderSet" -> {
                         val minutes = requireNotNull(call.argument<Int>("minutes"))
@@ -68,7 +71,18 @@ class MainActivity : FlutterActivity() {
                             } catch (e: Exception) { picker = null; result.error("picker", e.message, null) }
                         }
                     }
-                    "folderLabel", "listDirectory", "readFile", "writeFile", "removeEntry" -> io.execute {
+                    "pickImage" -> {
+                        if (imagePicker != null) result.error("busy", "Picture picker already open", null)
+                        else {
+                            imagePicker = result
+                            try {
+                                startActivityForResult(if (Build.VERSION.SDK_INT >= 33)
+                                    Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
+                                else Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 412)
+                            } catch (e: Exception) { imagePicker = null; result.error("picker", e.message, null) }
+                        }
+                    }
+                    "folderLabel", "listDirectory", "readFile", "writeFile", "removeEntry", "readBytes", "writeBytes" -> io.execute {
                         try {
                             val tree = Uri.parse(requireNotNull(call.argument<String>("uri")))
                             val root = files.root(tree)
@@ -90,6 +104,12 @@ class MainActivity : FlutterActivity() {
                                     val folder = files.resolveDirectory(tree, root, parts.dropLast(1), false)
                                     val document = folder?.let { parent -> files.children(tree, parent).find { it.name == parts.last() } }
                                     if (document == null) null else files.read(document.uri)
+                                }
+                                "readBytes" -> files.readBytes(tree.toString(), requireNotNull(call.argument<String>("path")))
+                                "writeBytes" -> {
+                                    files.createBytes(tree, requireNotNull(call.argument<String>("path")),
+                                        requireNotNull(call.argument<ByteArray>("bytes")))
+                                    null
                                 }
                                 "removeEntry" -> {
                                     val parts = files.components(requireNotNull(call.argument<String>("path")))
@@ -138,6 +158,7 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Uses FlutterActivity's activity result bridge")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 412) { returnImage(if (resultCode == Activity.RESULT_OK) data?.data else null); return }
         if (requestCode != 410) return
         val result = picker ?: return
         picker = null
@@ -148,6 +169,22 @@ class MainActivity : FlutterActivity() {
                 (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION))
             result.success(uri.toString())
         } catch (e: Exception) { result.error("permission", e.message, null) }
+    }
+
+    private fun returnImage(uri: Uri?) {
+        val result = imagePicker ?: return
+        imagePicker = null
+        if (uri == null) { result.success(null); return }
+        io.execute {
+            try {
+                val bytes = Pictures.load(contentResolver, uri)
+                runOnUiThread { result.success(bytes) }
+            } catch (_: Exception) {
+                runOnUiThread { result.error("picture", "That picture could not be read.", null) }
+            } catch (_: OutOfMemoryError) {
+                runOnUiThread { result.error("picture", "That picture is too large.", null) }
+            }
+        }
     }
 
     override fun onDestroy() { io.shutdown(); super.onDestroy() }

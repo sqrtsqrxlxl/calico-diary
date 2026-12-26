@@ -1,0 +1,740 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import '../../calendar.dart';
+import '../../document_controller.dart';
+import '../../portable.dart' show describeError;
+import '../../reminder.dart' show clockLabel;
+import '../../theme.dart';
+import '../../tool_page.dart';
+import 'card.dart';
+import 'controller.dart';
+import 'editor.dart';
+import 'model.dart';
+
+class DaymarkHome extends StatefulWidget {
+  const DaymarkHome({
+    super.key,
+    required this.controller,
+    required this.onApps,
+    required this.onDataFolder,
+  });
+  final DaymarkController controller;
+  final VoidCallback onApps, onDataFolder;
+  @override
+  State<DaymarkHome> createState() => _DaymarkHomeState();
+}
+
+class _DaymarkHomeState extends State<DaymarkHome>
+    with WidgetsBindingObserver, ToolPage {
+  DaymarkController get model => widget.controller;
+  @override
+  DocumentController<Object?> get source => model;
+
+  @override
+  void initState() {
+    super.initState();
+    startPage();
+    launchEntry.addListener(_follow);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) refresh();
+  }
+
+  @override
+  void dispose() {
+    launchEntry.removeListener(_follow);
+    stopPage();
+    super.dispose();
+  }
+
+  /// Opens the entry tapped on a home-screen widget.
+  void _follow() {
+    if (!mounted) return;
+    final id = takeLaunchEntry('daymark');
+    if (id == null || id.isEmpty || model.document.find(id) == null) return;
+    final navigator = Navigator.of(context);
+    // An open dialog may hold something half typed.
+    if (topRoute(navigator) is! PageRoute) return;
+    final own = ModalRoute.of(context);
+    navigator.popUntil((route) => route == own);
+    _open(id);
+  }
+
+  void _open(String id) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) =>
+          DaymarkDetail(controller: model, id: id, onApps: widget.onApps),
+    ),
+  );
+
+  void _archive() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => DaymarkArchive(
+        controller: model,
+        onApps: widget.onApps,
+        onOpen: _open,
+      ),
+    ),
+  );
+
+  Future<void> _add() => showDaymarkEditor(context, model);
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = model.active();
+    final ahead = <Daymark>[], behind = <Daymark>[];
+    for (final entry in entries) {
+      final offset = entry.offset(model.clock);
+      (entry.isDate && offset! >= 0 ? ahead : behind).add(entry);
+    }
+    ahead.sort((a, b) {
+      final order = a.offset(model.clock)!.compareTo(b.offset(model.clock)!);
+      return order != 0 ? order : a.createdAt.compareTo(b.createdAt);
+    });
+    // In the order they were added: recording one must not move it.
+    behind.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return ToolScaffold(
+      title: 'Daymark',
+      onHome: widget.onApps,
+      error: model.error,
+      onRetry: refresh,
+      actions: [
+        PebbleButton(
+          tooltip: 'Archive',
+          onPressed: _archive,
+          icon: Icons.inventory_2_outlined,
+        ),
+        MoreButton(
+          items: [
+            ('Data folder', widget.onDataFolder),
+            ('Reload', refresh),
+            ('Undo', model.canUndo ? () => attempt(context, model.undo) : null),
+          ],
+        ),
+        PebbleButton(
+          tooltip: 'Add daymark',
+          onPressed: _add,
+          icon: Icons.add_rounded,
+          filled: true,
+        ),
+      ],
+      child: entries.isEmpty
+          ? EmptyState(
+              icon: Icons.event_rounded,
+              title: 'No daymarks yet',
+              detail:
+                  'Count the days to a date, or since the last time you did '
+                  'something.',
+              action: FilledButton.icon(
+                onPressed: _add,
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Add daymark'),
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.only(bottom: 28),
+              children: [
+                for (final (label, group) in [
+                  ('Coming up', ahead),
+                  ('Looking back', behind),
+                ])
+                  if (group.isNotEmpty) ...[
+                    SectionLabel(
+                      label,
+                      padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
+                    ),
+                    for (final entry in group)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: DaymarkCard(
+                          key: ValueKey('daymark-${entry.id}'),
+                          entry: entry,
+                          controller: model,
+                          onTap: () => _open(entry.id),
+                          onRecord: entry.isDate
+                              ? null
+                              : () => recordNow(context, model, entry),
+                        ),
+                      ),
+                  ],
+              ],
+            ),
+    );
+  }
+}
+
+Future<void> recordNow(
+  BuildContext context,
+  DaymarkController model,
+  Daymark entry,
+) async {
+  var added = false;
+  if (await attempt(
+        context,
+        () async => added = await model.record(entry.id),
+      ) &&
+      added &&
+      context.mounted) {
+    offerUndo(context, model, 'Recorded “${entry.title}”');
+  }
+}
+
+class DaymarkArchive extends StatelessWidget {
+  const DaymarkArchive({
+    super.key,
+    required this.controller,
+    required this.onApps,
+    required this.onOpen,
+  });
+  final DaymarkController controller;
+  final VoidCallback onApps;
+  final ValueChanged<String> onOpen;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      final entries = controller.archive().reversed.toList();
+      return ToolScaffold(
+        title: 'Archive',
+        onBack: () => Navigator.pop(context),
+        onHome: () {
+          Navigator.pop(context);
+          onApps();
+        },
+        child: entries.isEmpty
+            ? const EmptyState(
+                icon: Icons.inventory_2_outlined,
+                title: 'Nothing archived',
+              )
+            : ListView(
+                padding: const EdgeInsets.only(top: 4, bottom: 28),
+                children: [
+                  for (final entry in entries)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: DaymarkCard(
+                        entry: entry,
+                        controller: controller,
+                        onTap: () => onOpen(entry.id),
+                        trailing: IconButton.filledTonal(
+                          tooltip: 'Restore',
+                          icon: const Icon(Icons.unarchive_outlined),
+                          onPressed: () =>
+                              setArchived(context, controller, entry, false),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+      );
+    },
+  );
+}
+
+Future<void> setArchived(
+  BuildContext context,
+  DaymarkController model,
+  Daymark entry,
+  bool archived,
+) async {
+  if (await attempt(context, () => model.setArchived(entry.id, archived)) &&
+      context.mounted) {
+    offerUndo(
+      context,
+      model,
+      '${archived ? 'Archived' : 'Restored'} “${entry.title}”',
+    );
+  }
+}
+
+class DaymarkDetail extends StatefulWidget {
+  const DaymarkDetail({
+    super.key,
+    required this.controller,
+    required this.id,
+    required this.onApps,
+  });
+  final DaymarkController controller;
+  final String id;
+  final VoidCallback onApps;
+  @override
+  State<DaymarkDetail> createState() => _DaymarkDetailState();
+}
+
+class _DaymarkDetailState extends State<DaymarkDetail> {
+  DaymarkController get model => widget.controller;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    model.addListener(_changed);
+    // The main screen underneath rereads the file; this follows the date.
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _changed());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    model.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _delete(Daymark entry) async {
+    final records = entry.records.length;
+    if (!await confirmDelete(
+      context,
+      title: 'Delete daymark?',
+      detail: records == 0
+          ? '“${entry.title}” will be deleted.'
+          : '“${entry.title}” and its history '
+                '($records ${records == 1 ? 'record' : 'records'}) will be '
+                'deleted.',
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    if (await attempt(context, () => model.remove(entry.id)) && mounted) {
+      offerUndo(context, model, 'Deleted “${entry.title}”');
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = model.document.find(widget.id);
+    void home() {
+      Navigator.pop(context);
+      widget.onApps();
+    }
+
+    if (entry == null) {
+      return ToolScaffold(
+        title: '',
+        onBack: () => Navigator.pop(context),
+        onHome: home,
+        child: const EmptyState(
+          icon: Icons.event_busy_rounded,
+          title: 'This daymark was deleted',
+        ),
+      );
+    }
+    final today = model.clock.today();
+    final archived = entry.isArchived(today);
+    return ToolScaffold(
+      title: '',
+      onBack: () => Navigator.pop(context),
+      onHome: home,
+      error: model.error,
+      actions: [
+        PebbleButton(
+          tooltip: 'Edit',
+          icon: Icons.edit_outlined,
+          onPressed: () => showDaymarkEditor(context, model, entry),
+        ),
+        MoreButton(
+          items: [
+            (
+              archived ? 'Restore' : 'Archive',
+              () => setArchived(context, model, entry, !archived),
+            ),
+            ('Delete', () => _delete(entry)),
+          ],
+        ),
+      ],
+      child: ListView(
+        padding: const EdgeInsets.only(top: 4, bottom: 28),
+        children: [
+          _Hero(entry: entry, controller: model),
+          const SizedBox(height: 14),
+          if (entry.isDate)
+            ..._dateDetails(entry, today)
+          else
+            ..._history(entry),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _dateDetails(Daymark entry, DateTime today) {
+    final reached = entry.milestoneToday(today);
+    final next = entry.nextMilestone(today);
+    return [
+      if (reached != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: SoftCard(
+            color: roseWash,
+            shadow: false,
+            child: Row(
+              children: [
+                Icon(Icons.celebration_rounded, color: accent, size: 26),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    entry.countFirstDay
+                        ? 'Today is day ${_grouped(reached)}'
+                        : '${_grouped(reached)} days today',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: burgundy,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      if (next != null)
+        _Fact(
+          icon: Icons.flag_rounded,
+          label: 'Next milestone',
+          value: entry.countFirstDay
+              ? 'Day ${_grouped(next.days)}'
+              : '${_grouped(next.days)} days',
+          detail: longDate(next.date),
+        ),
+      if (entry.repeat != Repeat.none)
+        _Fact(
+          icon: Icons.repeat_rounded,
+          label: 'Repeats',
+          value: entry.repeat.label,
+          detail: 'From ${plainDate(entry.date!)}',
+        ),
+      if (entry.repeat == Repeat.none &&
+          entry.afterwards == Afterwards.archive &&
+          !today.isAfter(entry.date!))
+        const _Fact(
+          icon: Icons.inventory_2_outlined,
+          label: 'When the day is over',
+          value: 'Archive',
+        ),
+    ];
+  }
+
+  List<Widget> _history(Daymark entry) {
+    final stats = intervals(entry.records);
+    final records = entry.records.toList()
+      ..sort((a, b) => b.at.compareTo(a.at));
+    return [
+      if (!entry.isArchived(model.clock.today()))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: FilledButton.icon(
+            onPressed: () => recordNow(context, model, entry),
+            icon: const Icon(Icons.check_rounded, size: 20),
+            label: const Text('Record now'),
+          ),
+        ),
+      Row(
+        children: [
+          Expanded(
+            child: StatTile(
+              label: 'Average interval',
+              value: stats == null ? '–' : durationLabel(stats.average),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: StatTile(
+              label: 'Longest interval',
+              value: stats == null ? '–' : durationLabel(stats.longest),
+            ),
+          ),
+        ],
+      ),
+      if (records.isNotEmpty) ...[
+        const SectionLabel('History'),
+        SoftCard(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            children: [
+              for (final record in records)
+                _RecordRow(
+                  key: ValueKey('record-${record.id}'),
+                  wall: model.clock.local(record.at),
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => _RecordEditor(
+                      controller: model,
+                      entry: entry,
+                      record: record,
+                      onDeleted: () =>
+                          offerUndo(context, model, 'Deleted a record'),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ];
+  }
+}
+
+/// 1000 as "1,000".
+String _grouped(int n) =>
+    '$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
+
+/// The large card at the top of a daymark's own screen.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.entry, required this.controller});
+  final Daymark entry;
+  final DaymarkController controller;
+  @override
+  Widget build(BuildContext context) {
+    final clock = controller.clock;
+    final today = clock.today();
+    final latest = entry.latest;
+    return DaymarkSurface(
+      entry: entry,
+      controller: controller,
+      radius: 28,
+      builder: (context, colours) => ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: entry.image == null ? 180 : 260,
+          minWidth: double.infinity,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (entry.emoji.isNotEmpty) ...[
+                ExcludeSemantics(
+                  child: Text(
+                    entry.emoji,
+                    style: const TextStyle(fontSize: 40),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              Text(
+                entry.title,
+                style: TextStyle(
+                  fontSize: 22,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                  color: colours.main,
+                ),
+              ),
+              const SizedBox(height: 14),
+              CountText(
+                count: entry.count(clock),
+                colours: colours,
+                size: 52,
+                align: CrossAxisAlignment.start,
+              ),
+              if (entry.isDate || latest != null) ...[
+                const SizedBox(height: 14),
+                Text(
+                  entry.isDate
+                      ? longDate(entry.occurrence(today))
+                      : longDate(dayOf(clock.local(latest!.at))),
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: colours.quiet,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.detail,
+  });
+  final IconData icon;
+  final String label, value;
+  final String? detail;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: SoftCard(
+      child: MergeSemantics(
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: accent),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: muted,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if (detail != null)
+                    Text(
+                      detail!,
+                      style: TextStyle(fontSize: 13.5, color: muted),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _RecordRow extends StatelessWidget {
+  const _RecordRow({super.key, required this.wall, required this.onTap});
+  final DateTime wall;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => ListTile(
+    onTap: onTap,
+    shape: const RoundedRectangleBorder(),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+    title: Text(
+      longDate(dayOf(wall)),
+      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+    ),
+    trailing: Text(
+      clockLabel(wall),
+      style: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: muted,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    ),
+  );
+}
+
+class _RecordEditor extends StatefulWidget {
+  const _RecordEditor({
+    required this.controller,
+    required this.entry,
+    required this.record,
+    required this.onDeleted,
+  });
+  final DaymarkController controller;
+  final Daymark entry;
+  final Occurrence record;
+  final VoidCallback onDeleted;
+  @override
+  State<_RecordEditor> createState() => _RecordEditorState();
+}
+
+class _RecordEditorState extends State<_RecordEditor> {
+  late DateTime wall = widget.controller.clock.local(widget.record.at);
+  bool changed = false, saving = false;
+  String? error;
+
+  Future<void> _run(
+    Future<void> Function() action, {
+    bool deleted = false,
+  }) async {
+    setState(() => saving = true);
+    try {
+      await action();
+      if (!mounted) return;
+      Navigator.pop(context);
+      if (deleted) widget.onDeleted();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          saving = false;
+          error = describeError(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Edit record'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        MomentButtons(
+          wall: wall,
+          today: widget.controller.clock.today(),
+          onChanged: (next) => setState(() {
+            wall = next;
+            changed = true;
+            error = null;
+          }),
+        ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(error!, style: TextStyle(color: danger, fontSize: 13)),
+          ),
+      ],
+    ),
+    actionsAlignment: MainAxisAlignment.spaceBetween,
+    actions: [
+      TextButton(
+        onPressed: saving
+            ? null
+            : () => _run(
+                () => widget.controller.removeRecord(
+                  widget.entry.id,
+                  widget.record,
+                ),
+                deleted: true,
+              ),
+        child: Text('Delete', style: TextStyle(color: danger)),
+      ),
+      Wrap(
+        alignment: WrapAlignment.end,
+        children: [
+          TextButton(
+            onPressed: saving ? null : () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          const SizedBox(width: 8),
+          FilledButton(
+            onPressed: saving
+                ? null
+                : () => _run(() async {
+                    if (!changed) return;
+                    await widget.controller.correctRecord(
+                      widget.entry.id,
+                      widget.record,
+                      wall,
+                    );
+                  }),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    ],
+  );
+}

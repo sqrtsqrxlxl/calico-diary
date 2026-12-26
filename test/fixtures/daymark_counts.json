@@ -1,0 +1,43 @@
+{
+  "about": "What Daymark says on a given day. Read by the Dart tests and by the Kotlin tests of the home-screen widget, so the two cannot drift apart.",
+  "cases": [
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2027-01-04"}, "text": "9 days left"},
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2027-03-27"}, "text": "91 days left"},
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2027-04-10"}, "text": "105 days left"},
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-25"}, "text": "1 day ago"},
+
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-27"}, "text": "1 day left"},
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-26"}, "text": "Today"},
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-27", "countFirstDay": true}, "text": "2 days, counting today"},
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-26", "countFirstDay": true}, "text": "Today · day 1"},
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-25", "countFirstDay": true}, "text": "Day 2"},
+
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-26", "afterwards": "archive"}, "text": "Today"},
+    {"today": "2026-12-27", "entry": {"kind": "date", "date": "2026-12-26", "afterwards": "archive"}, "archived": true},
+    {"today": "2027-08-01", "entry": {"kind": "date", "date": "2026-12-26", "afterwards": "archive"}, "archived": true},
+    {"today": "2027-08-01", "entry": {"kind": "date", "date": "2026-12-26", "afterwards": "archive", "repeat": "yearly"}, "text": "147 days left"},
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2027-01-04", "archived": true}, "archived": true},
+
+    {"today": "2027-01-31", "entry": {"kind": "date", "date": "2027-01-31", "repeat": "monthly"}, "text": "Today"},
+    {"today": "2027-02-01", "entry": {"kind": "date", "date": "2027-01-31", "repeat": "monthly"}, "text": "27 days left"},
+    {"today": "2027-02-28", "entry": {"kind": "date", "date": "2027-01-31", "repeat": "monthly"}, "text": "Today"},
+    {"today": "2027-03-01", "entry": {"kind": "date", "date": "2027-01-31", "repeat": "monthly"}, "text": "30 days left"},
+    {"today": "2027-04-01", "entry": {"kind": "date", "date": "2027-01-31", "repeat": "monthly"}, "text": "29 days left"},
+    {"today": "2028-02-01", "entry": {"kind": "date", "date": "2027-01-31", "repeat": "monthly"}, "text": "28 days left"},
+    {"today": "2026-12-31", "entry": {"kind": "date", "date": "2026-10-15", "repeat": "monthly"}, "text": "15 days left"},
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2027-03-31", "repeat": "monthly"}, "text": "95 days left"},
+
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2024-02-29", "repeat": "yearly"}, "text": "64 days left"},
+    {"today": "2027-02-28", "entry": {"kind": "date", "date": "2024-02-29", "repeat": "yearly"}, "text": "Today"},
+    {"today": "2027-03-01", "entry": {"kind": "date", "date": "2024-02-29", "repeat": "yearly"}, "text": "365 days left"},
+    {"today": "2028-02-28", "entry": {"kind": "date", "date": "2024-02-29", "repeat": "yearly"}, "text": "1 day left"},
+    {"today": "2028-02-29", "entry": {"kind": "date", "date": "2024-02-29", "repeat": "yearly"}, "text": "Today"},
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "1990-12-25", "repeat": "yearly", "countFirstDay": true}, "text": "365 days, counting today"},
+
+    {"today": "2026-12-26", "entry": {"kind": "last", "records": []}, "text": "Not yet"},
+    {"today": "2026-12-26", "entry": {"kind": "last", "records": ["2026-12-14T23:59:59.999Z"]}, "text": "12 days ago"},
+    {"today": "2026-12-26", "entry": {"kind": "last", "records": ["2026-12-26T08:00:00.000Z", "2026-12-01T08:00:00.000Z"]}, "text": "Today"},
+    {"today": "2026-12-26", "entry": {"kind": "last", "countFirstDay": true, "records": ["2026-12-25T00:00:00.000Z"]}, "text": "1 day ago"},
+    {"today": "2026-12-26", "entry": {"kind": "last", "records": ["2026-12-27T01:00:00.000Z"]}, "text": "Today"}
+  ]
+}

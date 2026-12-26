@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:calico/portable.dart';
 
 class MemoryDirectory extends DataDirectory {
@@ -25,10 +27,26 @@ class MemoryDirectory extends DataDirectory {
     files[path] = contents;
   }
 
+  /// Pictures, which are listed with the text files.
+  final Map<String, Uint8List> pictures = {};
+
+  @override
+  Future<Uint8List?> readBytes(String path) async {
+    if (unavailable) throw StateError('Folder unavailable');
+    return pictures[path];
+  }
+
+  @override
+  Future<void> writeBytes(String path, Uint8List bytes) async {
+    if (unavailable || writeBlocked) throw StateError('Cannot save');
+    if (pictures.containsKey(path)) throw const DataChanged();
+    pictures[path] = bytes;
+  }
+
   @override
   Future<void> remove(String path) async {
     if (unavailable || writeBlocked) throw StateError('Cannot remove');
-    if (files.remove(path) != null) return;
+    if (files.remove(path) != null || pictures.remove(path) != null) return;
     if (files.keys.any((key) => key.startsWith('$path/'))) {
       throw StateError('Folder is not empty');
     }
@@ -39,7 +57,10 @@ class MemoryDirectory extends DataDirectory {
     if (unavailable) throw StateError('Folder unavailable');
     final prefix = path.isEmpty ? '' : '$path/';
     final result = <String, bool>{};
-    for (final key in files.keys.where((key) => key.startsWith(prefix))) {
+    for (final key in [
+      ...files.keys,
+      ...pictures.keys,
+    ].where((key) => key.startsWith(prefix))) {
       final rest = key.substring(prefix.length);
       final name = rest.split('/').first;
       result['$prefix$name'] = rest.contains('/');

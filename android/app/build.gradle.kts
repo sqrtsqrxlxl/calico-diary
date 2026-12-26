@@ -43,6 +43,10 @@ android {
         }
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
@@ -61,6 +65,13 @@ flutter {
 }
 
 dependencies {
-    // Unit tests for the widget's file handling, run with `gradlew testDebugUnitTest`.
+    // Unit tests for the widgets and the reminder, run with `gradlew testDebugUnitTest`. Robolectric runs Android's own
+    // code on the computer, so the widgets can be tested without a phone.
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16")
+}
+
+// Flutter copies its assets without telling the unit tests' packaging, which reads the same folder.
+tasks.matching { it.name.startsWith("package") && it.name.endsWith("UnitTestForUnitTest") }.configureEach {
+    dependsOn(tasks.matching { it.name.startsWith("copyFlutterAssets") && !it.name.contains("Release") && !it.name.contains("Profile") })
 }

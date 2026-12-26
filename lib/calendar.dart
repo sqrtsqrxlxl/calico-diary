@@ -1,0 +1,78 @@
+import 'model.dart' show dayKey;
+import 'theme.dart' show longWeekdays, months;
+
+/// What time it is, and how an instant reads on the wall here. Tests supply
+/// their own to stand in for any time zone.
+class LocalClock {
+  const LocalClock();
+  DateTime now() => DateTime.now();
+
+  /// The local wall-clock time of an instant.
+  DateTime local(DateTime instant) => instant.toLocal();
+  DateTime today() => dayOf(local(now()));
+}
+
+/// A calendar date with no time or zone, held as midnight UTC so that the
+/// number of days between two of them is always whole, even across a 23- or
+/// 25-hour day.
+DateTime dayOf(DateTime wall) => DateTime.utc(wall.year, wall.month, wall.day);
+
+DateTime addDays(DateTime day, int days) =>
+    DateTime.utc(day.year, day.month, day.day + days);
+
+int daysBetween(DateTime from, DateTime to) => to.difference(from).inDays;
+
+/// Reads "2027-01-04", refusing dates that do not exist.
+DateTime parseDay(String text) {
+  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(text);
+  if (match == null) throw const FormatException('Invalid date');
+  final day = DateTime.utc(
+    int.parse(match[1]!),
+    int.parse(match[2]!),
+    int.parse(match[3]!),
+  );
+  if (dayKey(day) != text) throw const FormatException('Invalid date');
+  return day;
+}
+
+/// [day] of a month, or that month's last day when it is shorter. [month] may
+/// run past December.
+DateTime dayInMonth(int year, int month, int day) {
+  final last = DateTime.utc(year, month + 1, 0);
+  return day > last.day ? last : DateTime.utc(last.year, last.month, day);
+}
+
+/// An instant as it is written to files: UTC, to the millisecond.
+String stamp(DateTime instant) => DateTime.fromMillisecondsSinceEpoch(
+  instant.millisecondsSinceEpoch,
+  isUtc: true,
+).toIso8601String();
+
+DateTime parseStamp(Object? text) {
+  final value = DateTime.parse(text as String);
+  if (!value.isUtc) throw const FormatException('Invalid timestamp');
+  return value;
+}
+
+/// "Monday, 4 January 2027".
+String longDate(DateTime day) =>
+    '${longWeekdays[day.weekday - 1]}, ${plainDate(day)}';
+
+/// "4 January 2027".
+String plainDate(DateTime day) =>
+    '${day.day} ${months[day.month - 1]} ${day.year}';
+
+/// "5 days", "2 days 6 h", "6 h 30 min".
+String durationLabel(Duration value) {
+  final minutes = (value.inSeconds / 60).round();
+  final days = minutes ~/ (24 * 60);
+  final hours = minutes % (24 * 60) ~/ 60, rest = minutes % 60;
+  if (days > 0) {
+    // Rounded to the hour here, so the parts have to be worked out together.
+    final total = (minutes / 60).round();
+    final d = total ~/ 24, h = total % 24;
+    return '$d ${d == 1 ? 'day' : 'days'}${h == 0 ? '' : ' $h h'}';
+  }
+  if (hours > 0) return '$hours h${rest == 0 ? '' : ' $rest min'}';
+  return '$rest min';
+}

@@ -61,13 +61,15 @@ class ToolboxWidget : AppWidgetProvider() {
         }
 
         /** Called by the app whenever the data folder or an app's file changes. */
-        fun configure(context: Context, folder: String?, tasks: String?, media: String?) {
+        fun configure(context: Context, folder: String?, tasks: String?, media: String?, daymark: String?, meigen: String?) {
             prefs(context).edit()
                 .putString("folder", folder)
                 .putString("tasks", tasks)
                 .putString("media", media)
+                .putString("daymark", daymark)
+                .putString("meigen", meigen)
                 .apply()
-            refresh(context)
+            Widgets.refresh(context)
         }
 
         /** Redraws every widget from the files. */

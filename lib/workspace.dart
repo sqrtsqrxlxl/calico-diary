@@ -9,8 +9,12 @@ import 'model.dart';
 import 'apps/plain_tasks/storage.dart' as tasks;
 import 'apps/plain_tasks/controller.dart';
 import 'apps/media_log/controller.dart';
+import 'apps/daymark/controller.dart';
+import 'apps/tally/controller.dart';
+import 'apps/meigen/controller.dart';
+import 'document_controller.dart';
 
-enum PersonalApp { kronoblok, tasks, media }
+enum PersonalApp { kronoblok, tasks, media, daymark, tally, meigen }
 
 class AppWorkspace extends ChangeNotifier {
   AppWorkspace({this.settingsFile, this.support, this.directory});
@@ -42,6 +46,7 @@ class AppWorkspace extends ChangeNotifier {
           workspace.bindings[app] = path;
         }
       }
+      workspace._syncWidget();
     } else {
       final old = File('${support.path}/settings.json');
       if (await old.exists()) {
@@ -59,6 +64,22 @@ class AppWorkspace extends ChangeNotifier {
   Future<void> use(DataDirectory next, {bool persist = true}) async {
     final found = <DataEntry>[];
     final matches = {for (final app in PersonalApp.values) app: <String>[]};
+    // The JSON files of the apps that name themselves in them.
+    const named = {
+      'media_log': PersonalApp.media,
+      'kronoblok': PersonalApp.kronoblok,
+      'daymark': PersonalApp.daymark,
+      'tally': PersonalApp.tally,
+    };
+    // Where a file that cannot be read is still known by its name, so that it
+    // is reported rather than replaced.
+    const usual = {
+      'media-log.json': PersonalApp.media,
+      'mochalist.json': PersonalApp.media,
+      'kronoblok.json': PersonalApp.kronoblok,
+      'daymark.json': PersonalApp.daymark,
+      'tally.json': PersonalApp.tally,
+    };
     final legacy = <String>[];
     Future<void> scan(String path, int depth, {bool inspect = true}) async {
       final children = await next.list(path);
@@ -98,23 +119,16 @@ class AppWorkspace extends ChangeNotifier {
             final value = jsonDecode(
               source.startsWith('\uFEFF') ? source.substring(1) : source,
             );
-            if (value is Map && value['app'] == 'media_log') {
-              matches[PersonalApp.media]!.add(entry.path);
-            }
-            if (value is Map && value['app'] == 'kronoblok') {
-              matches[PersonalApp.kronoblok]!.add(entry.path);
+            if (value is Map && named[value['app']] != null) {
+              matches[named[value['app']]]!.add(entry.path);
             }
           } catch (_) {
-            if ({
-              'media-log.json',
-              'mochalist.json',
-            }.contains(entry.name.toLowerCase())) {
-              matches[PersonalApp.media]!.add(entry.path);
-            }
-            if (entry.name.toLowerCase() == 'kronoblok.json') {
-              matches[PersonalApp.kronoblok]!.add(entry.path);
+            if (usual[entry.name.toLowerCase()] case final app?) {
+              matches[app]!.add(entry.path);
             }
           }
+        } else if (entry.name.toLowerCase() == 'meigen.md') {
+          matches[PersonalApp.meigen]!.add(entry.path);
         } else if (entry.path.toLowerCase().endsWith('.txt') &&
             !entry.name.contains('sync-conflict')) {
           final source = await next.read(entry.path);
@@ -161,6 +175,8 @@ class AppWorkspace extends ChangeNotifier {
         folder: directory?.location,
         tasks: file(PersonalApp.tasks),
         media: file(PersonalApp.media),
+        daymark: file(PersonalApp.daymark),
+        meigen: file(PersonalApp.meigen),
       ),
     );
   }
@@ -170,17 +186,22 @@ class AppWorkspace extends ChangeNotifier {
     final previous = Map<PersonalApp, String>.from(bindings);
     await use(directory!, persist: false);
     bindings.addAll(previous);
+    _syncWidget();
   }
 
   String defaultPath(PersonalApp app) {
-    if (app == PersonalApp.media) return 'MochaList/mochalist.json';
     if (app == PersonalApp.kronoblok && legacyEventPaths.length == 1) {
       final parent = legacyEventPaths.single.split('/')..removeLast();
       return [...parent, 'kronoblok.json'].join('/');
     }
-    return app == PersonalApp.kronoblok
-        ? 'Kronoblok/kronoblok.json'
-        : 'Plain Tasks/tasks.txt';
+    return switch (app) {
+      PersonalApp.kronoblok => 'Kronoblok/kronoblok.json',
+      PersonalApp.tasks => 'Plain Tasks/tasks.txt',
+      PersonalApp.media => 'MochaList/mochalist.json',
+      PersonalApp.daymark => 'Daymark/daymark.json',
+      PersonalApp.tally => 'Tally/tally.json',
+      PersonalApp.meigen => 'Meigen/meigen.md',
+    };
   }
 
   Future<void> remember(PersonalApp app, String path) async {
@@ -301,6 +322,30 @@ class AppWorkspace extends ChangeNotifier {
       rethrow;
     }
   }
+
+  /// Opens the file of one of the apps built on [DocumentController].
+  Future<C> _openDocument<C extends DocumentController<Object?>>(
+    PersonalApp app,
+    String path,
+    C Function(DataFile file) create,
+  ) async {
+    final controller = create(DataFile(directory!, path));
+    try {
+      await controller.initialize(createIfMissing: !bindings.containsKey(app));
+      await remember(app, path);
+      return controller;
+    } catch (_) {
+      controller.dispose();
+      rethrow;
+    }
+  }
+
+  Future<DaymarkController> openDaymark(String path) =>
+      _openDocument(PersonalApp.daymark, path, DaymarkController.new);
+  Future<TallyController> openTally(String path) =>
+      _openDocument(PersonalApp.tally, path, TallyController.new);
+  Future<MeigenController> openMeigen(String path) =>
+      _openDocument(PersonalApp.meigen, path, MeigenController.new);
 
   Future<TodoController> openTasks(String path) async {
     final file = DataFile(directory!, path);

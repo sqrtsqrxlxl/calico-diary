@@ -8,6 +8,10 @@ import 'reminder.dart';
 import 'workspace.dart';
 import 'apps/plain_tasks/main.dart' as tasks;
 import 'apps/media_log/view.dart';
+import 'apps/daymark/view.dart';
+import 'apps/tally/view.dart';
+import 'apps/meigen/view.dart';
+import 'tool_page.dart';
 
 class ToolboxApp extends StatelessWidget {
   const ToolboxApp({super.key, this.workspace});
@@ -252,31 +256,36 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _followReminder();
+    if (state == AppLifecycleState.resumed) _followLaunch();
   }
 
-  /// Goes to Kronoblok if the app was opened by tapping its reminder.
-  Future<void> _followReminder() async {
+  /// Goes where a tapped reminder or home-screen widget points: Kronoblok, or
+  /// one entry of another app, written as `daymark/<ID>`.
+  Future<void> _followLaunch() async {
     if (workspace?.directory == null) return;
-    if (await takeLaunchTarget() != PersonalApp.kronoblok.name) return;
-    if (!mounted || current == PersonalApp.kronoblok) return;
+    final target = await takeLaunchTarget();
+    final app = PersonalApp.values
+        .where((app) => app.name == target?.split('/').first)
+        .firstOrNull;
+    if (target == null || app == null || !mounted) return;
+    if (current == app) {
+      launchEntry.value = target;
+      return;
+    }
     if (current != null) {
-      // Leave another app only from its main screen: an open dialog or sheet
-      // may hold something half typed.
+      // Leave another app only from one of its screens: an open dialog or
+      // sheet may hold something half typed.
       final navigator = Navigator.of(context);
-      Route<void>? top;
-      navigator.popUntil((route) {
-        top = route;
-        return true;
-      });
-      if (top is! PageRoute) return;
-      navigator.pop();
+      if (topRoute(navigator) is! PageRoute) return;
+      navigator.popUntil((route) => route.isFirst);
       while (busy) {
         await Future<void>.delayed(const Duration(milliseconds: 50));
         if (!mounted) return;
       }
     }
-    await _open(PersonalApp.kronoblok);
+    // Picked up by the app once it is on screen.
+    launchEntry.value = target.contains('/') ? target : null;
+    await _open(app);
   }
 
   Future<void> _load() async {
@@ -286,7 +295,7 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
       setState(() {
         workspace = loaded;
       });
-      await _followReminder();
+      await _followLaunch();
     } catch (e) {
       final support = await appSupportDirectory();
       if (!mounted) return;
@@ -365,69 +374,95 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
     });
     var showFolders = false;
     try {
-      if (app == PersonalApp.kronoblok) {
-        final journal = await model.openJournal(path);
-        if (!mounted) {
-          journal.dispose();
-          return;
-        }
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (routeContext) => JournalHome(
-              journal: journal,
-              onApps: () => Navigator.pop(routeContext),
-              onDataFolder: () {
-                showFolders = true;
-                Navigator.pop(routeContext);
-              },
+      /// Shows an app until it is left, then lets go of its file once the
+      /// closing animation no longer draws from it.
+      Future<void> show(
+        ChangeNotifier controller,
+        Widget Function(VoidCallback onApps, VoidCallback onDataFolder) home,
+      ) async {
+        if (mounted) {
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (routeContext) =>
+                  home(() => Navigator.pop(routeContext), () {
+                    showFolders = true;
+                    Navigator.pop(routeContext);
+                  }),
             ),
-          ),
-        );
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-        journal.dispose();
-      } else if (app == PersonalApp.tasks) {
-        final controller = await model.openTasks(path);
-        if (!mounted) {
-          controller.dispose();
-          return;
+          );
+          // An offer to undo means nothing once its app is closed.
+          if (mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          await Future<void>.delayed(const Duration(milliseconds: 300));
         }
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (routeContext) => Theme(
+        controller.dispose();
+      }
+
+      switch (app) {
+        case PersonalApp.kronoblok:
+          final journal = await model.openJournal(path);
+          await show(
+            journal,
+            (onApps, onDataFolder) => JournalHome(
+              journal: journal,
+              onApps: onApps,
+              onDataFolder: onDataFolder,
+            ),
+          );
+        case PersonalApp.tasks:
+          final controller = await model.openTasks(path);
+          await show(
+            controller,
+            (onApps, onDataFolder) => Theme(
               data: tasks.plainTasksTheme,
               child: tasks.TaskHome(
                 controller: controller,
-                onApps: () => Navigator.pop(routeContext),
-                onDataFolder: () {
-                  showFolders = true;
-                  Navigator.pop(routeContext);
-                },
+                onApps: onApps,
+                onDataFolder: onDataFolder,
               ),
             ),
-          ),
-        );
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-        controller.dispose();
-      } else {
-        final controller = await model.openMedia(path);
-        if (!mounted) {
-          controller.dispose();
-          return;
-        }
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (routeContext) => MediaLogHome(
+          );
+        case PersonalApp.media:
+          final controller = await model.openMedia(path);
+          await show(
+            controller,
+            (onApps, onDataFolder) => MediaLogHome(
               controller: controller,
-              onApps: () => Navigator.pop(routeContext),
-              onDataFolder: () {
-                showFolders = true;
-                Navigator.pop(routeContext);
-              },
+              onApps: onApps,
+              onDataFolder: onDataFolder,
             ),
-          ),
-        );
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-        controller.dispose();
+          );
+        case PersonalApp.daymark:
+          final controller = await model.openDaymark(path);
+          await show(
+            controller,
+            (onApps, onDataFolder) => DaymarkHome(
+              controller: controller,
+              onApps: onApps,
+              onDataFolder: onDataFolder,
+            ),
+          );
+          // A picture left behind does no harm, so this never gets in the way.
+          await controller.tidyImages().catchError((Object _) {});
+        case PersonalApp.tally:
+          final controller = await model.openTally(path);
+          await show(
+            controller,
+            (onApps, onDataFolder) => TallyHome(
+              controller: controller,
+              onApps: onApps,
+              onDataFolder: onDataFolder,
+            ),
+          );
+        case PersonalApp.meigen:
+          final controller = await model.openMeigen(path);
+          await show(
+            controller,
+            (onApps, onDataFolder) => MeigenHome(
+              controller: controller,
+              onApps: onApps,
+              onDataFolder: onDataFolder,
+            ),
+          );
       }
     } catch (e) {
       if (mounted) {
@@ -450,11 +485,33 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
     PersonalApp.kronoblok: 'Kronoblok',
     PersonalApp.tasks: 'Plain Tasks',
     PersonalApp.media: 'MochaList',
+    PersonalApp.daymark: 'Daymark',
+    PersonalApp.tally: 'Tally',
+    PersonalApp.meigen: 'Meigen',
   };
   static const _blurbs = {
     PersonalApp.kronoblok: 'Colour in your day, half an hour at a time',
     PersonalApp.tasks: 'A to-do list kept in one plain text file',
     PersonalApp.media: 'Books, films and shows to get to, and what you thought',
+    PersonalApp.daymark: 'Days until a date, or since you last did something',
+    PersonalApp.tally: 'How much, how many',
+    PersonalApp.meigen: 'One line an hour, in the margin',
+  };
+  static const _icons = {
+    PersonalApp.kronoblok: Icons.grid_view_rounded,
+    PersonalApp.tasks: Icons.check_rounded,
+    PersonalApp.media: Icons.local_cafe_rounded,
+    PersonalApp.daymark: Icons.event_rounded,
+    PersonalApp.tally: Icons.exposure_rounded,
+    PersonalApp.meigen: Icons.format_quote_rounded,
+  };
+  static Map<PersonalApp, Color> get _colours => {
+    PersonalApp.kronoblok: kronoblokColor,
+    PersonalApp.tasks: tasksColor,
+    PersonalApp.media: mochaColor,
+    PersonalApp.daymark: daymarkColor,
+    PersonalApp.tally: tallyColor,
+    PersonalApp.meigen: meigenColor,
   };
 
   /// The side menu: the app's own name and its settings.
@@ -612,7 +669,7 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
+            constraints: const BoxConstraints(maxWidth: 820),
             child: model == null
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(
@@ -720,28 +777,17 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
                             }),
                           ),
                         ),
-                      _AppCard(
-                        title: 'Kronoblok',
-                        subtitle: _blurbs[PersonalApp.kronoblok]!,
-                        icon: Icons.grid_view_rounded,
-                        color: kronoblokColor,
-                        onTap: busy ? null : () => _open(PersonalApp.kronoblok),
-                      ),
-                      const SizedBox(height: 14),
-                      _AppCard(
-                        title: 'Plain Tasks',
-                        subtitle: _blurbs[PersonalApp.tasks]!,
-                        icon: Icons.check_rounded,
-                        color: tasksColor,
-                        onTap: busy ? null : () => _open(PersonalApp.tasks),
-                      ),
-                      const SizedBox(height: 14),
-                      _AppCard(
-                        title: 'MochaList',
-                        subtitle: _blurbs[PersonalApp.media]!,
-                        icon: Icons.local_cafe_rounded,
-                        color: mochaColor,
-                        onTap: busy ? null : () => _open(PersonalApp.media),
+                      _AppGrid(
+                        children: [
+                          for (final app in PersonalApp.values)
+                            _AppCard(
+                              title: _names[app]!,
+                              subtitle: _blurbs[app]!,
+                              icon: _icons[app]!,
+                              color: _colours[app]!,
+                              onTap: busy ? null : () => _open(app),
+                            ),
+                        ],
                       ),
                     ],
                   ),
@@ -750,6 +796,46 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
       ),
     );
   }
+}
+
+/// The apps in rows of two on a phone. Wide windows fit three to a row, and
+/// very large text gets a row for each app rather than broken words.
+class _AppGrid extends StatelessWidget {
+  const _AppGrid({required this.children});
+  final List<Widget> children;
+  static const _gap = 14.0;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final scale = MediaQuery.textScalerOf(context).scale(20) / 20;
+      final columns = ((constraints.maxWidth + _gap) / (145 * scale + _gap))
+          .floor()
+          .clamp(1, constraints.maxWidth >= 620 ? 3 : 2);
+      return Column(
+        children: [
+          for (var i = 0; i < children.length; i += columns) ...[
+            if (i > 0) const SizedBox(height: _gap),
+            // As tall as its tallest card, so nothing is ever cut off.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var c = 0; c < columns; c++) ...[
+                    if (c > 0) const SizedBox(width: _gap),
+                    Expanded(
+                      child: i + c < children.length
+                          ? children[i + c]
+                          : const SizedBox(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    },
+  );
 }
 
 class _AppCard extends StatelessWidget {
@@ -768,47 +854,29 @@ class _AppCard extends StatelessWidget {
   Widget build(BuildContext context) => SoftCard(
     onTap: onTap,
     radius: 28,
-    padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-    child: Row(
+    padding: const EdgeInsets.fromLTRB(16, 18, 14, 18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 58,
-          height: 58,
+          width: 54,
+          height: 54,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          child: Icon(icon, color: Colors.white, size: 27),
+          child: Icon(icon, color: Colors.white, size: 26),
         ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.4,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13.5, height: 1.35, color: muted),
-              ),
-            ],
+        const SizedBox(height: 14),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
           ),
         ),
-        const SizedBox(width: 8),
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.12),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(Icons.arrow_forward_rounded, size: 18, color: color),
+        const SizedBox(height: 3),
+        Text(
+          subtitle,
+          style: TextStyle(fontSize: 13, height: 1.35, color: muted),
         ),
       ],
     ),

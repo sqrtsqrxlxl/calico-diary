@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_description">My Day or any Plain Tasks folder to tick off and add to, or your MochaList.</string>
+    <string name="daymark_widget_description">One daymark and how many days it is away.</string>
+    <string name="daymark_list_widget_description">The daymarks you choose, in your order.</string>
+    <string name="meigen_widget_description">One of your saved lines, picked at random.</string>
 </resources>

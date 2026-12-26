@@ -8,11 +8,13 @@ import 'model.dart';
 const storageChannel = MethodChannel('app.kronoblok/storage');
 
 /// Tells the Android home-screen widget where the data folder is and which
-/// files Plain Tasks and MochaList use. Elsewhere it does nothing.
+/// files the apps use. Elsewhere it does nothing.
 Future<void> configureHomeWidget({
   String? folder,
   String? tasks,
   String? media,
+  String? daymark,
+  String? meigen,
 }) async {
   if (!Platform.isAndroid) return;
   try {
@@ -20,6 +22,8 @@ Future<void> configureHomeWidget({
       'folder': folder,
       'tasks': tasks,
       'media': media,
+      'daymark': daymark,
+      'meigen': meigen,
     });
   } catch (_) {}
 }
@@ -81,6 +85,12 @@ abstract class DataDirectory {
   Future<List<DataEntry>> list([String path = '']);
   Future<String?> read(String path);
   Future<void> write(String path, String contents, {required String? expected});
+
+  /// A picture's bytes, or null when it is missing.
+  Future<Uint8List?> readBytes(String path);
+
+  /// Saves a new file; one that is already there is never replaced.
+  Future<void> writeBytes(String path, Uint8List bytes);
 
   /// Deletes a file, or a folder only when it is already empty. A missing
   /// entry is not an error; a folder with contents is never removed.
@@ -178,6 +188,31 @@ class DiskDirectory extends DataDirectory {
   }
 
   @override
+  Future<Uint8List?> readBytes(String path) async {
+    validateDataPath(path);
+    final file = File(_path(path));
+    return await file.exists() ? file.readAsBytes() : null;
+  }
+
+  @override
+  Future<void> writeBytes(String path, Uint8List bytes) async {
+    validateDataPath(path);
+    if (!await Directory(location).exists()) {
+      throw const FileSystemException('Data folder is unavailable');
+    }
+    final file = File(_path(path));
+    if (await file.exists()) throw const DataChanged();
+    await file.parent.create(recursive: true);
+    final temp = File('${file.path}.${newId()}.tmp');
+    try {
+      await temp.writeAsBytes(bytes, flush: true);
+      await temp.rename(file.path);
+    } finally {
+      if (await temp.exists()) await temp.delete();
+    }
+  }
+
+  @override
   Future<void> remove(String path) async {
     validateDataPath(path);
     final target = _path(path);
@@ -245,6 +280,25 @@ class AndroidDirectory extends DataDirectory {
   }
 
   @override
+  Future<Uint8List?> readBytes(String path) {
+    validateDataPath(path);
+    return storageChannel.invokeMethod<Uint8List>('readBytes', {
+      'uri': location,
+      'path': path,
+    });
+  }
+
+  @override
+  Future<void> writeBytes(String path, Uint8List bytes) async {
+    validateDataPath(path);
+    await storageChannel.invokeMethod('writeBytes', {
+      'uri': location,
+      'path': path,
+      'bytes': bytes,
+    });
+  }
+
+  @override
   Future<void> remove(String path) async {
     validateDataPath(path);
     await storageChannel.invokeMethod('removeEntry', {
@@ -262,6 +316,52 @@ class DataFile {
   Future<String?> read() => directory.read(path);
   Future<void> write(String contents, {required String? expected}) =>
       directory.write(path, contents, expected: expected);
+}
+
+/// A picture chosen on this device, ready to copy into the data folder.
+class PickedImage {
+  const PickedImage(this.extension, this.bytes);
+
+  /// `jpg`, `png`, `webp`, `gif` or `bmp`, from what the file really holds.
+  final String extension;
+  final Uint8List bytes;
+
+  static const _largest = 20 * 1024 * 1024;
+
+  factory PickedImage.check(Uint8List bytes) {
+    if (bytes.length > _largest) {
+      throw const FormatException('That picture is larger than 20 MB.');
+    }
+    bool starts(List<int> head, [int at = 0]) =>
+        bytes.length >= at + head.length &&
+        [
+          for (var i = 0; i < head.length; i++) bytes[at + i] == head[i],
+        ].every((same) => same);
+    final extension = starts([0xff, 0xd8, 0xff])
+        ? 'jpg'
+        : starts([0x89, 0x50, 0x4e, 0x47])
+        ? 'png'
+        : starts('GIF8'.codeUnits)
+        ? 'gif'
+        : starts('RIFF'.codeUnits) && starts('WEBP'.codeUnits, 8)
+        ? 'webp'
+        : starts('BM'.codeUnits)
+        ? 'bmp'
+        : throw const FormatException(
+            'Choose a JPEG, PNG, WebP, GIF or BMP picture.',
+          );
+    return PickedImage(extension, bytes);
+  }
+}
+
+/// Lets the person choose a picture. Null when they choose none. Android hands
+/// over the picture itself, made a sensible size; Windows gives its path.
+Future<PickedImage?> pickImage() async {
+  final result = await storageChannel.invokeMethod<Object>('pickImage');
+  if (result == null) return null;
+  return PickedImage.check(
+    result is Uint8List ? result : await File(result as String).readAsBytes(),
+  );
 }
 
 Future<Directory> appSupportDirectory() async =>

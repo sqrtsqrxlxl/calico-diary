@@ -96,6 +96,36 @@ class DataTree(private val resolver: ContentResolver) {
         return if (document == null || document.directory) null else read(document.uri)
     }
 
+    /** The bytes of [path] inside [location], a tree URI or a folder path. Null when it is missing. */
+    fun readBytes(location: String, path: String): ByteArray? {
+        val parts = components(path)
+        if (!location.startsWith("content:")) {
+            val file = File(location, parts.joinToString(File.separator))
+            return if (file.isFile) file.readBytes() else null
+        }
+        val document = find(Uri.parse(location), parts)
+        return if (document == null || document.directory) null
+            else requireNotNull(resolver.openInputStream(document.uri)).use { it.readBytes() }
+    }
+
+    /** Saves a new file. One that is already there is never replaced. */
+    fun createBytes(tree: Uri, path: String, bytes: ByteArray) {
+        val parts = components(path)
+        require(parts.isNotEmpty())
+        val folder = requireNotNull(resolveDirectory(tree, root(tree), parts.dropLast(1), true))
+        if (children(tree, folder).any { it.name == parts.last() }) throw DataChanged()
+        val temporary = requireNotNull(DocumentsContract.createDocument(resolver, folder,
+            "application/octet-stream", ".myapps-${UUID.randomUUID()}.tmp"))
+        var published = false
+        try {
+            requireNotNull(resolver.openOutputStream(temporary, "wt")).use { it.write(bytes) }
+            requireNotNull(DocumentsContract.renameDocument(resolver, temporary, parts.last())) { "Cannot save the picture" }
+            published = true
+        } finally {
+            if (!published) try { DocumentsContract.deleteDocument(resolver, temporary) } catch (_: Exception) {}
+        }
+    }
+
     /** Replaces [path] only if it still holds [expected]; otherwise throws [DataChanged]. */
     fun writeFile(location: String, path: String, expected: String, contents: String) {
         val parts = components(path)

@@ -413,6 +413,9 @@ Color get inkOnLight => palette.dark ? const Color(0xff1c1820) : palette.ink;
 Color get kronoblokColor => palette.accent;
 Color get tasksColor => palette.primary;
 Color get mochaColor => palette.third;
+Color get daymarkColor => Color.lerp(palette.accent, palette.primary, .5)!;
+Color get tallyColor => Color.lerp(palette.third, palette.primary, .45)!;
+Color get meigenColor => Color.lerp(palette.accent, palette.danger, .4)!;
 
 /// Soft shadow for cards, tinted with the primary colour so it reads warm.
 List<BoxShadow> get cardShadow => [

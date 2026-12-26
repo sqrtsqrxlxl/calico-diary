@@ -73,24 +73,35 @@ bool FlutterWindow::OnCreate() {
       CoTaskMemFree(path);
       directory += L"\\Kronoblok";
       result->Success(flutter::EncodableValue(Utf8FromUtf16(directory.c_str())));
-    } else if (call.method_name() == "pickFolder") {
+    } else if (call.method_name() == "pickFolder" ||
+               call.method_name() == "pickImage") {
+      const bool folder = call.method_name() == "pickFolder";
       IFileOpenDialog* dialog = nullptr;
       HRESULT hr = CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER,
                                    IID_PPV_ARGS(&dialog));
       if (FAILED(hr)) {
-        result->Error("picker", "Cannot open folder picker");
+        result->Error("picker", "Cannot open the picker");
         return;
       }
       DWORD options = 0;
       dialog->GetOptions(&options);
-      dialog->SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
-      dialog->SetTitle(L"My App Data folder");
-      dialog->SetOkButtonLabel(L"Use folder");
+      if (folder) {
+        dialog->SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
+        dialog->SetTitle(L"My App Data folder");
+        dialog->SetOkButtonLabel(L"Use folder");
+      } else {
+        const COMDLG_FILTERSPEC pictures[] = {
+            {L"Pictures", L"*.jpg;*.jpeg;*.png;*.webp;*.gif;*.bmp"}};
+        dialog->SetFileTypes(1, pictures);
+        dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST);
+        dialog->SetTitle(L"Choose a picture");
+        dialog->SetOkButtonLabel(L"Use picture");
+      }
       hr = dialog->Show(GetHandle());
       if (hr == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
         result->Success();
       } else if (FAILED(hr)) {
-        result->Error("picker", "Folder selection failed");
+        result->Error("picker", "Nothing could be selected");
       } else {
         IShellItem* item = nullptr;
         hr = dialog->GetResult(&item);
@@ -100,7 +111,8 @@ bool FlutterWindow::OnCreate() {
           result->Success(flutter::EncodableValue(Utf8FromUtf16(path)));
           CoTaskMemFree(path);
         } else {
-          result->Error("picker", "Cannot access the selected folder");
+          result->Error("picker", folder ? "Cannot access the selected folder"
+                                         : "Cannot open the selected picture");
         }
         if (item) item->Release();
       }
