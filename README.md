@@ -1,8 +1,10 @@
-# calico
+# Calico
 
-calico is a diary for Android and Windows. If you're wondering what sort of diary, I had a paper one in mind. The kind with a weekly timetable, a few pages for lists and a little space in the margin.
+Calico is a diary for Android and Windows. If you're wondering what sort of diary, I had a paper one in mind. The kind with a weekly timetable, a few pages for lists and a little space in the margin.
 
-I made it for my own use. It started with Kronoblok, and I kept finding things I wanted to put in the same diary.
+I started with Kronoblok and kept finding things I wanted to put in the same diary.
+
+> I vibe-coded the whole app with Claude Code. I describe what I want and test the results. Claude writes the code and tests. I also use AI to help with the documentation.
 
 ## What's in it?
 
@@ -15,9 +17,9 @@ I made it for my own use. It started with Kronoblok, and I kept finding things I
 | **Tally** | Count up or down by a step you choose. You can correct individual entries later. |
 | **Meigen** | Write one line an hour in the margin. I think that's a fairly generous allowance for memorable remarks. |
 
-## Using calico
+## Using Calico
 
-Choose **Data folder** when you first open calico. If you're starting from scratch, an empty folder will do. Each tool creates its files the first time you use it. If you already have a diary, just select the folder it's in.
+Choose **Data folder** when you first open Calico. If you're starting from scratch, an empty folder will do. Each tool creates its files the first time you use it. If you already have a diary, just select the folder it's in.
 
 The interface follows your device language. You can choose English (UK), Simplified Chinese or Japanese under **Menu → Language**.
 
@@ -43,5 +45,3 @@ flutter run
 ```
 
 For file formats, tests and release builds, see the [technical notes](docs/technical-notes.md).
-
-I used Claude Code to write the code and tests. I specify how calico should work and check the results. I also use AI to help write the documentation.
