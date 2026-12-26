@@ -2,7 +2,7 @@
 
     python tools/make_cjk_fonts.py <folder with the three -VF.otf files>
 
-Needs fonttools. The originals (SIL Open Font License 1.1) are the CN, TW and
+Needs fonttools and skia-pathops. The originals (SIL Open Font License 1.1) are the CN, TW and
 JP archives of https://github.com/CyanoHao/Resource-Han-Rounded/releases,
 version 1.910. Each region keeps its own character shapes, and only the
 characters in everyday use there; the system's font draws anything rarer.
@@ -11,9 +11,13 @@ characters in everyday use there; the system's font draws anything rarer.
 import sys
 from pathlib import Path
 
+import pathops
 from fontTools import subset
 from fontTools.cffLib.CFF2ToCFF import convertCFF2ToCFF
+from fontTools.pens.t2CharStringPen import T2CharStringPen
+from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.removeOverlaps import removeOverlaps
 from fontTools.varLib import instancer
 
 OUT = Path(__file__).resolve().parent.parent / 'assets' / 'fonts'
@@ -52,6 +56,31 @@ REGIONS = {
     ),
     'JP': ('JP', double_byte('euc_jp', HIGH, HIGH)),
 }
+
+
+def merge_strokes(font):
+    """Joins the strokes of each character into one outline.
+
+    The original draws every stroke by itself, on top of the others. Flutter
+    leaves a hollow spot wherever two of them cross, above all in large text.
+    """
+    # This one loses strokes in the merge at its own size, but not at ten times
+    # that.
+    name = font.getBestCmap().get(ord('與'))
+    whole = pathops.Path()
+    if name:
+        glyphs = font.getGlyphSet()
+        pen = whole.getPen(glyphSet=glyphs)
+        glyphs[name].draw(TransformPen(pen, (10, 0, 0, 10, 0, 0)))
+        whole.simplify(fix_winding=True)
+    removeOverlaps(font, removeHinting=True)
+    if name:
+        strings = font['CFF '].cff[0].CharStrings
+        old = strings[name]
+        width = font['hmtx'][name][0] - old.private.nominalWidthX
+        pen = T2CharStringPen(width, None)
+        whole.draw(TransformPen(pen, (0.1, 0, 0, 0.1, 0, 0)))
+        strings[name] = pen.getCharString(old.private, old.globalSubrs)
 
 
 def main(source):
@@ -102,6 +131,10 @@ def main(source):
             target = OUT / f'CalicoRounded{region}-{weight}.otf'
             # The conversion renames the glyphs; the measurements still hold.
             font.recalcBBoxes = False
+            font.save(target)
+            # Read back first, so that the glyphs go by their new names.
+            font = TTFont(target, lazy=False, recalcBBoxes=False)
+            merge_strokes(font)
             font.save(target)
             print(target.name, len(font.getBestCmap()), target.stat().st_size)
 
