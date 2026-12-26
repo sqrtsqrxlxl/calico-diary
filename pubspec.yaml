@@ -1,7 +1,7 @@
 name: calico
 description: calico, a local-first personal app with time tracking, tasks, and MochaList.
 publish_to: none
-version: 0.5.2+23
+version: 1.1.0+24
 
 environment:
   sdk: ^3.12.2
