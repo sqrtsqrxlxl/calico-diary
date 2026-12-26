@@ -75,6 +75,12 @@ data class DayCount(val big: String, val small: String = "", val text: String = 
             else -> if (n == 1) R.string.widgetDayAgo else R.string.widgetDaysAgo
         }), Words.text(context, if (until) R.string.daymarkDaysLeft else R.string.daymarkDaysAgo, "n" to n))
 
+        /** A number and the unit after it, which Japanese writes without a space between. */
+        private fun counted(context: Context, n: Int, unit: String): DayCount {
+            val space = if (Words.context(context).getString(R.string.language) == "ja") "" else " "
+            return DayCount(number(n), unit, number(n) + space + unit)
+        }
+
         fun never(context: Context) = DayCount(Words.text(context, R.string.daymarkNoRecordYet))
 
         fun of(context: Context, offset: Int, countFirstDay: Boolean): DayCount {
@@ -99,7 +105,7 @@ data class DayCount(val big: String, val small: String = "", val text: String = 
             if (unit == "weeks" && to - from >= 7) {
                 val n = (to - from) / 7
                 val days = (to - from) % 7
-                return DayCount(number(n), Words.text(context, when {
+                return counted(context, n, Words.text(context, when {
                     days == 0 -> if (until) R.string.daymarkWeeksUntil else R.string.daymarkWeeksSince
                     else -> if (until) R.string.daymarkWeeksDaysUntil else R.string.daymarkWeeksDaysSince
                 }, "n" to n, "days" to days))
@@ -110,7 +116,7 @@ data class DayCount(val big: String, val small: String = "", val text: String = 
                 if (Civil.inMonth(y + years, m, d) > to) years--
                 if (years > 0) {
                     val days = to - Civil.inMonth(y + years, m, d)
-                    return DayCount(number(years), Words.text(context, when {
+                    return counted(context, years, Words.text(context, when {
                         days == 0 -> if (until) R.string.daymarkYearsUntil else R.string.daymarkYearsSince
                         else -> if (until) R.string.daymarkYearsDaysUntil else R.string.daymarkYearsDaysSince
                     }, "n" to years, "days" to days))

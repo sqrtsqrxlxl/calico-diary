@@ -91,8 +91,7 @@ String grouped(int n) =>
 
 /// How far away a daymark is, in the words shown on its card and widget.
 class DayCount {
-  const DayCount(this.big, [this.small = '', String? text])
-    : text = text ?? (small == '' ? big : '$big $small');
+  const DayCount(this.big, [this.small = '', String? text]) : _text = text;
 
   /// "9" or "Today": the part to read at a glance.
   final String big;
@@ -101,7 +100,13 @@ class DayCount {
   final String small;
 
   /// All of it as one phrase, in the order the language puts it.
-  final String text;
+  String get text {
+    if (_text != null) return _text;
+    if (small.isEmpty) return big;
+    return language == Language.japanese ? '$big$small' : '$big $small';
+  }
+
+  final String? _text;
 
   static DayCount get never => DayCount(tr.daymarkNoRecordYet);
 
@@ -539,7 +544,11 @@ class Daymark {
     final list = names.length == 1
         ? names.single
         : tr.daymarkWeekdayList(
-            days: names.take(names.length - 1).join(', '),
+            days: names.take(names.length - 1).join(switch (language) {
+              Language.english => ', ',
+              Language.chinese => '、',
+              Language.japanese => '・',
+            }),
             last: names.last,
           );
     return every == 1

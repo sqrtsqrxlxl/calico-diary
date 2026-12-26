@@ -18,7 +18,15 @@
     <string name="daymarkNoRecordYet" formatted="false">まだ記録なし</string>
     <string name="daymarkOrdinal" formatted="false">{n}日目</string>
     <string name="daymarkTodayOne" formatted="false">今日・1日目</string>
+    <string name="daymarkWeeksDaysSince" formatted="false">{n, plural, other{週間{days}日前}}</string>
+    <string name="daymarkWeeksDaysUntil" formatted="false">{n, plural, other{週間{days}日後}}</string>
+    <string name="daymarkWeeksSince" formatted="false">{n, plural, other{週間前}}</string>
+    <string name="daymarkWeeksUntil" formatted="false">{n, plural, other{週間後}}</string>
     <string name="daymarkWidgetList" formatted="false">Daymark 一覧</string>
+    <string name="daymarkYearsDaysSince" formatted="false">{n, plural, other{年{days}日前}}</string>
+    <string name="daymarkYearsDaysUntil" formatted="false">{n, plural, other{年{days}日後}}</string>
+    <string name="daymarkYearsSince" formatted="false">{n, plural, other{年前}}</string>
+    <string name="daymarkYearsUntil" formatted="false">{n, plural, other{年後}}</string>
     <string name="reminderChannel" formatted="false">Kronoblok のリマインダー</string>
     <string name="mediaInProgress" formatted="false">進行中</string>
     <string name="mediaWishList" formatted="false">気になる</string>

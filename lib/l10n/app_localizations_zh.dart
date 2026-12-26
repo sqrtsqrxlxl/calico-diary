@@ -1903,65 +1903,65 @@ class AppLocalizationsZh extends AppLocalizations {
   String get calendarMonth12 => '12月';
 
   @override
-  String get daymarkReset => 'Reset';
+  String get daymarkReset => '重置';
 
   @override
-  String get daymarkResettable => 'Resettable';
+  String get daymarkResettable => '允许重置';
 
   @override
   String daymarkResetDone({required String title}) {
-    return 'Reset “$title”';
+    return '已重置「$title」';
   }
 
   @override
-  String get daymarkMoreOften => 'More often';
+  String get daymarkMoreOften => '缩短间隔';
 
   @override
-  String get daymarkLessOften => 'Less often';
+  String get daymarkLessOften => '延长间隔';
 
   @override
-  String get daymarkShowAs => 'Show as';
+  String get daymarkShowAs => '显示方式';
 
   @override
-  String get daymarkStyleNumber => 'Number';
+  String get daymarkStyleNumber => '数字';
 
   @override
-  String get daymarkStyleBar => 'Bar';
+  String get daymarkStyleBar => '进度条';
 
   @override
-  String get daymarkStyleBlocks => 'Blocks';
+  String get daymarkStyleBlocks => '方格';
 
   @override
-  String get daymarkDaily => 'Daily';
+  String get daymarkDaily => '每天';
 
   @override
-  String get daymarkWeekly => 'Weekly';
+  String get daymarkWeekly => '每周';
 
   @override
-  String get daymarkUnitSeconds => 'Seconds';
+  String get daymarkUnitSeconds => '秒';
 
   @override
-  String get daymarkUnitMinutes => 'Minutes';
+  String get daymarkUnitMinutes => '分钟';
 
   @override
-  String get daymarkUnitHours => 'Hours';
+  String get daymarkUnitHours => '小时';
 
   @override
-  String get daymarkUnitDays => 'Days';
+  String get daymarkUnitDays => '天';
 
   @override
-  String get daymarkUnitWeeks => 'Weeks';
+  String get daymarkUnitWeeks => '周';
 
   @override
-  String get daymarkUnitYears => 'Years';
+  String get daymarkUnitYears => '年';
 
   @override
   String daymarkEveryDays({required int n}) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'Every $n days',
-      one: 'Every day',
+      other: '每 $n 天',
+      one: '每天',
     );
     return '$_temp0';
   }
@@ -1971,8 +1971,8 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'Every $n weeks',
-      one: 'Every week',
+      other: '每 $n 周',
+      one: '每周',
     );
     return '$_temp0';
   }
@@ -1982,8 +1982,8 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'Every $n months',
-      one: 'Every month',
+      other: '每 $n 个月',
+      one: '每月',
     );
     return '$_temp0';
   }
@@ -1993,15 +1993,15 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'Every $n years',
-      one: 'Every year',
+      other: '每 $n 年',
+      one: '每年',
     );
     return '$_temp0';
   }
 
   @override
   String daymarkEveryWeekday({required String days}) {
-    return 'Every $days';
+    return '每逢$days';
   }
 
   @override
@@ -2009,162 +2009,122 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'Every $n weeks',
-      one: 'Every week',
+      other: '每 $n 周',
+      one: '每周',
     );
-    return '$_temp0 on $days';
+    return '$_temp0（$days）';
   }
 
   @override
   String daymarkWeekdayList({required String days, required String last}) {
-    return '$days and $last';
+    return '$days和$last';
   }
 
   @override
-  String get emojiChoose => 'Choose an emoji';
+  String get emojiChoose => '选择表情符号';
 
   @override
-  String get emojiSearch => 'Search';
+  String get emojiSearch => '搜索';
 
   @override
-  String get emojiNoneFound => 'No emoji found';
+  String get emojiNoneFound => '未找到表情符号';
 
   @override
-  String get emojiNone => 'No emoji';
+  String get emojiNone => '无表情符号';
 
   @override
-  String get emojiSmileys => 'Smileys';
+  String get emojiSmileys => '笑脸';
 
   @override
-  String get emojiPeople => 'People';
+  String get emojiPeople => '人物';
 
   @override
-  String get emojiNature => 'Animals and nature';
+  String get emojiNature => '动物与自然';
 
   @override
-  String get emojiFood => 'Food and drink';
+  String get emojiFood => '食物与饮料';
 
   @override
-  String get emojiPlaces => 'Places and weather';
+  String get emojiPlaces => '地点与天气';
 
   @override
-  String get emojiActivities => 'Activities';
+  String get emojiActivities => '活动';
 
   @override
-  String get emojiObjects => 'Objects';
+  String get emojiObjects => '物品';
 
   @override
-  String get emojiSymbols => 'Symbols';
+  String get emojiSymbols => '符号';
 
   @override
-  String get meigenLook => 'Emoji, colour and pattern';
+  String get meigenLook => '表情、颜色和图案';
 
   @override
-  String get meigenPattern => 'Pattern';
+  String get meigenPattern => '图案';
 
   @override
-  String get meigenNoPattern => 'No pattern';
+  String get meigenNoPattern => '无图案';
 
   @override
-  String get patternDots => 'Dots';
+  String get patternDots => '波点';
 
   @override
-  String get patternStripes => 'Stripes';
+  String get patternStripes => '条纹';
 
   @override
-  String get patternGrid => 'Grid';
+  String get patternGrid => '网格';
 
   @override
-  String get patternWaves => 'Waves';
+  String get patternWaves => '波浪';
 
   @override
-  String get patternConfetti => 'Confetti';
+  String get patternConfetti => '彩纸屑';
 
   @override
   String daymarkSecondsUntil({required int n}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'seconds until',
-      one: 'second until',
-    );
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '秒后');
     return '$_temp0';
   }
 
   @override
   String daymarkSecondsSince({required int n}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'seconds since',
-      one: 'second since',
-    );
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '秒前');
     return '$_temp0';
   }
 
   @override
   String daymarkMinutesUntil({required int n}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'minutes until',
-      one: 'minute until',
-    );
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '分钟后');
     return '$_temp0';
   }
 
   @override
   String daymarkMinutesSince({required int n}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'minutes since',
-      one: 'minute since',
-    );
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '分钟前');
     return '$_temp0';
   }
 
   @override
   String daymarkHoursUntil({required int n}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'hours until',
-      one: 'hour until',
-    );
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '小时后');
     return '$_temp0';
   }
 
   @override
   String daymarkHoursSince({required int n}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'hours since',
-      one: 'hour since',
-    );
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '小时前');
     return '$_temp0';
   }
 
   @override
   String daymarkWeeksUntil({required int n}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'weeks until',
-      one: 'week until',
-    );
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '周后');
     return '$_temp0';
   }
 
   @override
   String daymarkWeeksSince({required int n}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'weeks since',
-      one: 'week since',
-    );
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '周前');
     return '$_temp0';
   }
 
@@ -2173,16 +2133,9 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'weeks',
-      one: 'week',
+      other: '周 $days 天后',
     );
-    String _temp1 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days days',
-      one: '1 day',
-    );
-    return '$_temp0 $_temp1 until';
+    return '$_temp0';
   }
 
   @override
@@ -2190,37 +2143,20 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'weeks',
-      one: 'week',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days days',
-      one: '1 day',
-    );
-    return '$_temp0 $_temp1 since';
-  }
-
-  @override
-  String daymarkYearsUntil({required int n}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'years until',
-      one: 'year until',
+      other: '周 $days 天前',
     );
     return '$_temp0';
   }
 
   @override
+  String daymarkYearsUntil({required int n}) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '年后');
+    return '$_temp0';
+  }
+
+  @override
   String daymarkYearsSince({required int n}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'years since',
-      one: 'year since',
-    );
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '年前');
     return '$_temp0';
   }
 
@@ -2229,16 +2165,9 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'years',
-      one: 'year',
+      other: '年 $days 天后',
     );
-    String _temp1 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days days',
-      one: '1 day',
-    );
-    return '$_temp0 $_temp1 until';
+    return '$_temp0';
   }
 
   @override
@@ -2246,15 +2175,8 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: 'years',
-      one: 'year',
+      other: '年 $days 天前',
     );
-    String _temp1 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days days',
-      one: '1 day',
-    );
-    return '$_temp0 $_temp1 since';
+    return '$_temp0';
   }
 }

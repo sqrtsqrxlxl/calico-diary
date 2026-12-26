@@ -142,10 +142,40 @@ void main() {
     expect(presetTags('Everyday').first.name, isNot('Sleep'));
   });
 
-  test('a message a language lacks falls back to English', () {
-    final words = jsonDecode(File('lib/l10n/app_en.arb').readAsStringSync());
+  test('every message is there in every language', () {
+    Set<String> keys(String id) => {
+      ...(jsonDecode(File('lib/l10n/app_$id.arb').readAsStringSync()) as Map)
+          .keys
+          .cast<String>()
+          .where((key) => !key.startsWith('@')),
+    };
+    for (final id in ['zh', 'ja']) {
+      expect(keys('en').difference(keys(id)), isEmpty, reason: id);
+    }
+  });
+
+  test('repeats and longer counts read naturally', () {
+    String repeat(int every, Set<int> days) => Daymark(
+      id: 'x',
+      title: 'x',
+      createdAt: '2026-12-01T00:00:00.000Z',
+      date: DateTime(2027, 1, 4),
+      repeat: Repeat.weekly,
+      every: every,
+      weekdays: days,
+    ).repeatLabel;
+    String count() =>
+        DayCount.of(13, CountUnit.weeks, until: true, days: 2).text;
+    String all() => [
+      repeat(1, {1}),
+      repeat(2, {1, 3, 5}),
+      repeat(1, {1, 2, 3, 4, 5, 6, 7}),
+      count(),
+    ].join(' | ');
     setLanguage(Language.chinese);
-    expect(tr.emojiSmileys, words['emojiSmileys']);
+    expect(all(), '每逢星期一 | 每 2 周（星期一、星期三和星期五） | 每天 | 13 周 2 天后');
+    setLanguage(Language.japanese);
+    expect(all(), '毎週月曜日 | 2週間ごと（月曜日・水曜日・金曜日） | 毎日 | 13週間2日後');
   });
 
   testWidgets('the language is chosen in the menu and applied at once', (
@@ -313,11 +343,23 @@ void main() {
         await home();
 
         await open('Daymark');
+        for (final unit in [tr.daymarkUnitWeeks, tr.daymarkUnitSeconds]) {
+          await tap(find.text(unit).first);
+          await look('daymark-unit');
+        }
+        await tap(find.text(tr.daymarkUnitDays).first);
         await tap(find.text('发布会').first);
         await look('daymark');
         await back();
         await tap(find.byTooltip(tr.daymarkAddDaymark).last);
         await look('add-daymark');
+        await tap(find.byType(Switch).first);
+        await tester.drag(
+          find.byType(SingleChildScrollView).last,
+          const Offset(0, -600),
+        );
+        await tester.pumpAndSettle();
+        await look('add-daymark-lower');
         await back();
         await home();
 
@@ -330,6 +372,9 @@ void main() {
         await open('Meigen');
         await tap(find.text('名言です。骨').first);
         await look('line');
+        await tap(find.text(tr.daymarkEmoji).last);
+        await look('emoji');
+        await back();
         await back();
         await home();
 

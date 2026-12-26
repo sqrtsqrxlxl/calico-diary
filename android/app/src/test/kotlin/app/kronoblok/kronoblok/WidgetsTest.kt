@@ -384,7 +384,11 @@ class WidgetsTest {
             }
             val file = File(folder, "Daymark/daymark.json")
             file.writeText(JSONObject(file.readText()).put("schema", 2).put("unit", "years").toString())
-            assertEquals("Nanomedicine exam 3 years 9 days until", count(50))
+            assertEquals("Nanomedicine exam 3 年9日後", count(50))
+            fun text() = DaymarkChoice.entries(context)!!.single().count(context, Widgets.today(), TimeZone.getDefault(), "years").text
+            assertEquals("3年9日後", text())
+            Words.choose(context, "zh")
+            assertEquals("3 年 9 天后", text())
             Words.choose(context, null)
             assertEquals("4 January 2027", meigen())
             org.robolectric.RuntimeEnvironment.setQualifiers("+zh-rCN")
