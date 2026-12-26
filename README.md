@@ -1,10 +1,8 @@
 # Calico
 
-Calico is a diary for Android and Windows. If you're wondering what sort of diary, I had a paper one in mind. The kind with a weekly timetable, a few pages for lists and a little space in the margin.
+Calico is a diary for Android and Windows, modelled on the sort of paper diary that has a weekly timetable and a few pages at the back for lists. I started with the timetable, which became Kronoblok. The other five tools came along as I found more things I wanted to keep in the same diary.
 
-I started with Kronoblok and kept finding things I wanted to put in the same diary.
-
-> I vibe-coded the whole app with Claude Code. I describe what I want and test the results. Claude writes the code and tests. I also use AI to help with the documentation.
+I've been vibe-coding the whole thing with Claude Code. I usually explain in my own words how I'd like something to work, try it out and go back to Claude with whatever I think needs changing. Claude has written all the code and tests that way, and I've had some help from AI with the documentation too.
 
 ## What's in it?
 
