@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'journey.dart';
 import 'model.dart';
 import 'portable.dart';
 import 'l10n/l10n.dart';
@@ -124,9 +125,17 @@ class Journal extends ChangeNotifier {
       )) {
         throw const FormatException();
       }
-      return decode(
+      final state = decode(
         jsonEncode({...value, 'app': 'kronoblok', 'tags': <Object>[]}),
       );
+      for (final entry in value['journeys'] as List? ?? const []) {
+        final journey = Journey.fromJson(Map<String, dynamic>.from(entry));
+        if (journey.month != month || state.journeys.containsKey(journey.id)) {
+          throw const FormatException();
+        }
+        state.journeys[journey.id] = journey;
+      }
+      return state;
     } catch (_) {
       throw FormatException(tr.fileCannotReadKronoblokDataForThe(month: month));
     }
@@ -238,6 +247,7 @@ class Journal extends ChangeNotifier {
     for (final entry in sources.entries) {
       final monthly = _monthState(entry.value, entry.key);
       loaded.slots.addAll(monthly.slots);
+      loaded.journeys.addAll(monthly.journeys);
       loaded.clock = max(loaded.clock, monthly.clock);
     }
     state = loaded;
@@ -313,16 +323,26 @@ class Journal extends ChangeNotifier {
     }
     final month = changes.first.key.substring(0, 7);
     if (changes.any(
-      (change) => change.kind != 'slot' || !change.key.startsWith('$month-'),
+      (change) => switch (change.kind) {
+        'slot' => !change.key.startsWith('$month-'),
+        'journey' => !change.key.startsWith('$month/'),
+        _ => true,
+      },
     )) {
       throw StateError(tr.fileAnActivityEditMustStayWithin);
     }
     final previous = _monthSources[month];
-    final slots = previous == null
-        ? <String, String>{}
-        : Map.of(_monthState(previous, month).slots);
+    final before = previous == null
+        ? JournalState([])
+        : _monthState(previous, month);
+    final slots = Map.of(before.slots), journeys = Map.of(before.journeys);
     for (final change in changes) {
-      if (change.value == null) {
+      if (change.kind == 'journey') {
+        final id = change.key.substring(8);
+        change.value == null
+            ? journeys.remove(id)
+            : journeys[id] = change.value as Journey;
+      } else if (change.value == null) {
         slots.remove(change.key);
       } else {
         slots[change.key] = change.value as String;
@@ -336,11 +356,17 @@ class Journal extends ChangeNotifier {
       'clock': clock,
       'month': month,
       'slots': slots,
+      // Left out until the month has one, so other months' files do not change.
+      if (journeys.isNotEmpty || before.journeys.isNotEmpty)
+        'journeys': [for (final journey in journeys.values) journey.toJson()],
     });
     final checked = _monthState(contents, month);
     await file.directory.write(monthPath(month), contents, expected: previous);
     state.slots.removeWhere((key, _) => key.startsWith('$month-'));
     state.slots.addAll(checked.slots);
+    state.journeys.removeWhere((_, journey) => journey.month == month);
+    state.journeys.addAll(checked.journeys);
+    state.replan();
     state.clock = clock;
     _monthSources[month] = contents;
   }
@@ -362,9 +388,103 @@ class Journal extends ChangeNotifier {
         if (_undo.length > 30) _undo.removeAt(0);
       });
 
+  /// Paints blocks anywhere on a page, which can run over two months.
+  Future<void> paintCells(Iterable<Cell> cells, String? tagId) =>
+      _serial(() async {
+        final changes = <Change>[];
+        final journeys = <String, Journey>{};
+        for (final cell in cells.toSet()) {
+          if (state.tagIn(cell) == tagId) continue;
+          switch (cell) {
+            case SlotCell(:final wall):
+              changes.add(Change('slot', wallKey(wall), tagId));
+            case JourneyCell(:final journey, :final index, :final aboard):
+              final now = journeys[journey] ?? state.journeys[journey];
+              if (now == null) continue;
+              Map<int, String> put(Map<int, String> tags) => {
+                for (final entry in tags.entries)
+                  if (entry.key != index) entry.key: entry.value,
+                index: ?tagId,
+              };
+              journeys[journey] = aboard
+                  ? now.copyWith(aboard: put(now.aboard))
+                  : now.copyWith(again: put(now.again));
+          }
+        }
+        await _apply([
+          ...changes,
+          for (final journey in journeys.values)
+            Change('journey', journey.key, journey),
+        ]);
+      });
+
+  /// Adds journeys, replaces those with the same ID, and removes [removed].
+  Future<void> saveJourneys(
+    Iterable<Journey> journeys, {
+    String? removed,
+    bool joined = false,
+  }) => _serial(() async {
+    await _apply(joined: joined, [
+      for (final journey in journeys) ...[
+        // Leaving in another month moves it to that month's file.
+        if (state.journeys[journey.id] case final before?
+            when before.month != journey.month)
+          Change('journey', before.key, null),
+        Change('journey', journey.key, journey),
+      ],
+      if (state.journeys[removed] case final journey?)
+        Change('journey', journey.key, null),
+    ]);
+  });
+
+  Object? _current(Change change) => change.kind == 'slot'
+      ? state.slots[change.key]
+      : switch (state.journeys[change.key.substring(8)]) {
+          final journey? when journey.key == change.key => journey,
+          _ => null,
+        };
+
+  /// Commits changes as one step to undo, one month's file at a time. With
+  /// [joined], they become part of the step before.
+  Future<void> _apply(List<Change> changes, {bool joined = false}) async {
+    if (changes.isEmpty) return;
+    final undo = <Change>[];
+    final before = {
+      for (final change in changes)
+        change: Change(change.kind, change.key, _current(change)),
+    };
+    try {
+      for (final month in _byMonth(changes)) {
+        await _commit(month);
+        undo.addAll(month.map((change) => before[change]!));
+      }
+    } finally {
+      if (undo.isNotEmpty) {
+        // Setting up a new journey is undone together with adding it.
+        final last = joined && _undo.isNotEmpty ? _undo.removeLast() : null;
+        final known = {for (final change in last ?? <Change>[]) change.key};
+        _undo.add([
+          ...undo.where((change) => !known.contains(change.key)),
+          ...?last,
+        ]);
+        if (_undo.length > 30) _undo.removeAt(0);
+      }
+    }
+  }
+
+  static Iterable<List<Change>> _byMonth(List<Change> changes) {
+    final months = <String, List<Change>>{};
+    for (final change in changes) {
+      (months[change.key.substring(0, 7)] ??= []).add(change);
+    }
+    return months.values;
+  }
+
   Future<void> undo() => _serial(() async {
     if (_undo.isEmpty) return;
-    await _commit(_undo.last);
+    for (final month in _byMonth(_undo.last)) {
+      await _commit(month);
+    }
     _undo.removeLast();
   });
   Future<void> saveTag(ActivityTag tag) =>

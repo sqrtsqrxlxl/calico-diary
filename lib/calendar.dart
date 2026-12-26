@@ -11,9 +11,27 @@ class LocalClock {
   DateTime local(DateTime instant) => instant.toLocal();
   DateTime today() => dayOf(local(now()));
 
+  /// How many minutes ahead of UTC the clocks here are at [instant].
+  int offsetAt(DateTime instant) {
+    final here = local(instant), utc = instant.toUtc();
+    return DateTime.utc(
+      here.year,
+      here.month,
+      here.day,
+      here.hour,
+      here.minute,
+      here.second,
+      here.millisecond,
+      here.microsecond,
+    ).difference(utc).inMinutes;
+  }
+
   /// The instant a calendar [day] begins here, [hour] hours into it.
-  DateTime startOf(DateTime day, [int hour = 0]) {
-    final wall = DateTime.utc(day.year, day.month, day.day, hour);
+  DateTime startOf(DateTime day, [int hour = 0]) =>
+      instantOf(DateTime.utc(day.year, day.month, day.day, hour));
+
+  /// The instant the clocks here read [wall], which is held as if it were UTC.
+  DateTime instantOf(DateTime wall) {
     var instant = wall;
     // The second pass is for a change of clocks in between. Where the clocks
     // skip this very time, the third goes to the moment they jump.
@@ -26,6 +44,7 @@ class LocalClock {
         here.hour,
         here.minute,
         here.second,
+        here.millisecond,
       );
       if (i == 2 && !shown.isBefore(wall)) break;
       instant = instant.add(wall.difference(shown));

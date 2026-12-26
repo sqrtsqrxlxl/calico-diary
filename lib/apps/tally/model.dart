@@ -10,22 +10,36 @@ class TallyChange {
     required this.id,
     required this.at,
     required this.amount,
+    this.offset,
     this.extra = const {},
   });
   final String id;
   final DateTime at;
   final Decimal amount;
+
+  /// How many minutes ahead of UTC the clocks were where it was made, so that
+  /// it stays on its day after a journey. Older changes have none
+  /// and are read by the clock here.
+  final int? offset;
   final Map<String, dynamic> extra;
+
+  /// The time on the wall where it was made.
+  DateTime wall(LocalClock clock) => offset == null
+      ? clock.local(at)
+      : at.toUtc().add(Duration(minutes: offset!));
+
   Map<String, dynamic> toJson() => {
     ...extra,
     'id': id,
     'at': stamp(at),
     'amount': '$amount',
+    'offset': ?offset,
   };
   factory TallyChange.fromJson(Map<String, dynamic> value) => TallyChange(
     id: value['id'] as String,
     at: parseStamp(value['at']),
     amount: _decimal(value['amount']),
+    offset: _offset(value['offset']),
     extra: value,
   );
 }
@@ -34,6 +48,10 @@ class TallyChange {
 Decimal _decimal(Object? value) => value is String || value is num
     ? Decimal.parse('$value')
     : throw FormatException(tr.tallyInvalidAmount);
+
+/// Anything that is not a real offset is ignored rather than losing the file.
+int? _offset(Object? value) =>
+    value is int && value.abs() <= 24 * 60 ? value : null;
 
 enum TallyPeriod {
   day,
@@ -78,7 +96,7 @@ class Counter {
   }) {
     final result = <DateTime, Decimal>{};
     for (final change in changes) {
-      final start = period.start(dayOf(clock.local(change.at)), weekStart);
+      final start = period.start(dayOf(change.wall(clock)), weekStart);
       result[start] = (result[start] ?? Decimal.zero) + change.amount;
     }
     return result;

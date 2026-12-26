@@ -2,16 +2,53 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'document.dart';
 import 'section_tree.dart';
+import '../../calendar.dart' show LocalClock;
+import '../../cities.dart' show utcLabel;
 import '../../theme.dart' show muted, shortDateWithWeekday, tr;
 
 const starGold = Color(0xffc49a5a);
 
 /// Shows a stored task date the way a person would say it: "Today, 16:30",
-/// "Tue 3 Nov, 12:23". Text that is not a date is returned unchanged.
-String taskDateLabel(String raw, {DateTime? now}) {
-  final parsed = parseTaskDate(raw)?.toLocal();
+/// "Tue 3 Nov, 12:23". Text that is not a date is returned unchanged. A date
+/// set in another time zone stays in it: "Tue 3 Nov, 12:23, UTC+9".
+String taskDateLabel(
+  String raw, {
+  DateTime? now,
+  LocalClock clock = const LocalClock(),
+}) {
+  final parsed = _wall(raw, clock);
   if (parsed == null) return raw;
-  final today = now ?? DateTime.now();
+  final away = _awayOffset(raw, clock);
+  final label = _dayAndTime(
+    parsed,
+    now ??
+        (away == null
+            ? clock.local(clock.now())
+            : clock.now().toUtc().add(Duration(minutes: away))),
+  );
+  return away == null
+      ? label
+      : tr.travelInZone(place: label, zone: utcLabel(away));
+}
+
+/// The offset a date was set with, where the clocks here have another.
+int? _awayOffset(String raw, LocalClock clock) {
+  final at = parseTaskDate(raw), offset = taskOffset(raw);
+  return at == null || offset == null || offset == clock.offsetAt(at)
+      ? null
+      : offset;
+}
+
+/// The date and time on the wall where it was set.
+DateTime? _wall(String raw, LocalClock clock) {
+  final at = parseTaskDate(raw), away = _awayOffset(raw, clock);
+  if (at == null) return null;
+  return away == null
+      ? clock.local(at)
+      : at.toUtc().add(Duration(minutes: away));
+}
+
+String _dayAndTime(DateTime parsed, DateTime today) {
   final days =
       DateTime(
         parsed.year,
@@ -117,7 +154,10 @@ class _TaskEditorState extends State<TaskEditor> {
 
   Future<void> pickDate(bool isDue, String label) async {
     final current = isDue ? due : reminder;
-    final initial = (parseTaskDate(current) ?? DateTime.now()).toLocal();
+    const clock = LocalClock();
+    final initial = _wall(current, clock) ?? DateTime.now();
+    // Changing one that was set elsewhere leaves it on that clock.
+    final away = _awayOffset(current, clock);
     final date = await showDatePicker(
       context: context,
       helpText: label,
@@ -142,7 +182,9 @@ class _TaskEditorState extends State<TaskEditor> {
       time.minute,
     );
     String two(int n) => n.toString().padLeft(2, '0');
-    final offset = value.timeZoneOffset;
+    final offset = away == null
+        ? value.timeZoneOffset
+        : Duration(minutes: away);
     setDate(
       isDue,
       '${value.year}-${two(value.month)}-${two(value.day)} ${two(value.hour)}:${two(value.minute)}:00 GMT${offset.isNegative ? '-' : '+'}${offset.inHours.abs()}:${two(offset.inMinutes.abs() % 60)}',

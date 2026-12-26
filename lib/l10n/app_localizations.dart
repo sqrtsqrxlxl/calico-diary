@@ -2182,6 +2182,222 @@ abstract class AppLocalizations {
   /// **'Eraser'**
   String get kronoEraser;
 
+  /// No description provided for @travelTransit.
+  ///
+  /// In en, this message translates to:
+  /// **'Transit'**
+  String get travelTransit;
+
+  /// No description provided for @travelTapWhenYouLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap when you leave'**
+  String get travelTapWhenYouLeave;
+
+  /// No description provided for @travelSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get travelSetUp;
+
+  /// No description provided for @travelFlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Flight'**
+  String get travelFlight;
+
+  /// No description provided for @travelTrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Train'**
+  String get travelTrain;
+
+  /// No description provided for @travelBus.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus'**
+  String get travelBus;
+
+  /// No description provided for @travelBoat.
+  ///
+  /// In en, this message translates to:
+  /// **'Boat'**
+  String get travelBoat;
+
+  /// No description provided for @travelCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Car'**
+  String get travelCar;
+
+  /// No description provided for @travelOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get travelOther;
+
+  /// No description provided for @travelFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get travelFrom;
+
+  /// No description provided for @travelTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get travelTo;
+
+  /// No description provided for @travelWhereTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to?'**
+  String get travelWhereTo;
+
+  /// No description provided for @travelWhereFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Where from?'**
+  String get travelWhereFrom;
+
+  /// No description provided for @travelCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get travelCity;
+
+  /// No description provided for @travelSameTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Same time'**
+  String get travelSameTime;
+
+  /// No description provided for @travelDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Time difference'**
+  String get travelDifference;
+
+  /// No description provided for @travelFlightTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Flight time'**
+  String get travelFlightTime;
+
+  /// No description provided for @travelTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel time'**
+  String get travelTime;
+
+  /// No description provided for @travelNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get travelNotSet;
+
+  /// No description provided for @travelLeaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaves'**
+  String get travelLeaves;
+
+  /// No description provided for @travelTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get travelTimeZone;
+
+  /// No description provided for @travelLands.
+  ///
+  /// In en, this message translates to:
+  /// **'Lands'**
+  String get travelLands;
+
+  /// No description provided for @travelArrives.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives'**
+  String get travelArrives;
+
+  /// No description provided for @travelLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get travelLess;
+
+  /// No description provided for @travelMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get travelMore;
+
+  /// No description provided for @travelEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get travelEarlier;
+
+  /// No description provided for @travelLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get travelLater;
+
+  /// No description provided for @travelRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get travelRemove;
+
+  /// No description provided for @travelDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get travelDone;
+
+  /// No description provided for @travelHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} {minutes} min'**
+  String travelHoursMinutes({required String hours, required int minutes});
+
+  /// No description provided for @travelRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String travelRoute({required String from, required String to});
+
+  /// No description provided for @travelInZone.
+  ///
+  /// In en, this message translates to:
+  /// **'{place}, {zone}'**
+  String travelInZone({required String place, required String zone});
+
+  /// No description provided for @travelDates.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String travelDates({required String from, required String to});
+
+  /// No description provided for @travelAfterLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} after leaving, {tag}'**
+  String travelAfterLeaving({required String time, required String tag});
+
+  /// No description provided for @travelUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use “{name}”'**
+  String travelUse({required String name});
+
+  /// No description provided for @travelClash.
+  ///
+  /// In en, this message translates to:
+  /// **'This overlaps another journey.'**
+  String get travelClash;
+
   /// No description provided for @kronoInvalidEventHeader.
   ///
   /// In en, this message translates to:

@@ -95,6 +95,23 @@ String shortDateWithWeekday(DateTime date, {DateTime? now}) => _english
     ? '${shortWeekday(date.weekday)} ${shortDate(date, now: now)}'
     : '${shortDate(date, now: now)}（${shortWeekday(date.weekday)}）';
 
+/// "Sat 26 to Sun 27 Dec 2026", "12月26日至27日".
+String dateSpan(DateTime from, DateTime to) {
+  final sameMonth = from.month == to.month && from.year == to.year;
+  return tr.travelDates(
+    from: !_english
+        ? dayAndMonth(from)
+        : sameMonth
+        ? '${shortWeekday(from.weekday)} ${from.day}'
+        : '${shortWeekday(from.weekday)} ${_shortDay(from)}',
+    to: _english
+        ? mediumDate(to)
+        : sameMonth
+        ? '${to.day}日'
+        : dayAndMonth(to),
+  );
+}
+
 /// "4 – 10 January", "28 January – 3 February", "1月4日 – 10日".
 String dayRange(DateTime from, DateTime to) {
   if (from.month != to.month) {

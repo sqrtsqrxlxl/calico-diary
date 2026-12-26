@@ -208,6 +208,9 @@ class DaymarkEntry(
 
     /** The day counted to or from, or null for something never done. */
     fun day(today: Int, zone: TimeZone): Int? = when {
+        // Done on a clock ahead of the one here, where that day is still to come.
+        date != null && resettable && date == today + 1 &&
+            records.maxOfOrNull { it.at }?.let { it <= System.currentTimeMillis() && Civil.local(it, zone) == today } == true -> today
         date != null -> if (repeats) next(today) else date
         // Saved by 0.2.7, which kept only the records.
         else -> records.maxOfOrNull { it.at }?.let { minOf(today, Civil.local(it, zone)) }

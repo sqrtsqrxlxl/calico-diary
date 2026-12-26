@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../calendar.dart';
+import '../../cities.dart';
 import '../../document_controller.dart';
+import '../../journey.dart' show Place, wallSlot;
+import '../../place_list.dart';
 import '../../portable.dart' show describeError;
 import '../../reminder.dart' show clockLabel;
 import '../../theme.dart';
@@ -467,8 +470,14 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
               for (final record in records)
                 _RecordRow(
                   key: ValueKey('record-${record.id}'),
-                  wall: model.clock.local(record.at),
+                  wall: record.wall(model.clock),
                   timed: record.timed,
+                  zone: switch (record.offset) {
+                    final offset?
+                        when offset != model.clock.offsetAt(record.at) =>
+                      utcLabel(offset),
+                    _ => null,
+                  },
                   onTap: () => showDialog<void>(
                     context: context,
                     builder: (_) => _RecordEditor(
@@ -660,9 +669,13 @@ class _RecordRow extends StatelessWidget {
     required this.wall,
     required this.timed,
     required this.onTap,
+    this.zone,
   });
   final DateTime wall;
   final bool timed;
+
+  /// The time zone, where it is not the one here.
+  final String? zone;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => ListTile(
@@ -673,6 +686,9 @@ class _RecordRow extends StatelessWidget {
       longDate(dayOf(wall)),
       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
     ),
+    subtitle: zone == null
+        ? null
+        : Text(zone!, style: TextStyle(fontSize: 13, color: muted)),
     trailing: Text(
       timed ? clockLabel(wall) : '',
       style: TextStyle(
@@ -701,7 +717,58 @@ class _RecordEditor extends StatefulWidget {
 }
 
 class _RecordEditorState extends State<_RecordEditor> {
-  late DateTime wall = widget.controller.clock.local(widget.record.at);
+  LocalClock get clock => widget.controller.clock;
+  late DateTime wall = widget.record.wall(clock);
+
+  /// It can be tomorrow's where it was done.
+  late final DateTime made = dayOf(wall);
+
+  /// The clock [wall] is on, or null for the one here.
+  late Place? place = switch (widget.record.offset) {
+    final offset? when offset != clock.offsetAt(widget.record.at) => Place(
+      offset,
+    ),
+    _ => null,
+  };
+
+  int get _slot => wallSlot(wall, wall.hour * 2 + wall.minute ~/ 30);
+
+  /// What [wall] is as an instant, and how far ahead of UTC that clock was.
+  (DateTime, int) _moment() {
+    final face = DateTime.utc(
+      wall.year,
+      wall.month,
+      wall.day,
+      wall.hour,
+      wall.minute,
+      wall.second,
+      wall.millisecond,
+    );
+    if (place case final place?) {
+      final offset = placeOn(place, _slot).offset;
+      return (face.subtract(Duration(minutes: offset)), offset);
+    }
+    final at = clock.instantOf(face);
+    return (at, clock.offsetAt(at));
+  }
+
+  String _zone() => place != null
+      ? zoneLabel(placeOn(place!, _slot))
+      : zoneLabel(switch (devicePlace(_slot)) {
+          final here when here.offset == _moment().$2 => here,
+          _ => Place(_moment().$2),
+        });
+
+  Future<void> _chooseZone() async {
+    final chosen = await choosePlace(context, _slot);
+    if (chosen == null || !mounted) return;
+    setState(() {
+      place = chosen;
+      changed = true;
+      error = null;
+    });
+  }
+
   bool changed = false, saving = false;
   String? error;
 
@@ -734,12 +801,19 @@ class _RecordEditorState extends State<_RecordEditor> {
       children: [
         MomentButtons(
           wall: wall,
-          today: widget.controller.clock.today(),
+          today: made.isAfter(clock.today()) ? made : clock.today(),
           onChanged: (next) => setState(() {
             wall = next;
             changed = true;
             error = null;
           }),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const ValueKey('record-zone'),
+          icon: const Icon(Icons.public_rounded, size: 17),
+          label: Text(_zone()),
+          onPressed: saving ? null : _chooseZone,
         ),
         if (error != null)
           Padding(
@@ -775,10 +849,12 @@ class _RecordEditorState extends State<_RecordEditor> {
                 ? null
                 : () => _run(() async {
                     if (!changed) return;
+                    final (at, offset) = _moment();
                     await widget.controller.correctRecord(
                       widget.entry.id,
                       widget.record,
-                      wall,
+                      at,
+                      offset: offset,
                     );
                   }),
             child: Text(tr.commonSave),

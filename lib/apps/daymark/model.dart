@@ -213,10 +213,16 @@ class Occurrence {
     required this.id,
     required this.at,
     this.timed = true,
+    this.offset,
     this.extra = const {},
   });
   final String id;
   final DateTime at;
+
+  /// How many minutes ahead of UTC the clocks were where it was done, so that
+  /// it stays on its day after a journey. Older records have none and are read
+  /// by the clock here.
+  final int? offset;
 
   /// False when only the day is known; [at] is then the middle of it.
   final bool timed;
@@ -226,11 +232,23 @@ class Occurrence {
     'id': id,
     'at': stamp(at),
     'timed': timed,
+    'offset': ?offset,
   };
+
+  /// The time on the wall where it was done.
+  DateTime wall(LocalClock clock) => offset == null
+      ? clock.local(at)
+      : at.toUtc().add(Duration(minutes: offset!));
   factory Occurrence.fromJson(Map<String, dynamic> value) => Occurrence(
     id: value['id'] as String,
     at: parseStamp(value['at']),
     timed: value['timed'] as bool? ?? true,
+    // Anything that is not a real offset is ignored rather than losing the
+    // file.
+    offset: switch (value['offset']) {
+      final int offset when offset.abs() <= 24 * 60 => offset,
+      _ => null,
+    },
     extra: value,
   );
 }
@@ -404,11 +422,21 @@ class Daymark {
 
   /// The day counted to or from, or null for something never done.
   DateTime? day(LocalClock clock) {
-    if (date != null) return occurrence(clock.today());
-    // Saved by 0.2.7, which kept only the records.
     final last = latest;
+    if (date != null) {
+      // Done on a clock ahead of the one here, where that day is still to come.
+      if (resettable &&
+          last != null &&
+          date!.isAfter(clock.today()) &&
+          !last.at.isAfter(clock.now()) &&
+          dayOf(last.wall(clock)) == date) {
+        return clock.today();
+      }
+      return occurrence(clock.today());
+    }
+    // Saved by 0.2.7, which kept only the records.
     if (last == null) return null;
-    final day = dayOf(clock.local(last.at)), today = clock.today();
+    final day = dayOf(last.wall(clock)), today = clock.today();
     // A clock that was wrong elsewhere must not put the last time ahead.
     return day.isAfter(today) ? today : day;
   }
@@ -429,7 +457,7 @@ class Daymark {
         last.timed &&
         !last.at.isAfter(clock.now()) &&
         // The day itself may differ by one after travelling.
-        daysBetween(day, dayOf(clock.local(last.at))).abs() <= 1) {
+        daysBetween(day, dayOf(last.wall(clock))).abs() <= 1) {
       return last.at;
     }
     return clock.startOf(day);

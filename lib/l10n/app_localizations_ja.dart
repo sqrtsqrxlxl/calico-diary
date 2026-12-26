@@ -1238,6 +1238,126 @@ class AppLocalizationsJa extends AppLocalizations {
   String get kronoEraser => '消しゴム';
 
   @override
+  String get travelTransit => '移動';
+
+  @override
+  String get travelTapWhenYouLeave => '出発する時刻をタップ';
+
+  @override
+  String get travelSetUp => '設定する';
+
+  @override
+  String get travelFlight => '飛行機';
+
+  @override
+  String get travelTrain => '電車';
+
+  @override
+  String get travelBus => 'バス';
+
+  @override
+  String get travelBoat => '船';
+
+  @override
+  String get travelCar => '車';
+
+  @override
+  String get travelOther => 'その他';
+
+  @override
+  String get travelFrom => '出発地';
+
+  @override
+  String get travelTo => '目的地';
+
+  @override
+  String get travelWhereTo => 'どこへ？';
+
+  @override
+  String get travelWhereFrom => 'どこから？';
+
+  @override
+  String get travelCity => '都市';
+
+  @override
+  String get travelSameTime => '時差なし';
+
+  @override
+  String get travelDifference => '時差';
+
+  @override
+  String get travelFlightTime => '飛行時間';
+
+  @override
+  String get travelTime => '移動時間';
+
+  @override
+  String get travelNotSet => '未設定';
+
+  @override
+  String get travelLeaves => '出発';
+
+  @override
+  String get travelTimeZone => 'タイムゾーン';
+
+  @override
+  String get travelLands => '到着';
+
+  @override
+  String get travelArrives => '到着';
+
+  @override
+  String get travelLess => '減らす';
+
+  @override
+  String get travelMore => '増やす';
+
+  @override
+  String get travelEarlier => '早める';
+
+  @override
+  String get travelLater => '遅らせる';
+
+  @override
+  String get travelRemove => '削除';
+
+  @override
+  String get travelDone => '完了';
+
+  @override
+  String travelHoursMinutes({required String hours, required int minutes}) {
+    return '$hours$minutes分';
+  }
+
+  @override
+  String travelRoute({required String from, required String to}) {
+    return '$fromから$to';
+  }
+
+  @override
+  String travelInZone({required String place, required String zone}) {
+    return '$place、$zone';
+  }
+
+  @override
+  String travelDates({required String from, required String to}) {
+    return '$from〜$to';
+  }
+
+  @override
+  String travelAfterLeaving({required String time, required String tag}) {
+    return '出発から$time、$tag';
+  }
+
+  @override
+  String travelUse({required String name}) {
+    return '「$name」を使う';
+  }
+
+  @override
+  String get travelClash => '別の移動と重なっています。';
+
+  @override
   String get kronoInvalidEventHeader => 'イベントのヘッダーが無効です';
 
   @override

@@ -1343,6 +1343,126 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kronoEraser => 'Eraser';
 
   @override
+  String get travelTransit => 'Transit';
+
+  @override
+  String get travelTapWhenYouLeave => 'Tap when you leave';
+
+  @override
+  String get travelSetUp => 'Set up';
+
+  @override
+  String get travelFlight => 'Flight';
+
+  @override
+  String get travelTrain => 'Train';
+
+  @override
+  String get travelBus => 'Bus';
+
+  @override
+  String get travelBoat => 'Boat';
+
+  @override
+  String get travelCar => 'Car';
+
+  @override
+  String get travelOther => 'Other';
+
+  @override
+  String get travelFrom => 'From';
+
+  @override
+  String get travelTo => 'To';
+
+  @override
+  String get travelWhereTo => 'Where to?';
+
+  @override
+  String get travelWhereFrom => 'Where from?';
+
+  @override
+  String get travelCity => 'City';
+
+  @override
+  String get travelSameTime => 'Same time';
+
+  @override
+  String get travelDifference => 'Time difference';
+
+  @override
+  String get travelFlightTime => 'Flight time';
+
+  @override
+  String get travelTime => 'Travel time';
+
+  @override
+  String get travelNotSet => 'Not set';
+
+  @override
+  String get travelLeaves => 'Leaves';
+
+  @override
+  String get travelTimeZone => 'Time zone';
+
+  @override
+  String get travelLands => 'Lands';
+
+  @override
+  String get travelArrives => 'Arrives';
+
+  @override
+  String get travelLess => 'Less';
+
+  @override
+  String get travelMore => 'More';
+
+  @override
+  String get travelEarlier => 'Earlier';
+
+  @override
+  String get travelLater => 'Later';
+
+  @override
+  String get travelRemove => 'Remove';
+
+  @override
+  String get travelDone => 'Done';
+
+  @override
+  String travelHoursMinutes({required String hours, required int minutes}) {
+    return '$hours $minutes min';
+  }
+
+  @override
+  String travelRoute({required String from, required String to}) {
+    return '$from to $to';
+  }
+
+  @override
+  String travelInZone({required String place, required String zone}) {
+    return '$place, $zone';
+  }
+
+  @override
+  String travelDates({required String from, required String to}) {
+    return '$from to $to';
+  }
+
+  @override
+  String travelAfterLeaving({required String time, required String tag}) {
+    return '$time after leaving, $tag';
+  }
+
+  @override
+  String travelUse({required String name}) {
+    return 'Use “$name”';
+  }
+
+  @override
+  String get travelClash => 'This overlaps another journey.';
+
+  @override
   String get kronoInvalidEventHeader => 'Invalid event header';
 
   @override

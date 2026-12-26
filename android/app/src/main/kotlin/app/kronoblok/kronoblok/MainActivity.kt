@@ -28,6 +28,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "supportDirectory" -> result.success(filesDir.absolutePath)
+                    "timeZone" -> result.success(java.util.TimeZone.getDefault().id)
                     "widgetConfig" -> {
                         ToolboxWidget.configure(this, call.argument<String>("folder"),
                             call.argument<String>("tasks"), call.argument<String>("media"),

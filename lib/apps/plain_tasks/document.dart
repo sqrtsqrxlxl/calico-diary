@@ -49,10 +49,21 @@ class TodoTask {
   DateTime? get dueDate => parseTaskDate(due);
 }
 
+final _taskZone = RegExp(r'\s+GMT([+-])(\d{1,2})(?::(\d{2}))?$');
+
+/// How many minutes ahead of UTC the clocks were where a date was set, if it
+/// says so.
+int? taskOffset(String raw) {
+  final zone = _taskZone.firstMatch(raw.trim());
+  if (zone == null) return null;
+  final minutes = int.parse(zone[2]!) * 60 + int.parse(zone[3] ?? '0');
+  return zone[1] == '-' ? -minutes : minutes;
+}
+
 DateTime? parseTaskDate(String? input) {
   if (input == null) return null;
   var text = input.trim();
-  final zone = RegExp(r'\s+GMT([+-])(\d{1,2})(?::(\d{2}))?$').firstMatch(text);
+  final zone = _taskZone.firstMatch(text);
   if (zone != null) {
     text =
         '${text.substring(0, zone.start)}${zone[1]}${zone[2]!.padLeft(2, '0')}:${zone[3] ?? '00'}';

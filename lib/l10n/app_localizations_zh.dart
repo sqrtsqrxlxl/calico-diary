@@ -1228,6 +1228,126 @@ class AppLocalizationsZh extends AppLocalizations {
   String get kronoEraser => '橡皮擦';
 
   @override
+  String get travelTransit => '行程';
+
+  @override
+  String get travelTapWhenYouLeave => '点选出发时间';
+
+  @override
+  String get travelSetUp => '设置';
+
+  @override
+  String get travelFlight => '航班';
+
+  @override
+  String get travelTrain => '火车';
+
+  @override
+  String get travelBus => '巴士';
+
+  @override
+  String get travelBoat => '船';
+
+  @override
+  String get travelCar => '汽车';
+
+  @override
+  String get travelOther => '其他';
+
+  @override
+  String get travelFrom => '出发地';
+
+  @override
+  String get travelTo => '目的地';
+
+  @override
+  String get travelWhereTo => '去哪里？';
+
+  @override
+  String get travelWhereFrom => '从哪里出发？';
+
+  @override
+  String get travelCity => '城市';
+
+  @override
+  String get travelSameTime => '无时差';
+
+  @override
+  String get travelDifference => '时差';
+
+  @override
+  String get travelFlightTime => '飞行时间';
+
+  @override
+  String get travelTime => '路程时间';
+
+  @override
+  String get travelNotSet => '未设置';
+
+  @override
+  String get travelLeaves => '出发';
+
+  @override
+  String get travelTimeZone => '时区';
+
+  @override
+  String get travelLands => '降落';
+
+  @override
+  String get travelArrives => '到达';
+
+  @override
+  String get travelLess => '减少';
+
+  @override
+  String get travelMore => '增加';
+
+  @override
+  String get travelEarlier => '提前';
+
+  @override
+  String get travelLater => '推迟';
+
+  @override
+  String get travelRemove => '移除';
+
+  @override
+  String get travelDone => '完成';
+
+  @override
+  String travelHoursMinutes({required String hours, required int minutes}) {
+    return '$hours $minutes 分钟';
+  }
+
+  @override
+  String travelRoute({required String from, required String to}) {
+    return '$from至$to';
+  }
+
+  @override
+  String travelInZone({required String place, required String zone}) {
+    return '$place，$zone';
+  }
+
+  @override
+  String travelDates({required String from, required String to}) {
+    return '$from至$to';
+  }
+
+  @override
+  String travelAfterLeaving({required String time, required String tag}) {
+    return '出发后 $time，$tag';
+  }
+
+  @override
+  String travelUse({required String name}) {
+    return '使用“$name”';
+  }
+
+  @override
+  String get travelClash => '与另一段行程重叠。';
+
+  @override
   String get kronoInvalidEventHeader => '事件头无效';
 
   @override

@@ -52,7 +52,7 @@ class DaymarkController extends DocumentController<DaymarkDocument> {
 
   /// The day of the last time, as [entry] would have it from its records.
   DateTime? _lastDay(Daymark entry) =>
-      entry.latest == null ? null : dayOf(clock.local(entry.latest!.at));
+      entry.latest == null ? null : dayOf(entry.latest!.wall(clock));
 
   /// Puts [records] in place. A date that was the last time follows them; one
   /// chosen for something still to come stays.
@@ -81,10 +81,13 @@ class DaymarkController extends DocumentController<DaymarkDocument> {
       final last = (previous ?? entry).latest;
       final lastDay = _lastDay(previous ?? entry);
       if (wasDone ? date != previous.day(clock) : date != lastDay) {
+        final at = (date == today ? clock.now() : clock.startOf(date, 12))
+            .toUtc();
         added = Occurrence(
           id: newId(),
-          at: (date == today ? clock.now() : clock.startOf(date, 12)).toUtc(),
+          at: at,
           timed: date == today,
+          offset: clock.offsetAt(at),
         );
         // Another date for the last time, rather than one more time.
         if (wasDone && previous.day(clock) == lastDay) moved = last;
@@ -152,7 +155,8 @@ class DaymarkController extends DocumentController<DaymarkDocument> {
   /// Starts [id] over from now, because it was just done. A second tap within
   /// a second of the first is the same tap; returns whether this one counted.
   Future<bool> reset(String id) async {
-    final record = Occurrence(id: newId(), at: clock.now().toUtc());
+    final at = clock.now().toUtc();
+    final record = Occurrence(id: newId(), at: at, offset: clock.offsetAt(at));
     // As it is when this reset is applied: another may still be on its way.
     DateTime? date;
     try {
@@ -167,7 +171,7 @@ class DaymarkController extends DocumentController<DaymarkDocument> {
           date = now.date;
           return now.copyWith(
             records: [...now.records, record],
-            date: () => dayOf(clock.local(record.at)),
+            date: () => dayOf(record.wall(clock)),
           );
         }),
         inverse: _on(
@@ -199,15 +203,25 @@ class DaymarkController extends DocumentController<DaymarkDocument> {
     ]),
   );
 
-  Future<void> correctRecord(String id, Occurrence record, DateTime at) {
+  /// Moves [record] to [at], as the clocks [offset] minutes ahead of UTC show
+  /// it, or else the ones here.
+  Future<void> correctRecord(
+    String id,
+    Occurrence record,
+    DateTime at, {
+    int? offset,
+  }) {
     if (at.isAfter(clock.now())) {
       throw FormatException(tr.daymarkThatTimeIsStillToCome);
     }
-    final old = clock.local(record.at), wall = clock.local(at);
+    offset ??= clock.offsetAt(at);
+    final old = record.wall(clock);
+    final wall = at.toUtc().add(Duration(minutes: offset));
     final corrected = Occurrence(
       id: record.id,
       at: at.toUtc(),
       timed: record.timed || old.hour != wall.hour || old.minute != wall.minute,
+      offset: offset,
       extra: record.extra,
     );
     return apply(_with(id, corrected), inverse: _with(id, record));

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'journey.dart';
 import 'l10n/l10n.dart';
 
 String newId() {
@@ -126,10 +127,21 @@ class JournalEvent {
   }
 }
 
+/// What [JournalState.totals] counts untagged time on board under. No tag has
+/// this ID, because theirs are hex or a plain word.
+const transitTotal = '*transit';
+
 class JournalState {
   final Map<String, ActivityTag> tags = {};
   final Map<String, String> slots = {};
+
+  /// By ID. After changing one, call [replan].
+  final Map<String, Journey> journeys = {};
   int clock = 0;
+
+  Itinerary? _itinerary;
+  Itinerary get itinerary => _itinerary ??= Itinerary(journeys.values);
+  void replan() => _itinerary = null;
 
   JournalState(Iterable<JournalEvent> events) {
     final sorted = events.toList()
@@ -157,15 +169,58 @@ class JournalState {
       tags.values.where((t) => !t.archived).toList()
         ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   ActivityTag? tagAt(DateTime day, int slot) => tags[slots[slotKey(day, slot)]];
+
+  /// The tag kept in [cell], wherever that is.
+  String? tagIn(Cell cell) => switch (cell) {
+    SlotCell(:final wall) => slots[wallKey(wall)],
+    JourneyCell(:final journey, :final index, :final aboard) =>
+      aboard
+          ? journeys[journey]?.aboard[index]
+          : journeys[journey]?.again[index],
+  };
+
+  /// Blocks for each tag. Time on board with no tag of its own counts under
+  /// [transitTotal]. A journey counts in full on the date it leaves.
   Map<String, int> totals(DateTime start, int days) {
     final result = <String, int>{};
-    for (var d = 0; d < days; d++) {
-      for (var s = 0; s < 48; s++) {
-        final id = slots[slotKey(shiftDay(start, d), s)];
-        if (id != null) result.update(id, (v) => v + 1, ifAbsent: () => 1);
+    void add(String id, [int blocks = 1]) =>
+        result.update(id, (v) => v + blocks, ifAbsent: () => blocks);
+    final from = wallSlot(start, 0), to = wallSlot(shiftDay(start, days), 0);
+    for (var wall = from; wall < to; wall++) {
+      final id = slots[wallKey(wall)];
+      if (id != null && itinerary.lived(wall)) add(id);
+    }
+    for (final (i, journey) in itinerary.journeys.indexed) {
+      if (!journey.ready) continue;
+      if (journey.start >= from && journey.start < to) {
+        var untagged = 0;
+        for (var n = 0; n < journey.blocks; n++) {
+          final id = journey.aboard[n];
+          id == null ? untagged++ : add(id);
+        }
+        if (untagged > 0) add(transitTotal, untagged);
+      }
+      final next = itinerary.journeys.elementAtOrNull(i + 1);
+      for (final MapEntry(key: wall, value: id) in journey.again.entries) {
+        if (wall >= from &&
+            wall < to &&
+            wall >= journey.arrival &&
+            (next == null || wall < next.start) &&
+            itinerary.cellAt(i + 1, wall) is JourneyCell) {
+          add(id);
+        }
       }
     }
     return result;
+  }
+
+  /// How many blocks [days] dates really last: more than 48 each after a
+  /// journey west, and fewer after one east.
+  int capacity(DateTime start, int days) {
+    final from = wallSlot(start, 0), to = wallSlot(shiftDay(start, days), 0);
+    return itinerary.journeys
+        .where((j) => j.ready && j.start >= from && j.start < to)
+        .fold(to - from, (sum, j) => sum + j.blocks - (j.arrival - j.start));
   }
 }
 

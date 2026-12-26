@@ -382,8 +382,10 @@ class _CounterDetailState extends State<CounterDetail> {
       ..sort((a, b) => b.at.compareTo(a.at));
     final days = <DateTime, List<TallyChange>>{};
     for (final change in changes) {
-      (days[dayOf(model.clock.local(change.at))] ??= []).add(change);
+      (days[dayOf(change.wall(model.clock))] ??= []).add(change);
     }
+    // After a journey the days can overlap, so they are put in order by date.
+    final byDay = days.entries.toList()..sort((a, b) => b.key.compareTo(a.key));
     return ToolScaffold(
       title: counter.name,
       onBack: () => Navigator.pop(context),
@@ -479,7 +481,7 @@ class _CounterDetailState extends State<CounterDetail> {
               ],
             ),
           ),
-          for (final day in days.entries) ...[
+          for (final day in byDay) ...[
             SectionLabel(
               _dayLabel(day.key, today),
               trailing: daily[day.key]!.signed,
@@ -503,7 +505,7 @@ class _CounterDetailState extends State<CounterDetail> {
                         ),
                       ),
                       trailing: Text(
-                        clockLabel(model.clock.local(change.at)),
+                        clockLabel(change.wall(model.clock)),
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -691,7 +693,10 @@ class _ChangeEditor extends StatefulWidget {
 
 class _ChangeEditorState extends State<_ChangeEditor> {
   late final amount = TextEditingController(text: '${widget.change.amount}');
-  late DateTime wall = widget.controller.clock.local(widget.change.at);
+  late DateTime wall = widget.change.wall(widget.controller.clock);
+
+  /// It can be tomorrow's where it was made.
+  late final DateTime made = dayOf(wall);
   bool moved = false, saving = false;
   String? error;
 
@@ -740,7 +745,9 @@ class _ChangeEditorState extends State<_ChangeEditor> {
           const SizedBox(height: 14),
           MomentButtons(
             wall: wall,
-            today: widget.controller.clock.today(),
+            today: made.isAfter(widget.controller.clock.today())
+                ? made
+                : widget.controller.clock.today(),
             onChanged: (next) => setState(() {
               wall = next;
               moved = true;
@@ -791,7 +798,7 @@ class _ChangeEditorState extends State<_ChangeEditor> {
                       widget.counter.id,
                       widget.change,
                       amount: value,
-                      at: moved ? wall : widget.change.at,
+                      wall: moved ? wall : null,
                     );
                   }),
             child: Text(tr.commonSave),

@@ -103,7 +103,7 @@ void main() {
       'c',
       now().changes.single,
       amount: Decimal.parse('-3.25'),
-      at: DateTime.utc(2026, 12, 20),
+      wall: DateTime.utc(2026, 12, 20),
     );
     expect(now().total.label, '\u22123.25');
     expect(now().current(TallyPeriod.day, clock).isZero, true);
@@ -146,6 +146,83 @@ void main() {
     expect(sums(TallyPeriod.week, weekStart: 7), {'3-28': '2', '3-21': '1'});
     expect(sums(TallyPeriod.month), {'3-1': '2', '4-1': '1'});
     expect(c.total.label, '3');
+  });
+
+  test('a count stays on its day after a journey', () async {
+    final root = MemoryDirectory();
+    // 07:30 on the 11th in Tokyo, still the 10th in London.
+    final clock = FakeClock(
+      DateTime.utc(2027, 1, 10, 22, 30),
+      offset: (_) => const Duration(hours: 9),
+    );
+    final model = await open(root, clock);
+    await model.save(counter());
+    await model.add('c', Decimal.parse('1'));
+    clock.offset = london;
+    clock.pass(const Duration(hours: 14));
+    Counter now() => model.document.counters.single;
+    Map<String, String> days() => {
+      for (final e in now().sums(TallyPeriod.day, clock).entries)
+        '${e.key.month}-${e.key.day}': e.value.label,
+    };
+    expect(days(), {'1-11': '1'});
+    var change = now().changes.single;
+    expect(change.offset, 540);
+    expect(change.wall(clock), DateTime.utc(2027, 1, 11, 7, 30));
+
+    // A new amount leaves the time alone.
+    await model.correct('c', change, amount: Decimal.parse('2'));
+    change = now().changes.single;
+    expect(change.at, DateTime.utc(2027, 1, 10, 22, 30));
+    // A new time is still Tokyo's.
+    await model.correct(
+      'c',
+      change,
+      amount: Decimal.parse('2'),
+      wall: DateTime(2027, 1, 9, 8),
+    );
+    change = now().changes.single;
+    expect(change.at, DateTime.utc(2027, 1, 8, 23));
+    expect(change.offset, 540);
+    expect(days(), {'1-9': '2'});
+    model.dispose();
+  });
+
+  test('a corrected date follows summer time where it was made', () async {
+    final root = MemoryDirectory();
+    final clock = FakeClock(DateTime.utc(2027, 4, 2, 12), offset: london);
+    final model = await open(root, clock);
+    await model.save(counter());
+    await model.add('c', Decimal.parse('1'));
+    Counter now() => model.document.counters.single;
+    expect(now().changes.single.offset, 60);
+    await model.correct(
+      'c',
+      now().changes.single,
+      amount: Decimal.parse('1'),
+      wall: DateTime(2027, 3, 1, 9, 15),
+    );
+    expect(now().changes.single.at, DateTime.utc(2027, 3, 1, 9, 15));
+    expect(now().changes.single.offset, 0);
+    model.dispose();
+  });
+
+  test('older changes without an offset, or a bad one, still open', () {
+    final value = jsonDecode(TallyDocument(counters: [counter()]).encode());
+    value['counters'][0]['changes'] = [
+      for (final (i, offset) in [null, 'x', 99999].indexed)
+        {
+          'id': '$i',
+          'at': '2027-07-01T23:30:00.000Z',
+          'amount': '1',
+          'offset': ?offset,
+        },
+    ];
+    final c = TallyDocument.decode(jsonEncode(value)).counters.single;
+    final clock = FakeClock(DateTime.utc(2027, 7, 2, 12), offset: london);
+    expect(c.sums(TallyPeriod.day, clock), {
+      DateTime.utc(2027, 7, 2): Decimal.parse('3'),
+    });
   });
 
   test('amounts are stored as text and unknown fields are kept', () async {

@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'cities.dart';
+import 'journey.dart';
 import 'model.dart';
 import 'portable.dart';
 import 'storage.dart';
@@ -12,6 +13,7 @@ import 'color_picker.dart';
 import 'reminder_settings.dart';
 import 'theme.dart';
 import 'tool_page.dart' show StoredLength;
+import 'transit_sheet.dart';
 
 export 'theme.dart';
 
@@ -52,13 +54,21 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
   Journal get journal => widget.journal;
   late DateTime day = calendarDay(widget.now());
 
+  /// Which time round [day] is, by the journeys made before it, where that is
+  /// not the one the date alone would open.
+  int? leg;
+
+  Itinerary get plan => journal.state.itinerary;
+  DayPage get shown => leg == null ? plan.open(day) : plan.page(day, leg!);
+
   /// What today was when [day] was last chosen.
   late DateTime _today = day;
   int page = 0;
   String? brush;
   bool erasing = false;
+  bool transit = false;
   bool selecting = false;
-  final Set<int> selection = {};
+  final Set<Cell> selection = {};
   Timer? timer;
   final scroll = ScrollController();
 
@@ -67,11 +77,18 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     journal.addListener(_changed);
+    _readZone();
     timer = Timer.periodic(const Duration(seconds: 15), (_) {
       if (!journal.busy) unawaited(journal.refresh().catchError((Object _) {}));
       if (mounted) setState(() {});
     });
   }
+
+  void _readZone() => unawaited(
+    readDeviceZone().then((_) {
+      if (mounted) setState(() {});
+    }),
+  );
 
   void _changed() {
     if (mounted) setState(() {});
@@ -80,6 +97,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _readZone();
       unawaited(journal.refresh().catchError((Object _) {}));
       // Coming back on a later day to what was today's page. Another day that
       // was opened on purpose stays, and so does a selection.
@@ -111,11 +129,70 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
 
   void _go(DateTime value) => setState(() {
     day = calendarDay(value);
+    leg = null;
+    transit = false;
     _today = calendarDay(widget.now());
     selection.clear();
     selecting = false;
     if (scroll.hasClients) scroll.jumpTo(0);
   });
+
+  void _show(DayPage page) {
+    _go(page.day);
+    final usual = plan.open(page.day);
+    if (dayKey(usual.day) != dayKey(page.day) || usual.leg != page.leg) {
+      setState(() => leg = page.leg);
+    }
+  }
+
+  /// Starts a journey at [wall], or moves the one still to be set up there.
+  Future<void> _leave(int at, int wall) async {
+    final waiting = plan.waiting;
+    if (waiting != null && plan.journeys.length - 1 == at) {
+      final moved = waiting.copyWith(start: wall);
+      await _perform(() => journal.saveJourneys([moved]));
+      return _setUp(moved);
+    }
+    final from = plan.placeAt(at);
+    final journey = Journey(
+      id: newId(),
+      start: wall,
+      from: from == null ? devicePlace(wall) : placeOn(from, wall),
+    );
+    await _perform(() => journal.saveJourneys([journey]));
+    if (journal.state.journeys.containsKey(journey.id)) {
+      await _setUp(journey, added: true);
+    }
+  }
+
+  Future<void> _setUp(Journey journey, {bool added = false}) async {
+    if (!mounted) return;
+    if (erasing && !transit) return _removeJourney(journey);
+    if (plan.pageOf(journey.id) case final page?) _show(page);
+    setState(() => transit = false);
+    final choice = await showTransit(
+      context,
+      journey,
+      fits: (next) => plan.fits(plan.linked(next, on: placeOn), next.id),
+    );
+    if (choice == null || !mounted) return;
+    final next = choice.journey;
+    if (next == null) return _removeJourney(journey, joined: added);
+    await _perform(
+      () => journal.saveJourneys(plan.linked(next, on: placeOn), joined: added),
+    );
+    if (!mounted) return;
+    if (plan.pageOf(next.id) case final page?) _show(page);
+  }
+
+  Future<void> _removeJourney(Journey journey, {bool joined = false}) =>
+      _perform(
+        () => journal.saveJourneys(
+          plan.linked(journey, on: placeOn, removing: true),
+          removed: journey.id,
+          joined: joined,
+        ),
+      );
 
   Future<void> _datePicker() async {
     final first = DateTime(2000), last = DateTime(2100, 12, 31);
@@ -133,16 +210,20 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
     if (picked != null) _go(picked);
   }
 
-  Future<void> _tap(int slot) async {
+  Future<void> _tap(Cell cell, int at, int? wall) async {
+    if (transit) {
+      if (wall != null) await _leave(at, wall);
+      return;
+    }
     if (selecting) {
       setState(() {
-        if (!selection.add(slot)) selection.remove(slot);
+        if (!selection.add(cell)) selection.remove(cell);
       });
       return;
     }
     if (erasing ||
         (brush != null && journal.state.tags[brush]?.archived == false)) {
-      await _perform(() => journal.paint(day, [slot], erasing ? null : brush));
+      await _perform(() => journal.paintCells([cell], erasing ? null : brush));
       return;
     }
     final id = await showModalBottomSheet<String>(
@@ -157,7 +238,11 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${slotTime(slot)} – ${slotTime(slot + 1)}',
+                  switch (cell) {
+                    JourneyCell(aboard: true, :final index) =>
+                      '${hoursLabel(index)} – ${hoursLabel(index + 1)}',
+                    _ => '${slotTime(wall! % 48)} – ${slotTime(wall % 48 + 1)}',
+                  },
                   style: const TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
@@ -193,7 +278,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
         erasing = id == '__clear__';
         brush = erasing ? null : id;
       });
-      await _perform(() => journal.paint(day, [slot], erasing ? null : id));
+      await _perform(() => journal.paintCells([cell], erasing ? null : id));
     }
   }
 
@@ -201,14 +286,17 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
     // Tapping the brush in hand again puts it down, so a tap on a block asks
     // which tag to use once more.
     final putDown =
-        selection.isEmpty && (id == null ? erasing : !erasing && brush == id);
+        !transit &&
+        selection.isEmpty &&
+        (id == null ? erasing : !erasing && brush == id);
     setState(() {
+      transit = false;
       brush = putDown ? null : id;
       erasing = !putDown && id == null;
     });
     if (selection.isNotEmpty) {
-      final slots = selection.toList();
-      await _perform(() => journal.paint(day, slots, id));
+      final cells = selection.toList();
+      await _perform(() => journal.paintCells(cells, id));
       if (mounted) {
         setState(() {
           selection.clear();
@@ -301,35 +389,45 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                       child: page == 0
                           ? DayView(
                               journal: journal,
-                              day: day,
+                              page: shown,
+                              today: _isNow(shown),
+                              transit: transit,
                               brush: brush,
                               erasing: erasing,
                               selecting: selecting,
                               selection: selection,
                               onDayChanged: _go,
+                              onPage: _show,
                               onTap: _tap,
-                              onLongPress: (slot) => setState(() {
+                              onJourney: _setUp,
+                              onTransit: () => setState(() {
+                                transit = !transit;
+                                selecting = false;
+                                selection.clear();
+                              }),
+                              onLongPress: (cell) => setState(() {
+                                transit = false;
                                 selecting = true;
-                                selection.add(slot);
+                                selection.add(cell);
                               }),
                               onBrush: _chooseBrush,
                               onNewTag: () => _editTag(),
                               onToggleSelection: () => setState(() {
+                                transit = false;
                                 selecting = !selecting;
                                 selection.clear();
                               }),
-                              onRange: () => setState(() {
-                                final first = selection.reduce(min),
-                                    last = selection.reduce(max);
+                              onRange: (cells) => setState(() {
                                 selection.addAll(
-                                  List.generate(
-                                    last - first + 1,
-                                    (i) => first + i,
+                                  cells.sublist(
+                                    cells.indexWhere(selection.contains),
+                                    cells.lastIndexWhere(selection.contains) +
+                                        1,
                                   ),
                                 );
                               }),
-                              onSelectAll: () => setState(() {
-                                selection.addAll(List.generate(48, (i) => i));
+                              onSelectAll: (cells) => setState(() {
+                                selection.addAll(cells);
                               }),
                             )
                           : SingleChildScrollView(
@@ -361,6 +459,26 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
         ),
       ),
     );
+  }
+
+  bool _isNow(DayPage page) {
+    final now = plan.open(calendarDay(widget.now()));
+    return dayKey(now.day) == dayKey(page.day) && now.leg == page.leg;
+  }
+
+  Color _colorOf(String id) => id == transitTotal
+      ? accent
+      : Color(journal.state.tags[id]?.color ?? 0xff8f7682);
+
+  /// The colour of a half-hour in the week: its tag, or the journey that the
+  /// clock jumped over it on.
+  Color _weekColor(DateTime day, int slot) {
+    final wall = wallSlot(day, slot);
+    if (!plan.lived(wall)) {
+      return plan.over(wall) == null ? sand : accent;
+    }
+    final tag = journal.state.tagAt(day, slot);
+    return tag == null ? sand : Color(tag.color);
   }
 
   Widget _dateHeader() {
@@ -422,6 +540,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
   Widget _week() {
     final start = shiftDay(day, 1 - day.weekday);
     final totals = journal.state.totals(start, 7);
+    final capacity = journal.state.capacity(start, 7);
     final tracked = totals.values.fold(0, (a, b) => a + b);
     final sorted = totals.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
@@ -453,7 +572,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                       ),
                     ),
                     Text(
-                      ' / ${tr.sharedH(hours: '168')}',
+                      ' / ${hoursLabel(capacity)}',
                       style: TextStyle(
                         color: muted,
                         fontWeight: FontWeight.w700,
@@ -465,8 +584,8 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
               const SizedBox(height: 14),
               _Distribution(
                 totals: totals,
-                state: journal.state,
-                capacity: 336,
+                colorOf: _colorOf,
+                capacity: capacity,
               ),
             ],
           ),
@@ -564,17 +683,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                               height: 8,
                               margin: const EdgeInsets.only(bottom: 2),
                               decoration: BoxDecoration(
-                                color:
-                                    journal.state
-                                            .tagAt(shiftDay(start, d), slot)
-                                            ?.color ==
-                                        null
-                                    ? sand
-                                    : Color(
-                                        journal.state
-                                            .tagAt(shiftDay(start, d), slot)!
-                                            .color,
-                                      ),
+                                color: _weekColor(shiftDay(start, d), slot),
                                 borderRadius: BorderRadius.circular(3),
                               ),
                             ),
@@ -597,16 +706,14 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Row(
                       children: [
-                        _Dot(
-                          Color(
-                            journal.state.tags[entry.key]?.color ?? 0xff8f7682,
-                          ),
-                        ),
+                        _Dot(_colorOf(entry.key)),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            journal.state.tags[entry.key]?.name ??
-                                tr.kronoUnknownTag,
+                            entry.key == transitTotal
+                                ? tr.travelTransit
+                                : journal.state.tags[entry.key]?.name ??
+                                      tr.kronoUnknownTag,
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -789,11 +896,11 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
 class _Distribution extends StatelessWidget {
   const _Distribution({
     required this.totals,
-    required this.state,
+    required this.colorOf,
     required this.capacity,
   });
   final Map<String, int> totals;
-  final JournalState state;
+  final Color Function(String) colorOf;
   final int capacity;
   @override
   Widget build(BuildContext context) {
@@ -808,9 +915,7 @@ class _Distribution extends StatelessWidget {
             for (final entry in totals.entries)
               Expanded(
                 flex: entry.value,
-                child: ColoredBox(
-                  color: Color(state.tags[entry.key]?.color ?? 0xff8f7682),
-                ),
+                child: ColoredBox(color: colorOf(entry.key)),
               ),
             if (remaining > 0)
               Expanded(

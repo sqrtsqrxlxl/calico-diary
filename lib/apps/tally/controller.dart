@@ -68,20 +68,43 @@ class TallyController extends DocumentController<TallyDocument> {
 
   /// Adds a signed [amount] to the counter now.
   Future<void> add(String id, Decimal amount) {
+    final now = clock.now().toUtc();
     final change = TallyChange(
       id: newId(),
-      at: clock.now().toUtc(),
+      at: now,
       amount: amount,
+      offset: clock.offsetAt(now),
     );
     return apply(_with(id, change), inverse: _without(id, change.id));
   }
 
+  /// Saves a corrected [amount], and a new time if [wall] is given: the date
+  /// and time on the clock where the change was made.
   Future<void> correct(
     String id,
     TallyChange change, {
     required Decimal amount,
-    required DateTime at,
+    DateTime? wall,
   }) {
+    var at = change.at, offset = change.offset;
+    if (wall != null) {
+      final face = DateTime.utc(
+        wall.year,
+        wall.month,
+        wall.day,
+        wall.hour,
+        wall.minute,
+        wall.second,
+        wall.millisecond,
+      );
+      if (offset == null || offset == clock.offsetAt(change.at)) {
+        // Made on this clock, which may be on summer time on the new date.
+        at = clock.instantOf(face);
+        offset = clock.offsetAt(at);
+      } else {
+        at = face.subtract(Duration(minutes: offset));
+      }
+    }
     if (at.isAfter(clock.now())) {
       throw FormatException(tr.daymarkThatTimeIsStillToCome);
     }
@@ -92,6 +115,7 @@ class TallyController extends DocumentController<TallyDocument> {
           id: change.id,
           at: at.toUtc(),
           amount: amount,
+          offset: offset,
           extra: change.extra,
         ),
       ),
