@@ -6,17 +6,14 @@ I made it for my own use. It started with Kronoblok, and I kept finding things I
 
 ## What's in it?
 
-**Kronoblok** is the timetable. Each square is half an hour. You colour it in according to what you actually did, then check the weekly totals for each tag.
-
-**Plain Tasks** keeps all your to-do lists in [one text file](docs/plain_tasks/SYNTAX.md). It supports due dates, priorities and dependencies. You can also open `tasks.txt` in your usual text editor.
-
-**MochaList** is for books, films, anime and stage shows. It keeps track of what's on your wish list, what you've started and what you thought of it. Ratings are optional.
-
-**Daymark** counts days in either direction. You can count down to a concert or check how long it's been since you last changed the sheets.
-
-**Tally** is a counter. You can choose how much to add or subtract each time. If you spot a mistake a week later, you can go back and correct that particular entry.
-
-**Meigen** is the space in the margin. You get one line an hour. I think that's a fairly generous allowance for memorable remarks.
+| Tool | What it does |
+| --- | --- |
+| **Kronoblok** | Log your day in half-hour blocks and see weekly totals by tag. |
+| **Plain Tasks** | Keep your to-do lists, due dates, priorities and dependencies in [one text file](docs/plain_tasks/SYNTAX.md). You can edit `tasks.txt` in any text editor. |
+| **MochaList** | Track books, films, anime and stage shows. Keep a wish list, add notes and rate each title. |
+| **Daymark** | Count down to a date or see how long it's been since you last did something. |
+| **Tally** | Count up or down by a step you choose. You can correct individual entries later. |
+| **Meigen** | Write one line an hour in the margin. I think that's a fairly generous allowance for memorable remarks. |
 
 ## Using calico
 
