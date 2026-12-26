@@ -358,8 +358,16 @@ class AppWorkspace extends ChangeNotifier {
       _openDocument(PersonalApp.daymark, path, DaymarkController.new);
   Future<TallyController> openTally(String path) =>
       _openDocument(PersonalApp.tally, path, TallyController.new);
-  Future<MeigenController> openMeigen(String path) =>
-      _openDocument(PersonalApp.meigen, path, MeigenController.new);
+  Future<MeigenController> openMeigen(String path) => _openDocument(
+    PersonalApp.meigen,
+    path,
+    (file) => MeigenController(
+      file,
+      aheadFile: settingsFile == null
+          ? null
+          : File('${settingsFile!.parent.path}/meigen-clock.json'),
+    ),
+  );
 
   Future<TodoController> openTasks(String path) async {
     final file = DataFile(directory!, path);

@@ -13,7 +13,8 @@ import 'package:calico/apps/plain_tasks/outline.dart';
 import 'package:calico/apps/tally/controller.dart';
 import 'package:calico/apps/tally/decimal.dart';
 import 'package:calico/apps/tally/model.dart';
-import 'package:calico/app.dart' show KronoblokApp;
+import 'package:calico/apps/tally/view.dart' show parseAmount;
+import 'package:calico/app.dart' show JournalHome, KronoblokApp;
 import 'package:calico/calendar.dart';
 import 'package:calico/model.dart' show ActivityTag;
 import 'package:calico/reminder.dart';
@@ -23,7 +24,7 @@ import 'package:calico/suite.dart' show ToolboxApp;
 import 'package:calico/tool_page.dart' show DateButton, StoredLength;
 import 'package:calico/workspace.dart';
 import 'package:flutter/material.dart'
-    show MaterialApp, Scaffold, SizedBox, TextField;
+    show AppLifecycleState, MaterialApp, Scaffold, SizedBox, TextField;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'language_test.dart' show loadFonts;
@@ -382,6 +383,14 @@ void main() {
       model.dispose();
     });
 
+    test('full-width digits and signs are read like plain ones', () {
+      expect('${parseAmount('１２３')}', '123');
+      expect('${parseAmount('－１．５')}', '-1.5');
+      expect('${parseAmount('＋０，２５')}', '0.25');
+      expect(() => parseAmount('１，０００'), throwsFormatException);
+      expect(() => parseAmount('一'), throwsFormatException);
+    });
+
     test('20,000 changes save in reasonable time', () async {
       final root = MemoryDirectory();
       final model = TallyController(DataFile(root, 't.json'));
@@ -433,6 +442,101 @@ void main() {
       final read = MeigenDocument.decode(root.files['m.md']!);
       expect(read.visible.map((l) => l.text), lines.reversed);
       expect(read.notes, ['# Meigen', '']);
+      model.dispose();
+    });
+
+    Future<MeigenController> meigen(
+      MemoryDirectory root,
+      FakeClock clock, [
+      File? ahead,
+    ]) async {
+      final model = MeigenController(
+        DataFile(root, 'm.md'),
+        clock: clock,
+        aheadFile: ahead,
+      );
+      await model.initialize();
+      return model;
+    }
+
+    test('a line from a clock a year ahead waits one hour, once', () async {
+      final temp = Directory.systemTemp.createTempSync('calico-ahead');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final ahead = File('${temp.path}/meigen-clock.json');
+      final root = MemoryDirectory();
+      final now = DateTime.utc(2027, 1, 1, 9);
+      final clock = FakeClock(now.add(const Duration(days: 365)));
+      var model = await meigen(root, clock, ahead);
+      final wrong = await model.submit('From the future');
+      clock.instant = now;
+      expect(model.unlocksAt, now.add(cooldown));
+      await model.remove(wrong.id);
+      expect(model.eligible, false, reason: 'deleting does not free it');
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      model.dispose();
+
+      // Opening calico again does not start the hour over.
+      clock.pass(const Duration(minutes: 40));
+      model = await meigen(root, clock, ahead);
+      expect(model.unlocksAt, now.add(cooldown));
+      clock.instant = now.add(cooldown - const Duration(seconds: 1));
+      await expectLater(model.submit('Early'), throwsA(isA<LineRefused>()));
+      clock.pass(const Duration(seconds: 1));
+      final next = await model.submit('On time');
+      expect(model.unlocksAt, next.at.add(cooldown));
+      // Nor does the date on the line, when it comes.
+      clock.instant = wrong.at.add(const Duration(minutes: 5));
+      expect(model.eligible, true);
+      model.dispose();
+    });
+
+    test(
+      'setting the clock back and forth does not cut the hour short',
+      () async {
+        final clock = FakeClock(DateTime.utc(2027, 1, 1, 9));
+        final model = await meigen(MemoryDirectory(), clock);
+        final line = await model.submit('Now');
+        clock.instant = line.at.subtract(const Duration(hours: 3));
+        expect(model.eligible, false);
+        clock.instant = line.at.add(const Duration(minutes: 5));
+        expect(model.eligible, false);
+        clock.instant = line.at.subtract(const Duration(seconds: 5));
+        expect(model.unlocksAt, line.at.add(cooldown));
+        clock.instant = line.at.add(cooldown);
+        expect(model.eligible, true);
+        model.dispose();
+      },
+    );
+
+    test('a damaged conflict copy is left alone and said', () async {
+      final temp = Directory.systemTemp.createTempSync('calico-copy');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final clock = FakeClock(DateTime.utc(2027));
+      final model = MeigenController(
+        DataFile(DiskDirectory(temp.path), 'm.md'),
+        clock: clock,
+      );
+      await model.initialize();
+      final line = await model.submit('Mine');
+      final whole = File('${temp.path}/m.md').readAsStringSync();
+      File copy(String name) =>
+          File('${temp.path}/m.sync-conflict-20270101-00000$name-ABCDEFG.md');
+      copy('1').writeAsBytesSync([0xc4, 0xe3]);
+      copy('2').writeAsBytesSync([0, 0, 0]);
+      copy('3').writeAsStringSync(
+        whole.replaceAll(line.id, 'f' * 32).replaceAll('Mine', 'Theirs'),
+      );
+      await model.refresh();
+      expect(model.error, null);
+      expect(model.skipped, contains('sync-conflict'));
+      expect(model.document.visible.length, 2);
+      expect(copy('1').readAsBytesSync(), [0xc4, 0xe3]);
+      expect(copy('2').readAsBytesSync(), [0, 0, 0]);
+      expect(copy('3').existsSync(), false);
+      copy('1').deleteSync();
+      copy('2').deleteSync();
+      await model.refresh();
+      expect(model.skipped, null);
       model.dispose();
     });
 
@@ -670,6 +774,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(journal.fileError, null);
       expect(journal.state.tags.values.last.name, family * 3);
+      await tester.pumpWidget(const SizedBox());
+      journal.dispose();
+    });
+
+    testWidgets('Kronoblok moves on to today, but not from another day', (
+      tester,
+    ) async {
+      final journal = Journal(file: DataFile(MemoryDirectory(), 'k.json'));
+      await journal.initialize();
+      var now = DateTime(2027, 3, 1, 23, 50);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: JournalHome(journal: journal, now: () => now),
+        ),
+      );
+      await tester.pumpAndSettle();
+      DateTime shown() =>
+          (tester.state(find.byType(JournalHome)) as dynamic).day as DateTime;
+      Future<void> comeBack() async {
+        tester.binding
+          ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+          ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await tester.pumpAndSettle();
+      }
+
+      now = DateTime(2027, 3, 2, 0, 5);
+      await tester.pump(const Duration(seconds: 1));
+      expect(shown(), DateTime(2027, 3, 1), reason: 'not while in use');
+      await comeBack();
+      expect(shown(), DateTime(2027, 3, 2));
+      await tester.tap(find.byTooltip('Previous day'));
+      await tester.pumpAndSettle();
+      now = DateTime(2027, 3, 3, 8);
+      await comeBack();
+      expect(shown(), DateTime(2027, 3, 1), reason: 'opened on purpose');
       await tester.pumpWidget(const SizedBox());
       journal.dispose();
     });

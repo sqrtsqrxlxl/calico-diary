@@ -36,17 +36,24 @@ class JournalHome extends StatefulWidget {
     required this.journal,
     this.onApps,
     this.onDataFolder,
+    this.now = DateTime.now,
   });
   final VoidCallback? onApps;
   final VoidCallback? onDataFolder;
   final Journal journal;
+
+  /// Replaced in tests.
+  final DateTime Function() now;
   @override
   State<JournalHome> createState() => _JournalHomeState();
 }
 
 class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
   Journal get journal => widget.journal;
-  DateTime day = calendarDay(DateTime.now());
+  late DateTime day = calendarDay(widget.now());
+
+  /// What today was when [day] was last chosen.
+  late DateTime _today = day;
   int page = 0;
   String? brush;
   bool erasing = false;
@@ -74,6 +81,10 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(journal.refresh().catchError((Object _) {}));
+      // Coming back on a later day to what was today's page. Another day that
+      // was opened on purpose stays, and so does a selection.
+      final today = calendarDay(widget.now());
+      if (today != _today && day == _today && selection.isEmpty) _go(today);
     }
   }
 
@@ -100,6 +111,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
 
   void _go(DateTime value) => setState(() {
     day = calendarDay(value);
+    _today = calendarDay(widget.now());
     selection.clear();
     selecting = false;
     if (scroll.hasClients) scroll.jumpTo(0);

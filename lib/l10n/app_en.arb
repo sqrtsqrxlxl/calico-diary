@@ -388,6 +388,8 @@
   "commonATagWithThisNameAlready": "A tag with this name already exists",
   "meigenYourMeigenFileIsMissing": "Your Meigen file is missing.",
   "meigenALineWasSavedLessThan": "Less than an hour since the last entry. Your draft is still here.",
+  "meigenCopySkipped": "A sync-conflict copy couldn't be read, so its lines aren't shown. It is still in your folder: {name}",
+  "@meigenCopySkipped": {"placeholders": {"name": {"type": "String"}}},
   "meigenThisLineWasDeleted": "This line was deleted.",
   "meigenWriteSomethingFirst": "Enter some text.",
   "meigenKeepItToOneLine": "Enter one line only.",

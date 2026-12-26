@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import '../../calendar.dart';
 import '../../document_controller.dart';
 import '../../model.dart' show newId;
@@ -7,9 +9,67 @@ import 'model.dart';
 import '../../l10n/l10n.dart';
 
 class MeigenController extends DocumentController<MeigenDocument> {
-  MeigenController(DataFile file, {this.clock = const LocalClock()})
-    : super(file, const MeigenDocument());
+  MeigenController(
+    DataFile file, {
+    this.clock = const LocalClock(),
+    this.aheadFile,
+  }) : super(file, const MeigenDocument());
   final LocalClock clock;
+
+  /// Where this device notes when it first saw a line dated ahead of its
+  /// clock. It is not in the data folder, because clocks differ.
+  final File? aheadFile;
+  final Map<String, DateTime> _ahead = {};
+
+  /// Said when a sync conflict copy could not be read and was left alone.
+  String? skipped;
+
+  @override
+  Future<void> initialize({bool createIfMissing = true}) async {
+    try {
+      if (aheadFile != null && await aheadFile!.exists()) {
+        final saved = jsonDecode(await aheadFile!.readAsString()) as Map;
+        for (final MapEntry(:key, :value) in saved.entries) {
+          _ahead[key as String] = DateTime.fromMillisecondsSinceEpoch(
+            value as int,
+            isUtc: true,
+          );
+        }
+      }
+    } catch (_) {
+      // Without the notes, the hour is counted from now.
+    }
+    await super.initialize(createIfMissing: createIfMissing);
+  }
+
+  DateTime? _unlocks(MeigenDocument doc) {
+    final now = clock.now().toUtc();
+    var changed = false;
+    for (final line in doc.lines) {
+      if (line.at.difference(now) < cooldown) continue;
+      final seen = _ahead[line.id];
+      // Seen in the future means that the clock has been set back again.
+      if (seen == null || seen.isAfter(now)) {
+        _ahead[line.id] = now;
+        changed = true;
+      }
+    }
+    if (changed && aheadFile != null) {
+      unawaited(
+        saveDeviceSettings(aheadFile!, {
+          for (final MapEntry(:key, :value) in _ahead.entries)
+            key: value.millisecondsSinceEpoch,
+        }).catchError((Object _) {}),
+      );
+    }
+    return doc.unlocksAt(now, _ahead);
+  }
+
+  /// When the next line may be saved; null before the first.
+  DateTime? get unlocksAt => _unlocks(document);
+
+  bool _eligible(MeigenDocument doc) =>
+      !(_unlocks(doc)?.isAfter(clock.now()) ?? false);
 
   @override
   MeigenDocument decode(String source) => MeigenDocument.decode(source);
@@ -20,11 +80,12 @@ class MeigenController extends DocumentController<MeigenDocument> {
   @override
   void saved() => unawaited(refreshHomeWidget());
 
-  bool get eligible => document.eligible(clock.now());
+  bool get eligible => _eligible(document);
 
   /// Two devices that each saved a line while apart leave a second copy of the
   /// file, named by Syncthing. Its lines are brought into this one, and only
-  /// then is the copy removed.
+  /// then is the copy removed. A copy that is damaged or cannot be read stays
+  /// where it is, and does not keep Meigen from opening.
   @override
   Future<MeigenDocument> reconcile(MeigenDocument loaded) async {
     final slash = file.path.lastIndexOf('/');
@@ -35,15 +96,28 @@ class MeigenController extends DocumentController<MeigenDocument> {
         : name;
     var merged = loaded;
     final copies = <String>[];
+    String? unread;
     for (final entry in await file.directory.list(folder)) {
       if (entry.isDirectory || !entry.name.startsWith('$stem.sync-conflict-')) {
         continue;
       }
-      final source = await file.directory.read(entry.path);
+      final String? source;
+      try {
+        source = await file.directory.read(entry.path);
+      } catch (_) {
+        unread = entry.name;
+        continue;
+      }
       if (source == null) continue;
+      // A file that was cut off while being written can be filled with these.
+      if (source.contains('\u0000')) {
+        unread = entry.name;
+        continue;
+      }
       merged = merged.merge(MeigenDocument.decode(source));
       copies.add(entry.path);
     }
+    skipped = unread == null ? null : tr.meigenCopySkipped(name: unread);
     if (copies.isEmpty) return loaded;
     if (merged.encode() != loaded.encode()) {
       await store(merged);
@@ -69,7 +143,7 @@ class MeigenController extends DocumentController<MeigenDocument> {
     late MeigenLine line;
     await apply((doc) {
       final now = clock.now();
-      if (!doc.eligible(now)) {
+      if (!_eligible(doc)) {
         throw LineRefused(tr.meigenALineWasSavedLessThan);
       }
       final written = writtenStamp(now, clock.local(now));

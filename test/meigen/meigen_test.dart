@@ -133,7 +133,7 @@ void main() {
     await pc.refresh();
     for (final model in [phone, pc]) {
       expect(model.document.visible.map((l) => l.text), ['PC', 'Phone']);
-      expect(model.document.unlocksAt, at('13:20:00'));
+      expect(model.unlocksAt, at('13:20:00'));
       expect(model.error, null);
     }
     // The same bytes on both, so merging does not cause the next conflict.
