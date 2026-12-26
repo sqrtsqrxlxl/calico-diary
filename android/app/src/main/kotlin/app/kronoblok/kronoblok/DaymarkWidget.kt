@@ -72,8 +72,6 @@ object DaymarkChoice {
     }
 }
 
-const val CANNOT_READ = "Cannot read the file. Open calico to check it."
-
 /** One daymark on the home screen, with its own colour, emoji or picture. Tapping it opens that daymark. */
 class DaymarkWidget : AppWidgetProvider() {
     companion object {
@@ -110,13 +108,13 @@ class DaymarkWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName,
                 if (row) R.layout.widget_day_row else R.layout.widget_day)
             val today = Widgets.today()
-            var message = "Choose a daymark"
+            var message = R.string.widgetChooseADaymark
             val entry = try {
                 val chosen = DaymarkChoice.get(context, id)
-                if (chosen.isNotEmpty()) message = "Choose another daymark"
+                if (chosen.isNotEmpty()) message = R.string.widgetChooseAnotherDaymark
                 DaymarkFile.chosen(DaymarkChoice.entries(context) ?: emptyList(), chosen, today).firstOrNull()
             } catch (_: Exception) {
-                message = CANNOT_READ
+                message = R.string.widgetCannotReadTheFileOpenCalico
                 null
             }
             views.setViewVisibility(R.id.widget_day_body, if (entry == null) View.GONE else View.VISIBLE)
@@ -124,9 +122,9 @@ class DaymarkWidget : AppWidgetProvider() {
             if (entry == null) {
                 views.setImageViewResource(R.id.widget_day_fill, R.drawable.widget_fill)
                 views.setInt(R.id.widget_day_fill, "setColorFilter", Widgets.SURFACE)
-                views.setTextViewText(R.id.widget_day_empty, message)
+                views.setTextViewText(R.id.widget_day_empty, Words.text(context, message))
                 views.setOnClickPendingIntent(R.id.widget_day,
-                    if (message == CANNOT_READ) Widgets.open(context, id, "daymark") else DaymarkChoice.edit(context, id))
+                    if (message == R.string.widgetCannotReadTheFileOpenCalico) Widgets.open(context, id, "daymark") else DaymarkChoice.edit(context, id))
                 return views
             }
             val photo = entry.image?.let { photo(context, it, width, height) }
@@ -140,7 +138,7 @@ class DaymarkWidget : AppWidgetProvider() {
             val plain = photo == null && entry.color == null
             val ink = if (photo != null) Color.WHITE else entry.color?.let(::inkOn) ?: Widgets.INK
             val zone = TimeZone.getDefault()
-            val count = entry.count(today, zone, DaymarkChoice.unit(context))
+            val count = entry.count(context, today, zone, DaymarkChoice.unit(context))
             val bar = entry.style == "bar" || entry.style == "blocks"
             views.setTextViewText(R.id.widget_day_emoji, entry.emoji)
             // On a small widget the title needs that room more.
@@ -158,6 +156,13 @@ class DaymarkWidget : AppWidgetProvider() {
             if (row) {
                 views.setViewPadding(R.id.widget_day_body, dp(16), 0, dp(16), dp(lift))
                 views.setTextViewTextSize(R.id.widget_day_small, TypedValue.COMPLEX_UNIT_SP, if (width < 220) 10f else 12f)
+                views.setTextViewTextSize(R.id.widget_day_big, TypedValue.COMPLEX_UNIT_SP,
+                    if (!count.phrase) 24f else if (width < 220) 12f else 15f)
+                if (count.phrase && width < 220) {
+                    // Two short lines, so that the title keeps its half.
+                    views.setInt(R.id.widget_day_big, "setMaxLines", 2)
+                    views.setInt(R.id.widget_day_big, "setMaxWidth", dp(66))
+                }
             } else {
                 val edge = if (height < 140) 10 else 16
                 val below = if (bar) maxOf(edge, 18) else edge
@@ -272,7 +277,9 @@ class DaymarkListWidget : AppWidgetProvider() {
         fun views(context: Context, id: Int): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_day_list)
             views.setTextViewText(R.id.widget_empty,
-                if (DaymarkChoice.get(context, id).isEmpty()) "Choose daymarks" else "Choose other daymarks")
+                Words.text(context, if (DaymarkChoice.get(context, id).isEmpty()) R.string.widgetChooseDaymarks
+                    else R.string.widgetChooseOtherDaymarks))
+            views.setContentDescription(R.id.widget_choose, Words.text(context, R.string.widgetChooseDaymarks))
             views.setOnClickPendingIntent(R.id.widget_empty, DaymarkChoice.edit(context, id))
             views.setOnClickPendingIntent(R.id.widget_choose, DaymarkChoice.edit(context, id))
             views.setOnClickPendingIntent(R.id.widget_day_title, Widgets.open(context, id, "daymark"))
@@ -336,18 +343,19 @@ class DaymarkListFactory(private val context: Context, private val id: Int) : Re
     override fun getViewAt(position: Int): RemoteViews {
         val entry = rows.getOrNull(position)
             ?: return RemoteViews(context.packageName, R.layout.widget_row_header).apply {
-                setTextViewText(R.id.widget_row_text, if (broken) CANNOT_READ else "")
+                setTextViewText(R.id.widget_row_text, if (broken) Words.text(context, R.string.widgetCannotReadTheFileOpenCalico) else "")
                 setTextViewTextSize(R.id.widget_row_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
                 setTextColor(R.id.widget_row_text, Widgets.MUTED)
             }
         // Worked out as it is drawn, so a list left on screen over midnight is right when it is next read.
-        val count = entry.count(Widgets.today(), TimeZone.getDefault(), unit)
+        val count = entry.count(context, Widgets.today(), TimeZone.getDefault(), unit)
         val bar = entry.style == "bar" || entry.style == "blocks"
         return RemoteViews(context.packageName, R.layout.widget_row_day).apply {
             setTextViewText(R.id.widget_day_emoji, entry.emoji)
             setViewVisibility(R.id.widget_day_emoji, if (entry.emoji.isEmpty()) View.GONE else View.VISIBLE)
             setTextViewText(R.id.widget_row_text, entry.title)
             setTextViewText(R.id.widget_day_big, count.big)
+            setTextViewTextSize(R.id.widget_day_big, TypedValue.COMPLEX_UNIT_SP, if (count.phrase) 15f else 20f)
             setTextViewText(R.id.widget_day_small, count.small)
             setViewVisibility(R.id.widget_day_small, if (count.small.isEmpty()) View.GONE else View.VISIBLE)
             setViewVisibility(R.id.widget_day_bar, if (bar) View.VISIBLE else View.GONE)

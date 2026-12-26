@@ -102,19 +102,22 @@ class _DaymarkHomeState extends State<DaymarkHome>
       onRetry: refresh,
       actions: [
         PebbleButton(
-          tooltip: 'Archive',
+          tooltip: tr.commonArchive,
           onPressed: _archive,
           icon: Icons.inventory_2_outlined,
         ),
         MoreButton(
           items: [
-            ('Data folder', widget.onDataFolder),
-            ('Reload', refresh),
-            ('Undo', model.canUndo ? () => attempt(context, model.undo) : null),
+            (tr.commonDataFolder, widget.onDataFolder),
+            (tr.commonReload, refresh),
+            (
+              tr.commonUndo,
+              model.canUndo ? () => attempt(context, model.undo) : null,
+            ),
           ],
         ),
         PebbleButton(
-          tooltip: 'Add daymark',
+          tooltip: tr.daymarkAddDaymark,
           onPressed: _add,
           icon: Icons.add_rounded,
           filled: true,
@@ -123,14 +126,12 @@ class _DaymarkHomeState extends State<DaymarkHome>
       child: entries.isEmpty
           ? EmptyState(
               icon: Icons.event_rounded,
-              title: 'No daymarks yet',
-              detail:
-                  'Pick a date to see how long until it comes, or how long '
-                  'since.',
+              title: tr.widgetNoDaymarksYet,
+              detail: tr.daymarkHowManyDaysUntilThenHow,
               action: FilledButton.icon(
                 onPressed: _add,
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('Add daymark'),
+                label: Text(tr.daymarkAddDaymark),
               ),
             )
           : ListView(
@@ -147,8 +148,8 @@ class _DaymarkHomeState extends State<DaymarkHome>
                   fontSize: 13,
                 ),
                 for (final (label, group) in [
-                  ('Coming up', ahead),
-                  ('Looking back', behind),
+                  (tr.daymarkComingUp, ahead),
+                  (tr.daymarkLookingBack, behind),
                 ])
                   if (group.isNotEmpty) ...[
                     SectionLabel(
@@ -184,7 +185,7 @@ Future<void> resetNow(
   if (await attempt(context, () async => added = await model.reset(entry.id)) &&
       added &&
       context.mounted) {
-    offerUndo(context, model, 'Reset “${entry.title}”');
+    offerUndo(context, model, tr.daymarkResetDone(title: entry.title));
   }
 }
 
@@ -204,16 +205,16 @@ class DaymarkArchive extends StatelessWidget {
     builder: (context, _) {
       final entries = controller.archive().reversed.toList();
       return ToolScaffold(
-        title: 'Archive',
+        title: tr.commonArchive,
         onBack: () => Navigator.pop(context),
         onHome: () {
           Navigator.pop(context);
           onApps();
         },
         child: entries.isEmpty
-            ? const EmptyState(
+            ? EmptyState(
                 icon: Icons.inventory_2_outlined,
-                title: 'Nothing archived',
+                title: tr.daymarkNothingArchived,
               )
             : ListView(
                 padding: const EdgeInsets.only(top: 4, bottom: 28),
@@ -226,7 +227,7 @@ class DaymarkArchive extends StatelessWidget {
                         controller: controller,
                         onTap: () => onOpen(entry.id),
                         trailing: IconButton.filledTonal(
-                          tooltip: 'Restore',
+                          tooltip: tr.commonRestore,
                           icon: const Icon(Icons.unarchive_outlined),
                           onPressed: () =>
                               setArchived(context, controller, entry, false),
@@ -251,7 +252,9 @@ Future<void> setArchived(
     offerUndo(
       context,
       model,
-      '${archived ? 'Archived' : 'Restored'} “${entry.title}”',
+      archived
+          ? tr.archivedTitle(title: entry.title)
+          : tr.restoredTitle(title: entry.title),
     );
   }
 }
@@ -297,18 +300,16 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
     final records = entry.records.length;
     if (!await confirmDelete(
       context,
-      title: 'Delete daymark?',
+      title: tr.daymarkDeleteDaymark,
       detail: records == 0
-          ? '“${entry.title}” will be deleted.'
-          : '“${entry.title}” and its history '
-                '($records ${records == 1 ? 'record' : 'records'}) will be '
-                'deleted.',
+          ? tr.daymarkWillBeDeleted(title: entry.title)
+          : tr.daymarkDeleteHistory(title: entry.title, n: records),
     )) {
       return;
     }
     if (!mounted) return;
     if (await attempt(context, () => model.remove(entry.id)) && mounted) {
-      offerUndo(context, model, 'Deleted “${entry.title}”');
+      offerUndo(context, model, tr.daymarkDeleted(title: entry.title));
       Navigator.pop(context);
     }
   }
@@ -326,9 +327,9 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
         title: '',
         onBack: () => Navigator.pop(context),
         onHome: home,
-        child: const EmptyState(
+        child: EmptyState(
           icon: Icons.event_busy_rounded,
-          title: 'This daymark was deleted',
+          title: tr.daymarkThisDaymarkWasDeleted,
         ),
       );
     }
@@ -341,17 +342,17 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
       error: model.error,
       actions: [
         PebbleButton(
-          tooltip: 'Edit',
+          tooltip: tr.commonEdit,
           icon: Icons.edit_outlined,
           onPressed: () => showDaymarkEditor(context, model, entry),
         ),
         MoreButton(
           items: [
             (
-              archived ? 'Restore' : 'Archive',
+              archived ? tr.commonRestore : tr.commonArchive,
               () => setArchived(context, model, entry, !archived),
             ),
-            ('Delete', () => _delete(entry)),
+            (tr.commonDelete, () => _delete(entry)),
           ],
         ),
       ],
@@ -386,8 +387,8 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
                 Expanded(
                   child: Text(
                     entry.countFirstDay
-                        ? 'Today is day ${grouped(reached)}'
-                        : '${grouped(reached)} days today',
+                        ? tr.daymarkTodayIsDay(n: reached)
+                        : tr.daymarkDaysToday(n: reached),
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
@@ -402,26 +403,26 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
       if (next != null)
         _Fact(
           icon: Icons.flag_rounded,
-          label: 'Next milestone',
+          label: tr.daymarkNextMilestone,
           value: entry.countFirstDay
-              ? 'Day ${grouped(next.days)}'
-              : '${grouped(next.days)} days',
+              ? tr.daymarkDay(n: next.days)
+              : tr.daymarkDayCount(n: next.days),
           detail: longDate(next.date),
         ),
       if (entry.repeats)
         _Fact(
           icon: Icons.repeat_rounded,
-          label: 'Repeats',
+          label: tr.daymarkRepeats,
           value: entry.repeatLabel,
-          detail: 'From ${plainDate(entry.date!)}',
+          detail: tr.daymarkFrom(date: plainDate(entry.date!)),
         ),
       if (entry.repeat == Repeat.none &&
           entry.afterwards == Afterwards.archive &&
           !today.isAfter(entry.date!))
-        const _Fact(
+        _Fact(
           icon: Icons.inventory_2_outlined,
-          label: 'When the day is over',
-          value: 'Archive',
+          label: tr.daymarkWhenTheDayIsOver,
+          value: tr.commonArchive,
         ),
     ];
   }
@@ -437,28 +438,28 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
           child: FilledButton.icon(
             onPressed: () => resetNow(context, model, entry),
             icon: const Icon(Icons.restart_alt_rounded, size: 20),
-            label: const Text('Reset'),
+            label: Text(tr.daymarkReset),
           ),
         ),
       Row(
         children: [
           Expanded(
             child: StatTile(
-              label: 'Average interval',
+              label: tr.daymarkAverageInterval,
               value: stats == null ? '–' : durationLabel(stats.average),
             ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: StatTile(
-              label: 'Longest interval',
+              label: tr.daymarkLongestInterval,
               value: stats == null ? '–' : durationLabel(stats.longest),
             ),
           ),
         ],
       ),
       if (records.isNotEmpty) ...[
-        const SectionLabel('History'),
+        SectionLabel(tr.commonHistory),
         SoftCard(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(
@@ -475,7 +476,7 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
                       entry: entry,
                       record: record,
                       onDeleted: () =>
-                          offerUndo(context, model, 'Deleted a record'),
+                          offerUndo(context, model, tr.daymarkDeletedARecord),
                     ),
                   ),
                 ),
@@ -527,6 +528,7 @@ class _Hero extends StatelessWidget {
               Text(
                 entry.title,
                 style: TextStyle(
+                  fontFamilyFallback: cjkFonts(entry.title),
                   fontSize: 22,
                   height: 1.2,
                   fontWeight: FontWeight.w800,
@@ -725,7 +727,7 @@ class _RecordEditorState extends State<_RecordEditor> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Edit record'),
+    title: Text(tr.daymarkEditRecord),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -758,14 +760,14 @@ class _RecordEditorState extends State<_RecordEditor> {
                 ),
                 deleted: true,
               ),
-        child: Text('Delete', style: TextStyle(color: danger)),
+        child: Text(tr.commonDelete, style: TextStyle(color: danger)),
       ),
       Wrap(
         alignment: WrapAlignment.end,
         children: [
           TextButton(
             onPressed: saving ? null : () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr.commonCancel),
           ),
           const SizedBox(width: 8),
           FilledButton(
@@ -779,7 +781,7 @@ class _RecordEditorState extends State<_RecordEditor> {
                       wall,
                     );
                   }),
-            child: const Text('Save'),
+            child: Text(tr.commonSave),
           ),
         ],
       ),

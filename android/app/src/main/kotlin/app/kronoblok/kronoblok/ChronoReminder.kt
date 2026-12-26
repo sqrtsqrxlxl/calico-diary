@@ -88,11 +88,12 @@ object ChronoReminder {
             .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm(context))
     }
 
-    private fun createChannel(context: Context) {
+    /** Also renames it, when the language has changed. */
+    fun createChannel(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         manager(context).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Kronoblok reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Reminds you to fill in what you have been doing"
+            NotificationChannel(CHANNEL, Words.text(context, R.string.reminderChannel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = Words.text(context, R.string.reminderChannelBody)
             })
     }
 
@@ -107,8 +108,9 @@ object ChronoReminder {
         manager(context).notify(NOTIFICATION, builder
             .setSmallIcon(R.drawable.ic_reminder)
             .setColor(context.getColor(R.color.launcher_background))
-            .setContentTitle("Time to fill in Kronoblok")
-            .setContentText("What have you been doing since ${DateFormat.getTimeFormat(context).format(Date(since))}?")
+            .setContentTitle(Words.text(context, R.string.reminderTitle))
+            .setContentText(Words.text(context, R.string.reminderBody,
+                "time" to DateFormat.getTimeFormat(Words.context(context)).format(Date(since))))
             .setCategory(Notification.CATEGORY_REMINDER)
             .setContentIntent(open)
             .setAutoCancel(true)

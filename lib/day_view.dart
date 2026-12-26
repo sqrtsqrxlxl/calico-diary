@@ -210,15 +210,14 @@ class _DayViewState extends State<DayView> {
     child: Row(
       children: [
         PebbleButton(
-          tooltip: 'Previous day',
+          tooltip: tr.kronoPreviousDay,
           onPressed: () => _changeDay(shiftDay(widget.day, -1)),
           icon: Icons.chevron_left_rounded,
         ),
         const SizedBox(width: 4),
         Expanded(
           child: Tooltip(
-            message:
-                '${widget.day.day} ${months[widget.day.month - 1]} ${widget.day.year}',
+            message: plainDate(widget.day),
             child: InkWell(
               key: const ValueKey('day-date-toggle'),
               borderRadius: BorderRadius.circular(24),
@@ -231,14 +230,15 @@ class _DayViewState extends State<DayView> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Flexible(
-                      child: Text(
-                        '${weekdays[widget.day.weekday - 1]}, ${widget.day.day} ${months[widget.day.month - 1].substring(0, 3)} ${widget.day.year}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.4,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          mediumDate(widget.day),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                          ),
                         ),
                       ),
                     ),
@@ -257,7 +257,7 @@ class _DayViewState extends State<DayView> {
           ),
         ),
         PebbleButton(
-          tooltip: 'Next day',
+          tooltip: tr.kronoNextDay,
           onPressed: () => _changeDay(shiftDay(widget.day, 1)),
           icon: Icons.chevron_right_rounded,
         ),
@@ -270,7 +270,7 @@ class _DayViewState extends State<DayView> {
               minimumSize: const Size(0, 38),
             ),
             onPressed: () => _changeDay(calendarDay(DateTime.now())),
-            child: const Text('Today'),
+            child: Text(tr.commonToday),
           ),
       ],
     ),
@@ -289,8 +289,8 @@ class _DayViewState extends State<DayView> {
             child: widget.selecting
                 ? Text(
                     widget.selection.isEmpty
-                        ? 'Tap blocks to select'
-                        : '${widget.selection.length} selected · pick a tag',
+                        ? tr.kronoTapBlocksToSelect
+                        : tr.kronoBlockSelection(n: widget.selection.length),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -323,7 +323,7 @@ class _DayViewState extends State<DayView> {
                           ),
                           Flexible(
                             child: Text(
-                              ' / 24h',
+                              ' / ${tr.sharedH(hours: '24')}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 13, color: muted),
@@ -336,21 +336,21 @@ class _DayViewState extends State<DayView> {
           ),
           if (widget.selecting) ...[
             Tooltip(
-              message: 'Also select every block between the first and last',
+              message: tr.kronoAlsoSelectEveryBlockBetweenThe,
               child: TextButton(
                 onPressed: widget.selection.length < 2 ? null : widget.onRange,
-                child: const Text('Range'),
+                child: Text(tr.kronoRange),
               ),
             ),
             Tooltip(
-              message: 'Select the whole day',
+              message: tr.kronoSelectTheWholeDay,
               child: TextButton(
                 onPressed: widget.onSelectAll,
-                child: const Text('All'),
+                child: Text(tr.kronoAll),
               ),
             ),
             IconButton(
-              tooltip: 'Cancel selection',
+              tooltip: tr.kronoCancelSelection,
               onPressed: widget.onToggleSelection,
               icon: const Icon(Icons.close, size: 18),
             ),
@@ -362,7 +362,7 @@ class _DayViewState extends State<DayView> {
               ),
               onPressed: widget.onToggleSelection,
               icon: const Icon(Icons.checklist_rounded, size: 17),
-              label: const Text('Select'),
+              label: Text(tr.commonSelect),
             ),
         ],
       ),
@@ -389,8 +389,11 @@ class _DayViewState extends State<DayView> {
     final current =
         dayKey(widget.day) == dayKey(now) &&
         slot == now.hour * 2 + now.minute ~/ 30;
-    final label =
-        '${slotTime(slot)} – ${slotTime(slot + 1)}, ${tag?.name ?? 'Untracked'}';
+    final label = tr.slotDescription(
+      start: slotTime(slot),
+      end: slotTime(slot + 1),
+      tag: tag?.name ?? tr.untracked,
+    );
     return Semantics(
       label: label,
       button: true,
@@ -466,9 +469,9 @@ class _DayViewState extends State<DayView> {
             ),
           const SizedBox(height: 8),
           Tooltip(
-            message: 'Eraser',
+            message: tr.kronoEraser,
             child: _PaletteButton(
-              label: 'Eraser',
+              label: tr.kronoEraser,
               color: muted,
               icon: Icons.backspace_outlined,
               selected: widget.erasing,
@@ -477,7 +480,7 @@ class _DayViewState extends State<DayView> {
           ),
           const SizedBox(height: 6),
           _PaletteButton(
-            label: 'New tag',
+            label: tr.commonNewTag,
             color: muted,
             icon: Icons.add,
             selected: false,

@@ -38,6 +38,17 @@ Future<String?> pickEmoji(BuildContext context, String current) =>
       builder: (_) => _EmojiPicker(current: current),
     );
 
+String _groupLabel(String group) => switch (group) {
+  'Smileys' => tr.emojiSmileys,
+  'People' => tr.emojiPeople,
+  'Animals and nature' => tr.emojiNature,
+  'Food and drink' => tr.emojiFood,
+  'Places and weather' => tr.emojiPlaces,
+  'Activities' => tr.emojiActivities,
+  'Objects' => tr.emojiObjects,
+  _ => tr.emojiSymbols,
+};
+
 class _EmojiPicker extends StatefulWidget {
   const _EmojiPicker({required this.current});
   final String current;
@@ -74,7 +85,7 @@ class _EmojiPickerState extends State<_EmojiPicker> {
         ? searchEmoji(query)
         : [for (final e in _groups[name]!) e.emoji];
     return AlertDialog(
-      title: const Text('Choose an emoji'),
+      title: Text(tr.emojiChoose),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       content: SizedBox(
@@ -84,7 +95,7 @@ class _EmojiPickerState extends State<_EmojiPicker> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SearchField(
-              hint: 'Search',
+              hint: tr.emojiSearch,
               onChanged: (value) => setState(() => query = value),
             ),
             const SizedBox(height: 10),
@@ -94,7 +105,7 @@ class _EmojiPickerState extends State<_EmojiPicker> {
                   for (final (i, label) in _groups.keys.indexed)
                     Expanded(
                       child: IconButton(
-                        tooltip: label,
+                        tooltip: _groupLabel(label),
                         isSelected: i == group,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minHeight: 40),
@@ -113,7 +124,7 @@ class _EmojiPickerState extends State<_EmojiPicker> {
               child: shown.isEmpty
                   ? Center(
                       child: Text(
-                        'No emoji found',
+                        tr.emojiNoneFound,
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -142,11 +153,11 @@ class _EmojiPickerState extends State<_EmojiPicker> {
         if (widget.current.isNotEmpty)
           TextButton(
             onPressed: () => Navigator.pop(context, ''),
-            child: const Text('No emoji'),
+            child: Text(tr.emojiNone),
           ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr.commonCancel),
         ),
       ],
     );
@@ -194,6 +205,6 @@ class EmojiButton extends StatelessWidget {
             textScaler: TextScaler.noScaling,
             style: const TextStyle(fontSize: 20, height: 1.1),
           ),
-    label: const Text('Emoji'),
+    label: Text(tr.daymarkEmoji),
   );
 }

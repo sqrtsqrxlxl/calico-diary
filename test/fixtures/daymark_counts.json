@@ -8,8 +8,8 @@
 
     {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-27"}, "text": "1 day until"},
     {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-26"}, "text": "Today"},
-    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-27", "countFirstDay": true}, "text": "2 days, counting today"},
-    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-26", "countFirstDay": true}, "text": "Today · day 1"},
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-27", "countFirstDay": true}, "text": "2 days including today"},
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-26", "countFirstDay": true}, "text": "Today · Day 1"},
     {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-25", "countFirstDay": true}, "text": "Day 2"},
 
     {"today": "2026-12-26", "entry": {"kind": "date", "date": "2026-12-26", "afterwards": "archive"}, "text": "Today"},
@@ -32,9 +32,9 @@
     {"today": "2027-03-01", "entry": {"kind": "date", "date": "2024-02-29", "repeat": "yearly"}, "text": "365 days until"},
     {"today": "2028-02-28", "entry": {"kind": "date", "date": "2024-02-29", "repeat": "yearly"}, "text": "1 day until"},
     {"today": "2028-02-29", "entry": {"kind": "date", "date": "2024-02-29", "repeat": "yearly"}, "text": "Today"},
-    {"today": "2026-12-26", "entry": {"kind": "date", "date": "1990-12-25", "repeat": "yearly", "countFirstDay": true}, "text": "365 days, counting today"},
+    {"today": "2026-12-26", "entry": {"kind": "date", "date": "1990-12-25", "repeat": "yearly", "countFirstDay": true}, "text": "365 days including today"},
 
-    {"today": "2026-12-26", "entry": {"kind": "last", "records": []}, "text": "Not yet"},
+    {"today": "2026-12-26", "entry": {"kind": "last", "records": []}, "text": "No record yet"},
     {"today": "2026-12-26", "entry": {"kind": "last", "records": ["2026-12-14T23:59:59.999Z"]}, "text": "12 days since"},
     {"today": "2026-12-26", "entry": {"kind": "last", "records": ["2026-12-26T08:00:00.000Z", "2026-12-01T08:00:00.000Z"]}, "text": "Today"},
     {"today": "2026-12-26", "entry": {"kind": "last", "countFirstDay": true, "records": ["2026-12-25T00:00:00.000Z"]}, "text": "1 day since"},

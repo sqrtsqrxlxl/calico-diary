@@ -2,6 +2,7 @@ import 'dart:convert';
 import '../../calendar.dart';
 import '../../model.dart' show newId;
 import 'decimal.dart';
+import '../../l10n/l10n.dart';
 
 /// One signed change to a counter.
 class TallyChange {
@@ -32,7 +33,7 @@ class TallyChange {
 /// Amounts are written as text to stay exact, but a hand-typed number is fine.
 Decimal _decimal(Object? value) => value is String || value is num
     ? Decimal.parse('$value')
-    : throw const FormatException('Invalid amount');
+    : throw FormatException(tr.tallyInvalidAmount);
 
 enum TallyPeriod {
   day,
@@ -96,7 +97,8 @@ class Counter {
       Decimal.zero;
 
   /// An amount with the unit as the person wrote it: "3 pint".
-  String measure(String amount) => unit.isEmpty ? amount : '$amount $unit';
+  String measure(String amount) =>
+      unit.isEmpty ? amount : tr.tallyMeasure(amount: amount, unit: unit);
 
   Counter copyWith({List<TallyChange>? changes}) => Counter(
     id: id,
@@ -134,7 +136,7 @@ class Counter {
         counter.name.trim().isEmpty ||
         counter.step.compareTo(Decimal.zero) <= 0 ||
         DateTime.tryParse(counter.createdAt) == null) {
-      throw const FormatException('Invalid counter');
+      throw FormatException(tr.tallyInvalidCounter);
     }
     return counter;
   }
@@ -172,23 +174,19 @@ class TallyDocument {
           jsonDecode(source.startsWith('\uFEFF') ? source.substring(1) : source)
               as Map<String, dynamic>;
       if (value['app'] != 'tally' || value['schema'] != schema) {
-        throw const FormatException(
-          'Unsupported Tally file version. Update the app; the file has been preserved.',
-        );
+        throw NewerFile(tr.tallyUpdateCalicoToOpenThisTally);
       }
       final counters = [
         for (final row in value['counters'] as List)
           Counter.fromJson(Map<String, dynamic>.from(row as Map)),
       ];
       if (counters.map((c) => c.id).toSet().length != counters.length) {
-        throw const FormatException('Duplicate identifiers');
+        throw FormatException(tr.daymarkDuplicateIdentifiers);
       }
       return TallyDocument(counters: counters, extra: value);
     } catch (e) {
-      if (e is FormatException && e.message.startsWith('Unsupported')) rethrow;
-      throw const FormatException(
-        'Cannot read the Tally file. It has been preserved.',
-      );
+      if (e is NewerFile) rethrow;
+      throw FormatException(tr.tallyCannotReadTheTallyFileIt);
     }
   }
 }

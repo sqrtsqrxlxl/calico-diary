@@ -13,6 +13,7 @@ import 'apps/daymark/controller.dart';
 import 'apps/tally/controller.dart';
 import 'apps/meigen/controller.dart';
 import 'document_controller.dart';
+import 'l10n/l10n.dart';
 
 enum PersonalApp { kronoblok, tasks, media, daymark, tally, meigen }
 
@@ -238,8 +239,8 @@ class AppWorkspace extends ChangeNotifier {
           final event = JournalEvent.decode(source, entry.name);
           if (events[event.id] case final previous?) {
             if (previous.encode() != event.encode()) {
-              throw const FormatException(
-                'Conflicting legacy files; originals preserved.',
+              throw FormatException(
+                tr.sharedLegacyFilesConflictAllOriginalsAre,
               );
             }
           }
@@ -352,7 +353,7 @@ class AppWorkspace extends ChangeNotifier {
     final existing = await file.read();
     if (existing == null) {
       if (bindings.containsKey(PersonalApp.tasks)) {
-        throw const FileSystemException('Your tasks file is missing.');
+        throw FileSystemException(tr.sharedYourTasksFileIsMissing);
       }
       var initial = await rootBundle.loadString(
         'assets/plain_tasks/scratchpad.txt',
@@ -402,7 +403,7 @@ class WorkspaceTextStore implements tasks.TextStore {
   Future<String> read() async {
     final value = await file.read();
     if (value == null) {
-      throw const FileSystemException('Your tasks file is missing.');
+      throw FileSystemException(tr.sharedYourTasksFileIsMissing);
     }
     return value;
   }

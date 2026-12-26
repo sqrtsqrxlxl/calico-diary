@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'document.dart';
 import '../../theme.dart' show accent, roseWash;
+import '../../l10n/l10n.dart';
 
 class CategoryNode {
   CategoryNode(this.title, this.list, this.address, this.level);
@@ -97,8 +98,9 @@ class _SectionTreeState extends State<SectionTree> {
               children: [
                 if (node.children.isNotEmpty)
                   IconButton(
-                    tooltip:
-                        '${folded.contains(node.address) ? 'Expand' : 'Fold'} tree ${node.title}',
+                    tooltip: folded.contains(node.address)
+                        ? tr.moveTreeExpand(name: node.title)
+                        : tr.moveTreeCollapse(name: node.title),
                     constraints: const BoxConstraints.tightFor(
                       width: 28,
                       height: 38,
@@ -160,8 +162,9 @@ class _SectionTreeState extends State<SectionTree> {
                     node.level < 3 &&
                     node.group != null)
                   IconButton(
-                    tooltip:
-                        'Add ${node.level == 0 ? 'folder' : 'subfolder'} in ${node.title}',
+                    tooltip: node.level == 0
+                        ? tr.folderAdd(name: node.title)
+                        : tr.subfolderAdd(name: node.title),
                     constraints: const BoxConstraints.tightFor(
                       width: 32,
                       height: 38,
@@ -173,7 +176,7 @@ class _SectionTreeState extends State<SectionTree> {
                 if ((widget.onRename != null || widget.onDelete != null) &&
                     node.group != null)
                   PopupMenuButton<String>(
-                    tooltip: 'Options for ${node.title}',
+                    tooltip: tr.tasksOptionsFor(name: node.title),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(minWidth: 170),
                     icon: const Icon(Icons.more_vert_rounded, size: 17),
@@ -182,12 +185,12 @@ class _SectionTreeState extends State<SectionTree> {
                         : widget.onDelete?.call(node),
                     itemBuilder: (_) => [
                       if (widget.onRename != null)
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'rename',
                           child: ListTile(
                             contentPadding: EdgeInsets.zero,
                             leading: Icon(Icons.edit_rounded),
-                            title: Text('Rename'),
+                            title: Text(tr.commonRename),
                           ),
                         ),
                       if (widget.onDelete != null)
@@ -197,7 +200,9 @@ class _SectionTreeState extends State<SectionTree> {
                             contentPadding: EdgeInsets.zero,
                             leading: const Icon(Icons.delete_outline_rounded),
                             title: Text(
-                              node.level == 0 ? 'Delete list' : 'Delete folder',
+                              node.level == 0
+                                  ? tr.tasksDeleteList
+                                  : tr.tasksDeleteFolder,
                             ),
                           ),
                         ),

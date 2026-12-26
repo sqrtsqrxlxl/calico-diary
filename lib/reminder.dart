@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'portable.dart';
+import 'l10n/l10n.dart';
 
 /// Kronoblok's repeating reminder, as this device has it.
 class ReminderStatus {
@@ -118,10 +119,7 @@ class DesktopReminders implements Reminders {
     _status = ReminderStatus(minutes: minutes, next: _after(due, minutes));
     final since = due.subtract(Duration(minutes: minutes));
     try {
-      await notify(
-        'Time to fill in Kronoblok',
-        'What have you been doing since ${clockLabel(since)}?',
-      );
+      await notify(tr.reminderTitle, tr.reminderBody(time: clockLabel(since)));
       await _save();
     } catch (_) {
       // The next one is already set.

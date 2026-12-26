@@ -15,10 +15,12 @@ Future<void> showKronoblokSettings(BuildContext context) =>
 
 /// "4 hours", "1 hour", "30 minutes", "2.5 hours".
 String intervalLabel(int minutes) {
-  if (minutes < 60) return '$minutes minutes';
-  if (minutes == 60) return '1 hour';
+  if (minutes < 60) return tr.reminderMinutes(n: minutes);
+  if (minutes == 60) return tr.reminder1Hour;
   final hours = minutes / 60;
-  return '${minutes % 60 == 0 ? minutes ~/ 60 : hours.toStringAsFixed(1)} hours';
+  return tr.reminderHours(
+    hours: minutes % 60 == 0 ? '${minutes ~/ 60}' : hours.toStringAsFixed(1),
+  );
 }
 
 /// Kronoblok's own settings: how often to be reminded to fill in the day.
@@ -81,12 +83,10 @@ class _KronoblokSettingsState extends State<KronoblokSettings>
   String _nextLabel(DateTime next) {
     final today = calendarDay(DateTime.now());
     final day = calendarDay(next);
-    final when = day == today
-        ? 'today'
-        : day == shiftDay(today, 1)
-        ? 'tomorrow'
-        : shortDate(next);
-    return 'Next reminder $when at about ${clockLabel(next)}';
+    final time = clockLabel(next);
+    if (day == today) return tr.reminderToday(time: time);
+    if (day == shiftDay(today, 1)) return tr.reminderTomorrow(time: time);
+    return tr.reminderNextDate(date: shortDate(next), time: time);
   }
 
   @override
@@ -101,10 +101,10 @@ class _KronoblokSettingsState extends State<KronoblokSettings>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(left: 4, bottom: 16),
               child: Text(
-                'Kronoblok settings',
+                tr.kronoKronoblokSettings,
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
@@ -129,17 +129,14 @@ class _KronoblokSettingsState extends State<KronoblokSettings>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Reminders',
+                              Text(
+                                tr.reminderReminders,
                                 style: TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              Text(
-                                'A nudge to fill in what you have been doing',
-                                style: small,
-                              ),
+                              Text(tr.reminderANudgeToFillInWhat, style: small),
                             ],
                           ),
                         ),
@@ -158,7 +155,7 @@ class _KronoblokSettingsState extends State<KronoblokSettings>
                   if (on) ...[
                     const SizedBox(height: 18),
                     Text(
-                      'Every ${intervalLabel(minutes)}',
+                      tr.reminderEvery(interval: intervalLabel(minutes)),
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
@@ -169,7 +166,8 @@ class _KronoblokSettingsState extends State<KronoblokSettings>
                     const SizedBox(height: 10),
                     PillTabs(
                       labels: [
-                        for (final option in _defaults) '${option ~/ 60} h',
+                        for (final option in _defaults)
+                          tr.reminderH(n: option ~/ 60),
                       ],
                       // None is lit while the slider is between them.
                       selected: _defaults.indexOf(minutes),
@@ -193,29 +191,27 @@ class _KronoblokSettingsState extends State<KronoblokSettings>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('30 minutes', style: small),
-                          Text('24 hours', style: small),
+                          Text(tr.reminder30Minutes, style: small),
+                          Text(tr.reminder24Hours, style: small),
                         ],
                       ),
                     ),
                     const SizedBox(height: 14),
                     if (!current.allowed) ...[
                       Text(
-                        'Notifications are turned off for calico, so reminders '
-                        'cannot show.',
+                        tr.reminderNotificationsAreOffForCalicoReminders,
                         style: small.copyWith(color: ink),
                       ),
                       const SizedBox(height: 10),
                       OutlinedButton(
                         onPressed: reminders.openSystemSettings,
-                        child: const Text('Open notification settings'),
+                        child: Text(tr.reminderOpenNotificationSettings),
                       ),
                     ] else if (current.next != null)
                       Text(_nextLabel(current.next!), style: small),
                     if (reminders.onlyWhileOpen)
                       Text(
-                        'On this computer, reminders come only while calico is '
-                        'open or minimised.',
+                        tr.reminderOnThisComputerRemindersWorkWhile,
                         style: small,
                       ),
                   ],

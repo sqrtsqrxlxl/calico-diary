@@ -73,17 +73,17 @@ class _MediaLogHomeState extends State<MediaLogHome>
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Delete entry?'),
-          content: Text('“${entry.title}” will be removed from your list.'),
+          title: Text(tr.mediaDeleteEntry),
+          content: Text(tr.mediaWillBeRemovedFromYourList(title: entry.title)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(tr.commonCancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: danger),
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete'),
+              child: Text(tr.commonDelete),
             ),
           ],
         ),
@@ -117,13 +117,13 @@ class _MediaLogHomeState extends State<MediaLogHome>
           duration: noticeTime,
           content: Text(
             action == 'delete'
-                ? 'Deleted “${entry.title}”'
-                : 'Moved to ${MediaStatus.parse(action).label}',
+                ? tr.daymarkDeleted(title: entry.title)
+                : tr.mediaMovedTo(status: MediaStatus.parse(action).label),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           action: SnackBarAction(
-            label: 'Undo',
+            label: tr.commonUndo,
             onPressed: () => unawaited(model.undo().catchError((Object _) {})),
           ),
         ),
@@ -183,14 +183,14 @@ class _MediaLogHomeState extends State<MediaLogHome>
                     onHome: widget.onApps,
                     actions: [
                       PebbleButton(
-                        tooltip: 'Tags',
+                        tooltip: tr.commonTags,
                         onPressed: _tags,
                         icon: Icons.sell_outlined,
                       ),
                       Padding(
                         padding: const EdgeInsets.only(left: 6),
                         child: PopupMenuButton<String>(
-                          tooltip: 'More',
+                          tooltip: tr.commonMore,
                           style: IconButton.styleFrom(
                             backgroundColor: sand,
                             fixedSize: const Size(42, 42),
@@ -204,24 +204,24 @@ class _MediaLogHomeState extends State<MediaLogHome>
                             }
                           },
                           itemBuilder: (_) => [
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'folder',
-                              child: Text('Data folder'),
+                              child: Text(tr.commonDataFolder),
                             ),
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'reload',
-                              child: Text('Reload'),
+                              child: Text(tr.commonReload),
                             ),
                             PopupMenuItem(
                               value: 'undo',
                               enabled: model.canUndo,
-                              child: const Text('Undo'),
+                              child: Text(tr.commonUndo),
                             ),
                           ],
                         ),
                       ),
                       PebbleButton(
-                        tooltip: 'Add entry',
+                        tooltip: tr.mediaAddEntry,
                         onPressed: () => _edit(),
                         icon: Icons.add_rounded,
                         filled: true,
@@ -232,7 +232,7 @@ class _MediaLogHomeState extends State<MediaLogHome>
                     children: [
                       Expanded(
                         child: SearchField(
-                          hint: 'Find an entry…',
+                          hint: tr.mediaFindAnEntry,
                           onChanged: (value) => setState(() {
                             search = value;
                           }),
@@ -240,7 +240,7 @@ class _MediaLogHomeState extends State<MediaLogHome>
                       ),
                       const SizedBox(width: 6),
                       PopupMenuButton<String>(
-                        tooltip: 'Group entries',
+                        tooltip: tr.mediaGroupEntries,
                         style: IconButton.styleFrom(
                           backgroundColor: sand,
                           fixedSize: const Size(48, 48),
@@ -254,12 +254,12 @@ class _MediaLogHomeState extends State<MediaLogHome>
                           CheckedPopupMenuItem(
                             value: 'status',
                             checked: grouping == 'status',
-                            child: const Text('Group by status'),
+                            child: Text(tr.mediaGroupByStatus),
                           ),
                           CheckedPopupMenuItem(
                             value: 'tag',
                             checked: grouping == 'tag',
-                            child: const Text('Group by tag'),
+                            child: Text(tr.mediaGroupByTag),
                           ),
                         ],
                       ),
@@ -286,7 +286,7 @@ class _MediaLogHomeState extends State<MediaLogHome>
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: ChoiceChip(
-                              label: Text(tag?.name ?? 'Everything'),
+                              label: Text(tag?.name ?? tr.mediaEverything),
                               selected: tagFilter == tag?.id,
                               showCheckmark: false,
                               selectedColor: burgundy,
@@ -306,30 +306,26 @@ class _MediaLogHomeState extends State<MediaLogHome>
                   if (model.error != null)
                     ErrorBanner(
                       message: model.error!,
-                      actionLabel: 'Reload',
+                      actionLabel: tr.commonReload,
                       onAction: _refresh,
                     ),
                   const SizedBox(height: 4),
                   Expanded(
                     child: groups.isEmpty
                         ? filtering
-                              ? const EmptyState(
+                              ? EmptyState(
                                   icon: Icons.search_off,
-                                  title: 'Nothing matches',
-                                  detail:
-                                      'Try a different search, or clear the '
-                                      'tag filter.',
+                                  title: tr.mediaNothingMatches,
+                                  detail: tr.mediaSearchHelp,
                                 )
                               : EmptyState(
                                   icon: Icons.local_library_outlined,
-                                  title: 'Your list is empty',
-                                  detail:
-                                      'Add something you want to read, watch '
-                                      'or play, and rate it when you are done.',
+                                  title: tr.mediaYourListIsEmpty,
+                                  detail: tr.mediaAddSomethingYouDLikeTo,
                                   action: FilledButton.icon(
                                     onPressed: () => _edit(),
                                     icon: const Icon(Icons.add, size: 18),
-                                    label: const Text('Add entry'),
+                                    label: Text(tr.mediaAddEntry),
                                   ),
                                 )
                         : ListView(
@@ -346,7 +342,7 @@ class _MediaLogHomeState extends State<MediaLogHome>
                                       entry: entry,
                                       caption: grouping == 'status'
                                           ? tags[entry.tagId]?.name ??
-                                                'Untagged'
+                                                tr.mediaUntagged
                                           : entry.status.label,
                                       onTap: () => _edit(entry),
                                       onAction: (value) =>
@@ -416,7 +412,8 @@ class _EntryCard extends StatelessWidget {
                   entry.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
+                    fontFamilyFallback: cjkFonts(entry.title),
                     fontSize: 16,
                     height: 1.3,
                     fontWeight: FontWeight.w800,
@@ -470,17 +467,17 @@ class _EntryCard extends StatelessWidget {
             ),
           ),
           PopupMenuButton<String>(
-            tooltip: 'Entry actions',
+            tooltip: tr.mediaEntryActions,
             icon: Icon(Icons.more_vert_rounded, color: muted, size: 20),
             onSelected: onAction,
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'edit', child: Text('Edit')),
+              PopupMenuItem(value: 'edit', child: Text(tr.commonEdit)),
               const PopupMenuDivider(),
               PopupMenuItem(
                 enabled: false,
                 height: 30,
                 child: Text(
-                  'Move to',
+                  tr.mediaMoveTo,
                   style: TextStyle(fontSize: 12, color: muted),
                 ),
               ),
@@ -493,7 +490,7 @@ class _EntryCard extends StatelessWidget {
               const PopupMenuDivider(),
               PopupMenuItem(
                 value: 'delete',
-                child: Text('Delete', style: TextStyle(color: danger)),
+                child: Text(tr.commonDelete, style: TextStyle(color: danger)),
               ),
             ],
           ),
@@ -587,10 +584,16 @@ class StarRating extends StatelessWidget {
   Widget build(BuildContext context) {
     final value = halfSteps ?? 0;
     return Semantics(
-      label: 'Rating',
-      value: halfSteps == null ? 'Unrated' : '${ratingLabel(value / 2)} of 5',
-      increasedValue: '${ratingLabel((value + 1).clamp(1, 10) / 2)} of 5',
-      decreasedValue: '${ratingLabel((value - 1).clamp(1, 10) / 2)} of 5',
+      label: tr.mediaRating,
+      value: halfSteps == null
+          ? tr.mediaUnrated
+          : tr.mediaOutOf5(rating: ratingLabel(value / 2)),
+      increasedValue: tr.mediaOutOf5(
+        rating: ratingLabel((value + 1).clamp(1, 10) / 2),
+      ),
+      decreasedValue: tr.mediaOutOf5(
+        rating: ratingLabel((value - 1).clamp(1, 10) / 2),
+      ),
       onIncrease: onChanged == null
           ? null
           : () => onChanged!((value + 1).clamp(1, 10)),
@@ -665,7 +668,7 @@ class _EntryEditorState extends State<EntryEditor> {
   Future<void> _save() async {
     if (title.text.trim().isEmpty || tagId == null) {
       setState(() {
-        error = 'Enter a title and choose a tag.';
+        error = tr.mediaEnterATitleAndChooseA;
       });
       return;
     }
@@ -706,7 +709,7 @@ class _EntryEditorState extends State<EntryEditor> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.entry == null ? 'Add entry' : 'Edit entry'),
+    title: Text(widget.entry == null ? tr.mediaAddEntry : tr.mediaEditEntry),
     content: SizedBox(
       width: 440,
       child: SingleChildScrollView(
@@ -722,15 +725,15 @@ class _EntryEditorState extends State<EntryEditor> {
               maxLength: 300,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Title',
+              decoration: InputDecoration(
+                labelText: tr.commonTitle,
                 counterText: '',
               ),
             ),
             const SizedBox(height: 14),
             _ChipGroup<String>(
               key: const ValueKey('media-tag'),
-              label: 'Tag',
+              label: tr.commonTag,
               value: tagId,
               options: {
                 for (final tag in widget.controller.document.tags)
@@ -745,7 +748,7 @@ class _EntryEditorState extends State<EntryEditor> {
             const SizedBox(height: 14),
             _ChipGroup<MediaStatus>(
               key: const ValueKey('media-status'),
-              label: 'Status',
+              label: tr.commonStatus,
               value: status,
               options: {
                 for (final value in MediaStatus.values) value: value.label,
@@ -760,8 +763,8 @@ class _EntryEditorState extends State<EntryEditor> {
             InputDecorator(
               decoration: InputDecoration(
                 labelText: rating == null
-                    ? 'Rating · tap or slide'
-                    : 'Rating · ${ratingLabel(rating! / 2)} / 5',
+                    ? tr.mediaRatingTapOrSlide
+                    : tr.mediaRating5(rating: ratingLabel(rating! / 2)),
                 floatingLabelBehavior: FloatingLabelBehavior.always,
                 contentPadding: const EdgeInsets.fromLTRB(10, 12, 0, 6),
               ),
@@ -784,7 +787,7 @@ class _EntryEditorState extends State<EntryEditor> {
                   ),
                   if (rating != null)
                     IconButton(
-                      tooltip: 'Clear rating',
+                      tooltip: tr.mediaClearRating,
                       onPressed: saving
                           ? null
                           : () => setState(() {
@@ -803,8 +806,8 @@ class _EntryEditorState extends State<EntryEditor> {
               maxLines: 5,
               maxLength: 10000,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Notes',
+              decoration: InputDecoration(
+                labelText: tr.commonNotes,
                 alignLabelWithHint: true,
                 counterText: '',
               ),
@@ -824,9 +827,12 @@ class _EntryEditorState extends State<EntryEditor> {
     actions: [
       TextButton(
         onPressed: saving ? null : () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(tr.commonCancel),
       ),
-      FilledButton(onPressed: saving ? null : _save, child: const Text('Save')),
+      FilledButton(
+        onPressed: saving ? null : _save,
+        child: Text(tr.commonSave),
+      ),
     ],
   );
 }
@@ -853,9 +859,9 @@ class TagManager extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Tags',
+                      tr.commonTags,
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w600,
@@ -863,7 +869,7 @@ class TagManager extends StatelessWidget {
                     ),
                   ),
                   IconButton.filledTonal(
-                    tooltip: 'Add tag',
+                    tooltip: tr.commonAddTag,
                     onPressed: () => _edit(context),
                     icon: const Icon(Icons.add),
                   ),
@@ -874,8 +880,7 @@ class TagManager extends StatelessWidget {
                 child: Padding(
                   padding: EdgeInsets.only(top: 2, bottom: 8),
                   child: Text(
-                    'Tap a tag to rename it. Archived tags stay on their '
-                    'entries but are not offered for new ones.',
+                    tr.mediaTapATagToRenameIt,
                     style: TextStyle(fontSize: 12.5, height: 1.4, color: muted),
                   ),
                 ),
@@ -890,10 +895,12 @@ class TagManager extends StatelessWidget {
                           tag.name,
                           style: TextStyle(color: tag.archived ? muted : ink),
                         ),
-                        subtitle: tag.archived ? const Text('Archived') : null,
+                        subtitle: tag.archived ? Text(tr.commonArchived) : null,
                         onTap: () => _edit(context, tag),
                         trailing: IconButton(
-                          tooltip: tag.archived ? 'Restore tag' : 'Archive tag',
+                          tooltip: tag.archived
+                              ? tr.commonRestoreTag
+                              : tr.commonArchiveTag,
                           icon: Icon(
                             tag.archived
                                 ? Icons.unarchive_outlined
@@ -951,14 +958,14 @@ class _TagEditorState extends State<_TagEditor> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.tag == null ? 'Add tag' : 'Edit tag'),
+    title: Text(widget.tag == null ? tr.commonAddTag : tr.commonEditTag),
     content: TextField(
       key: const ValueKey('media-tag-name'),
       controller: name,
       autofocus: true,
       maxLength: 80,
       decoration: InputDecoration(
-        labelText: 'Name',
+        labelText: tr.commonName,
         errorText: error,
         counterText: '',
       ),
@@ -966,7 +973,7 @@ class _TagEditorState extends State<_TagEditor> {
     actions: [
       TextButton(
         onPressed: saving ? null : () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(tr.commonCancel),
       ),
       FilledButton(
         onPressed: saving
@@ -974,7 +981,7 @@ class _TagEditorState extends State<_TagEditor> {
             : () async {
                 if (name.text.trim().isEmpty) {
                   setState(() {
-                    error = 'Enter a name';
+                    error = tr.commonEnterAName;
                   });
                   return;
                 }
@@ -984,7 +991,7 @@ class _TagEditorState extends State<_TagEditor> {
                       tag.name.toLowerCase() == name.text.trim().toLowerCase(),
                 )) {
                   setState(() {
-                    error = 'A tag with this name already exists';
+                    error = tr.commonATagWithThisNameAlready;
                   });
                   return;
                 }
@@ -1011,7 +1018,7 @@ class _TagEditorState extends State<_TagEditor> {
                   }
                 }
               },
-        child: const Text('Save'),
+        child: Text(tr.commonSave),
       ),
     ],
   );

@@ -33,7 +33,7 @@
             android:id="@+id/widget_choose"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:contentDescription="Choose daymarks"
+            android:contentDescription="@string/widgetChooseDaymarks"
             android:padding="9dp"
             android:src="@drawable/widget_edit" />
     </LinearLayout>
@@ -55,7 +55,7 @@
         android:id="@+id/widget_empty"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:text="Choose daymarks"
+        android:text="@string/widgetChooseDaymarks"
         android:textColor="#FF3B2F5C"
         android:textSize="15sp"
         android:textStyle="bold"

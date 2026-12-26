@@ -72,17 +72,14 @@ void main() {
     final workspace = AppWorkspace();
     await tester.pumpWidget(ToolboxApp(workspace: workspace));
     await tester.pumpAndSettle();
-    expect(find.text('Choose where your data lives'), findsOneWidget);
+    expect(find.text('Choose a data folder'), findsOneWidget);
     await workspace.use(root);
     await tester.pumpWidget(ToolboxApp(key: UniqueKey(), workspace: workspace));
     await tester.pumpAndSettle();
-    expect(find.text('Choose where your data lives'), findsNothing);
+    expect(find.text('Choose a data folder'), findsNothing);
     expect(find.text('Todo/tasks.txt'), findsNothing);
     expect(find.textContaining('kronoblok.json'), findsNothing);
-    expect(
-      find.text('A to-do list kept in one plain text file'),
-      findsOneWidget,
-    );
+    expect(find.text('To-do lists'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     workspace.dispose();
@@ -210,7 +207,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Your list is empty'), findsOneWidget);
+    expect(find.text('No titles yet'), findsOneWidget);
     expect(find.text('Dropped'), findsNothing);
     await model.saveEntry(
       MediaEntry(

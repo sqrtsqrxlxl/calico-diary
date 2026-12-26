@@ -1,5 +1,5 @@
 import 'model.dart' show dayKey;
-import 'theme.dart' show longWeekdays, months;
+import 'l10n/l10n.dart';
 
 /// What time it is, and how an instant reads on the wall here. Tests supply
 /// their own to stand in for any time zone.
@@ -45,13 +45,13 @@ int daysBetween(DateTime from, DateTime to) => to.difference(from).inDays;
 /// Reads "2027-01-04", refusing dates that do not exist.
 DateTime parseDay(String text) {
   final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(text);
-  if (match == null) throw const FormatException('Invalid date');
+  if (match == null) throw FormatException(tr.sharedInvalidDate);
   final day = DateTime.utc(
     int.parse(match[1]!),
     int.parse(match[2]!),
     int.parse(match[3]!),
   );
-  if (dayKey(day) != text) throw const FormatException('Invalid date');
+  if (dayKey(day) != text) throw FormatException(tr.sharedInvalidDate);
   return day;
 }
 
@@ -62,6 +62,11 @@ DateTime dayInMonth(int year, int month, int day) {
   return day > last.day ? last : DateTime.utc(last.year, last.month, day);
 }
 
+/// A file from a later calico, which is left alone.
+class NewerFile extends FormatException {
+  const NewerFile(super.message);
+}
+
 /// An instant as it is written to files: UTC, to the millisecond.
 String stamp(DateTime instant) => DateTime.fromMillisecondsSinceEpoch(
   instant.millisecondsSinceEpoch,
@@ -70,19 +75,11 @@ String stamp(DateTime instant) => DateTime.fromMillisecondsSinceEpoch(
 
 DateTime parseStamp(Object? text) {
   final value = DateTime.parse(text as String);
-  if (!value.isUtc) throw const FormatException('Invalid timestamp');
+  if (!value.isUtc) throw FormatException(tr.sharedInvalidTimestamp);
   return value;
 }
 
-/// "Monday, 4 January 2027".
-String longDate(DateTime day) =>
-    '${longWeekdays[day.weekday - 1]}, ${plainDate(day)}';
-
-/// "4 January 2027".
-String plainDate(DateTime day) =>
-    '${day.day} ${months[day.month - 1]} ${day.year}';
-
-/// "5 days", "2 days 6 h", "6 h 30 min".
+/// "5 days", "2 d 6 h", "6 h 30 min".
 String durationLabel(Duration value) {
   final minutes = (value.inSeconds / 60).round();
   final days = minutes ~/ (24 * 60);
@@ -91,8 +88,14 @@ String durationLabel(Duration value) {
     // Rounded to the hour here, so the parts have to be worked out together.
     final total = (minutes / 60).round();
     final d = total ~/ 24, h = total % 24;
-    return '$d ${d == 1 ? 'day' : 'days'}${h == 0 ? '' : ' $h h'}';
+    return h == 0
+        ? tr.daymarkDayCount(n: d)
+        : tr.durationMixed(days: '$d', hours: '$h');
   }
-  if (hours > 0) return '$hours h${rest == 0 ? '' : ' $rest min'}';
-  return '$rest min';
+  if (hours > 0) {
+    return rest == 0
+        ? tr.sharedH(hours: '$hours')
+        : tr.durationHoursMinutes(hours: '$hours', minutes: '$rest');
+  }
+  return tr.sharedMin(minutes: '$rest');
 }

@@ -1,3 +1,5 @@
+import '../../l10n/l10n.dart';
+
 class SourceLine {
   SourceLine(this.text, this.ending);
   final String text;
@@ -200,9 +202,7 @@ class TodoDocument {
         expectTitle = false;
         ensureGroup(i + 1);
       } else {
-        doc.warnings.add(
-          'Line ${i + 1}: kept as text, but not recognised as a task or heading.',
-        );
+        doc.warnings.add(tr.tasksLineWasKeptAsTextIt(n: i + 1));
       }
     }
     closeGroup(doc.lines.length);
@@ -212,7 +212,9 @@ class TodoDocument {
       byAddress.putIfAbsent(task.group.address, () => []).add(task);
       byName.putIfAbsent((task.group.address, task.title), () => []).add(task);
       if (task.due != null && task.dueDate == null) {
-        doc.warnings.add('Line ${task.line + 1}: unrecognised due date.');
+        doc.warnings.add(
+          tr.tasksLineHasAnUnrecognisedDueDate(n: task.line + 1),
+        );
       }
     }
     for (final task in doc.tasks.where((t) => t.deferred)) {
@@ -224,11 +226,11 @@ class TodoDocument {
           task.parent = matches.single;
         } else {
           task.warning = matches.isEmpty
-              ? 'Parent not found'
-              : 'Parent reference is ambiguous';
+              ? tr.tasksParentNotFound
+              : tr.tasksParentReferenceIsAmbiguous;
         }
       }
-      if (task.parent == null) task.warning ??= 'No parent in this section';
+      if (task.parent == null) task.warning ??= tr.tasksNoParentInThisSection;
     }
     final visited = <TodoTask>{};
     for (final task in doc.tasks) {
@@ -238,7 +240,7 @@ class TodoDocument {
       while (current != null && !visited.contains(current)) {
         if (inPath.containsKey(current)) {
           for (final member in path.skip(inPath[current]!)) {
-            member.warning = 'Circular dependency';
+            member.warning = tr.tasksCircularDependency;
           }
           break;
         }
@@ -249,7 +251,7 @@ class TodoDocument {
       visited.addAll(path);
     }
     for (final task in doc.tasks.where((t) => t.warning != null)) {
-      doc.warnings.add('Line ${task.line + 1}: ${task.warning}.');
+      doc.warnings.add(tr.tasksLine(n: task.line + 1, warning: task.warning!));
     }
     return doc;
   }
@@ -383,7 +385,7 @@ class TodoDocument {
     if (title.isEmpty ||
         title.contains(RegExp(r'[\r\n]')) ||
         (group.headings.isNotEmpty && title.contains('='))) {
-      throw const FormatException('Enter a name on one line.');
+      throw FormatException(tr.tasksEnterANameOnOneLine);
     }
     final (line, _) = blockOf(group);
     final text = lines[line].text;
@@ -607,10 +609,10 @@ class TodoDocument {
   String addCategory(String title, {TaskGroup? parent}) {
     final name = title.trim();
     if (name.isEmpty || name.contains(RegExp(r'[\r\n]'))) {
-      throw const FormatException('Enter a name on one line.');
+      throw FormatException(tr.tasksEnterANameOnOneLine);
     }
     if (parent != null && parent.headings.length >= 3) {
-      throw const FormatException('There are three heading levels.');
+      throw FormatException(tr.tasksThereAreThreeHeadingLevels);
     }
     var end = lines.indexWhere((l) => l.text.trim() == '</Todo-List>');
     if (end < 0) end = lines.length;

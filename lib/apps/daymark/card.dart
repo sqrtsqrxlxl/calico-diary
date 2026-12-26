@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import '../../calendar.dart';
 import '../../card_style.dart';
 import '../../model.dart' show cardColor;
 import '../../theme.dart';
@@ -339,6 +338,7 @@ class DaymarkCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
+                      fontFamilyFallback: cjkFonts(entry.title),
                       fontSize: 16.5,
                       height: 1.25,
                       fontWeight: FontWeight.w800,
@@ -362,9 +362,12 @@ class DaymarkCard extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     milestone != null
-                        ? '$milestone days since ${plainDate(when!)}'
+                        ? tr.daymarkDaysSince(
+                            n: milestone,
+                            date: plainDate(when!),
+                          )
                         : never
-                        ? 'Not yet'
+                        ? tr.daymarkNoRecordYet
                         : plainDate(when),
                     style: TextStyle(
                       fontSize: 13,
@@ -388,7 +391,7 @@ class DaymarkCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   shape: const StadiumBorder(),
                 ),
-                child: const Text('Reset'),
+                child: Text(tr.daymarkReset),
               );
         // Large text needs the whole width for the title.
         final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;

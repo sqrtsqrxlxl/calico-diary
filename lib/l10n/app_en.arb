@@ -1,0 +1,1487 @@
+{
+  "@@locale": "en",
+  "widgetNoDaymarksYet": "No entries yet",
+  "commonCancel": "Cancel",
+  "widgetOpenDaymark": "Open Daymark",
+  "widgetChooseDaymarks": "Choose entries",
+  "widgetChooseADaymark": "Choose an entry",
+  "commonSave": "Save",
+  "widgetSelectedPosition": "Selected, position {n}",
+  "@widgetSelectedPosition": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetCannotReadTheFileOpenCalico": "Cannot read the file. Open calico to check it.",
+  "widgetChooseAnotherDaymark": "Choose another entry",
+  "widgetChooseOtherDaymarks": "Change selection",
+  "widgetFolderPickerAlreadyOpen": "Folder picker already open",
+  "widgetPicturePickerAlreadyOpen": "Picture picker already open",
+  "widgetInternalStorage": "Internal storage/",
+  "widgetFolderIsNotEmpty": "Folder is not empty",
+  "widgetCouldNotRemove": "Could not remove “{name}”.",
+  "@widgetCouldNotRemove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetDataFolderUnavailable": "Data folder unavailable",
+  "widgetThatPictureCouldNotBeRead": "That picture could not be read.",
+  "widgetThatPictureIsTooLarge": "Image too large.",
+  "widgetNoQuotesYetTheFirstLine": "No quotes yet",
+  "tasksMyDay": "My Day",
+  "widgetOpenMochaListInCalicoOnceTo": "Open MochaList once in calico.",
+  "widgetMochaListFileNotFound": "MochaList file not found.",
+  "widgetOpenPlainTasksInCalicoOnce": "Open Plain Tasks once in calico.",
+  "widgetTasksFileNotFound": "Tasks file not found.",
+  "widgetOutOf5Stars": "{rating} out of 5 stars",
+  "@widgetOutOf5Stars": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetMyList": "My list",
+  "widgetUntitled": "Untitled",
+  "widgetNothingInYetTapToAdd": "No tasks in “{name}”. Tap + to add one.",
+  "@widgetNothingInYetTapToAdd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetNoTasksYet": "No tasks",
+  "widgetAllDone": "All done ✓",
+  "widgetYourListIsEmpty": "Empty list",
+  "mediaInProgress": "In progress",
+  "mediaWishList": "Wish list",
+  "widgetNothingInProgressOrOnThe": "No titles in progress or on your wish list",
+  "widgetAddATask": "Add a task",
+  "widgetTasksFirstOpen": "Open Plain Tasks in calico once first.",
+  "widgetTheTasksFileCouldNotBe": "The tasks file could not be read. Open calico to check it.",
+  "widgetNewTask": "New task",
+  "widgetAddTo": "Add to “{folder}”",
+  "@widgetAddTo": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetWhatNeedsDoing": "Task name",
+  "widgetCouldNotAddTheTaskOpen": "Could not add the task. Open calico to check the file.",
+  "commonAdd": "Add",
+  "widgetShowOnTheWidget": "Show on the widget",
+  "widgetAListOrAFolderInside": "A list, or a folder inside one",
+  "widgetThisFileHasNoListsYet": "No lists in this file.",
+  "commonClose": "Close",
+  "commonClear": "Clear",
+  "kronoDataFileUnavailable": "Data file unavailable",
+  "commonUndo": "Undo",
+  "commonDataFolder": "Data folder",
+  "kronoKronoblokSettings": "Kronoblok settings",
+  "kronoDay": "Day",
+  "kronoWeek": "Week",
+  "commonTags": "Tags",
+  "commonToday": "Today",
+  "kronoPreviousDay": "Previous day",
+  "kronoPreviousWeek": "Previous week",
+  "kronoNextDay": "Next day",
+  "kronoNextWeek": "Next week",
+  "kronoTrackedThisWeek": "Tracked this week",
+  "kronoWhereTheTimeWent": "Time breakdown",
+  "kronoUnknownTag": "Unknown tag",
+  "kronoYourPalette": "Palette",
+  "commonNewTag": "New tag",
+  "kronoStarterSets": "Starter sets",
+  "kronoAddAReadyMadeGroupOf": "Add preset tags to the palette.",
+  "kronoAddedTheTags": "Added the “{name}” tags",
+  "@kronoAddedTheTags": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kronoArchived": "Archived ({n})",
+  "@kronoArchived": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "commonRestoreTag": "Restore tag",
+  "commonEnterAName": "Enter a name",
+  "kronoEnterASixDigitHexColour": "Enter a six-digit hex colour",
+  "commonEditTag": "Edit tag",
+  "commonName": "Name",
+  "kronoHexColour": "Hex colour",
+  "kronoPresets": "Presets",
+  "colourValue": "Colour {hex}",
+  "@colourValue": {
+    "placeholders": {
+      "hex": {
+        "type": "String"
+      }
+    }
+  },
+  "commonArchive": "Archive",
+  "commonDataFile": "Data file",
+  "commonReload": "Reload",
+  "daymarkDaysSince": "{n} days since {date}",
+  "@daymarkDaysSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "daymarkNoRecordYet": "No record yet",
+  "daymarkRecordNow": "Record now",
+  "daymarkYourDaymarkFileIsMissing": "Your Daymark file is missing.",
+  "daymarkThatTimeIsStillToCome": "Choose a time no later than now.",
+  "commonEnterATitle": "Enter a title.",
+  "daymarkAddDaymark": "Add entry",
+  "daymarkEditDaymark": "Edit entry",
+  "daymarkCountDays": "Count days",
+  "daymarkToOrFromADate": "Specific date",
+  "daymarkSinceILastDidIt": "Since last time",
+  "commonTitle": "Title",
+  "daymarkRepeat": "Repeat",
+  "daymarkWhenTheDayIsOver": "When the day is over",
+  "daymarkCountTheFirstDay": "Include the first day",
+  "daymarkEmoji": "Emoji",
+  "daymarkPicture": "Picture",
+  "daymarkRemovePicture": "Remove picture",
+  "commonColour": "Colour",
+  "daymarkNoColour": "No colour",
+  "commonMixAColour": "Mix a colour",
+  "daymarkNeverRepeat": "Never repeat",
+  "daymarkMonthly": "Monthly",
+  "daymarkYearly": "Yearly",
+  "daymarkKeepCounting": "Count days since",
+  "daymarkDay1": "Day 1",
+  "daymarkIncludingToday": "{n} days including today",
+  "@daymarkIncludingToday": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "daymarkDaysLeft": "{n, plural, =1{1 day until} other{{n} days until}}",
+  "@daymarkDaysLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "daymarkOrdinal": "Day {n}",
+  "@daymarkOrdinal": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "daymarkDaysAgo": "{n, plural, =1{1 day since} other{{n} days since}}",
+  "@daymarkDaysAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "daymarkInvalidEntry": "Invalid entry",
+  "daymarkUpdateCalicoToOpenThisDaymark": "Update calico to open this Daymark file. The original is unchanged.",
+  "daymarkDuplicateIdentifiers": "Duplicate identifiers",
+  "daymarkUnsupported": "Unsupported",
+  "daymarkCannotReadTheDaymarkFileIt": "Cannot read the Daymark file. It has been preserved.",
+  "daymarkHowManyDaysUntilThenHow": "Add a date or log the last time you did something.",
+  "daymarkComingUp": "Upcoming",
+  "daymarkLookingBack": "Past",
+  "daymarkRecorded": "Recorded “{title}”",
+  "@daymarkRecorded": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "daymarkNothingArchived": "No archived entries",
+  "commonRestore": "Restore",
+  "daymarkDeleteDaymark": "Delete entry?",
+  "daymarkWillBeDeleted": "“{title}” will be deleted.",
+  "@daymarkWillBeDeleted": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "daymarkDeleteHistory": "Delete “{title}” and {n, plural, =1{its only record} other{all {n} records}}?",
+  "@daymarkDeleteHistory": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "daymarkDeleted": "Deleted “{title}”",
+  "@daymarkDeleted": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "daymarkThisDaymarkWasDeleted": "Entry deleted",
+  "commonEdit": "Edit",
+  "commonDelete": "Delete",
+  "daymarkTodayIsDay": "Today is day {n}",
+  "@daymarkTodayIsDay": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "daymarkDaysToday": "{n} days elapsed",
+  "@daymarkDaysToday": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "daymarkNextMilestone": "Next milestone",
+  "daymarkDay": "Day {n}",
+  "@daymarkDay": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "daymarkDayCount": "{n, plural, =1{1 day} other{{n} days}}",
+  "@daymarkDayCount": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "daymarkRepeats": "Repeats",
+  "daymarkFrom": "From {date}",
+  "@daymarkFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "daymarkAverageInterval": "Average interval",
+  "daymarkLongestInterval": "Longest interval",
+  "commonHistory": "History",
+  "daymarkDeletedARecord": "Deleted a record",
+  "daymarkEditRecord": "Edit record",
+  "mediaYourMochaListDatabaseIsMissing": "Your MochaList database is missing.",
+  "mediaOpenAMochaListDatabaseFirst": "Open a MochaList database first.",
+  "mediaFinished": "Finished",
+  "mediaOnHold": "On hold",
+  "mediaDropped": "Dropped",
+  "mediaInvalidTag": "Invalid tag",
+  "mediaBook": "Book",
+  "mediaPlay": "Play",
+  "mediaStageShow": "Stage show",
+  "mediaMusical": "Musical",
+  "mediaFilm": "Film",
+  "mediaAnime": "Anime",
+  "mediaTVDrama": "TV drama",
+  "mediaOther": "Other",
+  "mediaUpdateCalicoToOpenThisMochaList": "Update calico to open this MochaList file. The original is unchanged.",
+  "mediaInvalidOrDuplicateIdentifiers": "Invalid or duplicate identifiers",
+  "mediaCannotReadMochaListDataTheFile": "Cannot read MochaList data. The file has been preserved.",
+  "mediaDeleteEntry": "Delete entry?",
+  "mediaWillBeRemovedFromYourList": "“{title}” will be removed from your list.",
+  "@mediaWillBeRemovedFromYourList": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaMovedTo": "Moved to {status}",
+  "@mediaMovedTo": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "commonMore": "More",
+  "mediaAddEntry": "Add entry",
+  "mediaFindAnEntry": "Find an entry…",
+  "mediaGroupEntries": "Group entries",
+  "mediaGroupByStatus": "Group by status",
+  "mediaGroupByTag": "Group by tag",
+  "mediaEverything": "Everything",
+  "mediaNothingMatches": "Nothing matches",
+  "mediaSearchHelp": "Try another search or clear the tag filter.",
+  "mediaYourListIsEmpty": "No titles yet",
+  "mediaAddSomethingYouDLikeTo": "Add a title to track its status and rating.",
+  "mediaUntagged": "Untagged",
+  "mediaEntryActions": "Entry actions",
+  "mediaMoveTo": "Move to",
+  "mediaRating": "Rating",
+  "mediaUnrated": "Unrated",
+  "mediaOutOf5": "{rating} out of 5",
+  "@mediaOutOf5": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaEnterATitleAndChooseA": "Enter a title and choose a tag.",
+  "mediaEditEntry": "Edit entry",
+  "commonTag": "Tag",
+  "commonStatus": "Status",
+  "mediaRatingTapOrSlide": "Rating · tap or slide",
+  "mediaRating5": "Rating · {rating} / 5",
+  "@mediaRating5": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaClearRating": "Clear rating",
+  "commonNotes": "Notes",
+  "commonAddTag": "Add tag",
+  "mediaTapATagToRenameIt": "Tap a tag to rename it. Archived tags stay on existing entries only.",
+  "commonArchived": "Archived",
+  "commonArchiveTag": "Archive tag",
+  "commonATagWithThisNameAlready": "A tag with this name already exists",
+  "meigenYourMeigenFileIsMissing": "Your Meigen file is missing.",
+  "meigenALineWasSavedLessThan": "Less than an hour since the last entry. Your draft is still here.",
+  "meigenThisLineWasDeleted": "This line was deleted.",
+  "meigenWriteSomethingFirst": "Enter some text.",
+  "meigenKeepItToOneLine": "Enter one line only.",
+  "meigenYourLineWasnTSaved": "{error} Your line wasn't saved.",
+  "@meigenYourLineWasnTSaved": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "meigenPublish": "Publish quote",
+  "meigenReopenMeigenToWriteYourNext": "Reopen Meigen to write another line.",
+  "meigenNextDated": "Next entry available {date} at {time}",
+  "@meigenNextDated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "meigenKeepItToOneLineThe": "You can only paste one line.",
+  "meigenOneLine": "Write a line",
+  "meigenDeleteLine": "Delete line?",
+  "commonThisCannotBeUndone": "This cannot be undone.",
+  "tasksCouldNotReloadTheFile": "Could not reload the file. {error}",
+  "@tasksCouldNotReloadTheFile": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksLineWasKeptAsTextIt": "Line {n} was kept as text. It wasn't recognised as a task or heading.",
+  "@tasksLineWasKeptAsTextIt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksLineHasAnUnrecognisedDueDate": "Line {n} has an unrecognised due date.",
+  "@tasksLineHasAnUnrecognisedDueDate": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksParentNotFound": "Parent not found",
+  "tasksParentReferenceIsAmbiguous": "Parent reference is ambiguous",
+  "tasksNoParentInThisSection": "No parent in this section",
+  "tasksCircularDependency": "Circular dependency",
+  "tasksLine": "Line {n} — {warning}",
+  "@tasksLine": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "warning": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksEnterANameOnOneLine": "Enter a name on one line.",
+  "tasksThereAreThreeHeadingLevels": "There are three heading levels.",
+  "taskCount": "{n, plural, =1{1 task} other{{n} tasks}}",
+  "@taskCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksNothingLeftToTickOff": "No tasks to mark as done",
+  "taskCompletedCount": "{n, plural, =1{Ticked off 1 task} other{Ticked off {n} tasks}}",
+  "@taskCompletedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "taskDeletedCount": "{n, plural, =1{Deleted 1 task} other{Deleted {n} tasks}}",
+  "@taskDeletedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "taskMoveCount": "{n, plural, =1{Move 1 task to…} other{Move {n} tasks to…}}",
+  "@taskMoveCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksNewFolder": "New folder",
+  "tasksMakeOneAndMoveTheTasks": "Make one and move the tasks into it",
+  "taskMovedCount": "{n, plural, =1{Moved 1 task} other{Moved {n} tasks}} to “{name}”",
+  "@taskMovedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksEnterANameThatNoOther": "A list with this name already exists.",
+  "taskInvalidFolderName": "Enter a name on one line, without \"=\".",
+  "tasksPutItInside": "Put it inside",
+  "tasksNothingMakeItANewList": "Nothing: make it a new list",
+  "tasksNewListNamed": "New list — {name}",
+  "@tasksNewListNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksLocation": "Location — {path}",
+  "@tasksLocation": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksCreateAndMove": "Create and move",
+  "tasksCouldNotReopenTheFile": "Could not reopen the file. {error}",
+  "@tasksCouldNotReopenTheFile": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksEditFile": "Edit file",
+  "tasksSaveChanges": "Save changes",
+  "tasksAddList": "Add list",
+  "tasksAddFolder": "Add folder",
+  "tasksAddSubfolder": "Add subfolder",
+  "commonCreate": "Create",
+  "tasksRenameList": "Rename list",
+  "tasksRenameFolder": "Rename folder",
+  "commonRename": "Rename",
+  "tasksDelete": "Delete “{name}”?",
+  "@tasksDelete": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksThisIsEmpty": "This {kind} is empty.",
+  "@tasksThisIsEmpty": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksThisAlsoDeletesTheFoldersAnd": "This also deletes the folders and {n, plural, =1{1 task} other{{n} tasks}} inside.",
+  "@tasksThisAlsoDeletesTheFoldersAnd": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksDeleteOrKeep": "{n, plural, =1{1 task inside. Keep it} other{{n} tasks inside. Keep them}} in “{parent}” or delete as well?",
+  "@tasksDeleteOrKeep": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "parent": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksKeepTasks": "Keep tasks",
+  "tasksDeleteAll": "Delete all",
+  "tasksAll": "All tasks",
+  "tasksUpcoming": "Upcoming",
+  "tasksCompleted": "Completed",
+  "tasksYourLists": "Your lists",
+  "tasksAllLists": "All lists",
+  "tasksOpenATextFile": "Open a text file",
+  "tasksCreateATextFile": "Create a text file",
+  "tasksUndoLastChange": "Undo last change",
+  "tasksStopSelecting": "Stop selecting",
+  "commonSelected": "{n} selected",
+  "@commonSelected": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksMoveToFolder": "Move to folder",
+  "tasksMarkDone": "Mark done",
+  "tasksDeleteSelected": "Delete selected",
+  "tasksLists": "Lists",
+  "tasksReloadFile": "Reload file",
+  "tasksToDo": "To do",
+  "tasksWaiting": "Waiting",
+  "tasksDone": "Done",
+  "tasksFindATask": "Find a task…",
+  "fileNoteCount": "{n, plural, =1{1 file note} other{{n} file notes}}",
+  "@fileNoteCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksFileNotes": "File notes",
+  "tasksUnsavedPreview": "Unsaved preview",
+  "tasksNoTasksInThisView": "No tasks in this view",
+  "tasksNoMatchingTasks": "No matching tasks.",
+  "tasksSearchLooksAtTaskTitlesAnd": "Search looks at task titles and section names.",
+  "tasksAfter": "After “{title}”",
+  "@tasksAfter": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksReminderDated": "Reminder · {date}",
+  "@tasksReminderDated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksNotDone": "Not done",
+  "commonUnselect": "Unselect",
+  "commonSelect": "Select",
+  "tasksMarkNotDone": "Mark not done",
+  "tasksAddIn": "Add {kind} in “{name}”",
+  "@tasksAddIn": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksOptionsFor": "Options for “{name}”",
+  "@tasksOptionsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksDeleteList": "Delete list",
+  "tasksDeleteFolder": "Delete folder",
+  "tasksTheFileChangedOutsideTheApp": "The file changed outside the app. Reload it before making this change.",
+  "commonTomorrow": "Tomorrow",
+  "commonYesterday": "Yesterday",
+  "tasksTime": "{label} time",
+  "@tasksTime": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksTheTimeIsSavedWithThe": "Saves the reminder time without sending a notification.",
+  "commonNone": "None",
+  "tasksClear": "Clear {label}",
+  "@tasksClear": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "commonChooseFolder": "Choose folder",
+  "tasksNewList": "New list",
+  "tasksNewSubfolder": "New subfolder",
+  "tasksEnterATitleWithoutSemicolonsOr": "Enter a title without semicolons or line breaks.",
+  "tasksCouldNotSavePleaseTryAgain": "Could not save. Please try again.",
+  "tasksAddTask": "Add task",
+  "tasksEditTask": "Edit task",
+  "tasksDescription": "Description",
+  "tasksNotesLinksDetails": "Notes, links, details…",
+  "tasksWhereThisTaskGoes": "Where this task goes",
+  "tasksMoveThisTaskToAnotherFolder": "Move this task to another folder",
+  "tasksDue": "Due",
+  "tasksReminder": "Reminder",
+  "tasksStars": "Stars",
+  "tasksStarCount": "{n, plural, =1{1 star} other{{n} stars}}",
+  "@tasksStarCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tallyYourTallyFileIsMissing": "Your Tally file is missing.",
+  "tallyEnterANumberSuchAs2": "Enter a number, such as 2 or 0.5.",
+  "tallyInvalidAmount": "Invalid amount",
+  "tallyInvalidCounter": "Invalid counter",
+  "tallyUpdateCalicoToOpenThisTally": "Update calico to open this Tally file. The original is unchanged.",
+  "tallyCannotReadTheTallyFileIt": "Cannot read the Tally file. It has been preserved.",
+  "tallyAddCounter": "Add counter",
+  "tallyNoCountersYet": "No counters yet",
+  "tallyToday": "{amount} today",
+  "@tallyToday": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tallySubtract": "Subtract {amount}",
+  "@tallySubtract": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tallyAdd": "Add {amount}",
+  "@tallyAdd": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "tallyEnterAnAmount": "Enter an amount.",
+  "tallyDeleteCounter": "Delete counter?",
+  "tallyAndItsEntireHistoryWillBe": "“{name}” and its entire history will be deleted.",
+  "@tallyAndItsEntireHistoryWillBe": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tallyThisCounterWasDeleted": "This counter was deleted",
+  "tallyAllTime": "All time",
+  "tallyTakeAway": "Take away",
+  "tallyThisWeek": "This week",
+  "tallyThisMonth": "This month",
+  "tallyDeletedAChange": "History entry deleted",
+  "tallyEnterAName": "Enter a name.",
+  "tallyTheStepMustBeMoreThan": "The step must be more than zero.",
+  "tallyEditCounter": "Edit counter",
+  "tallyStepSize": "Step size",
+  "tallyUnitOptional": "Unit (optional)",
+  "tallyEditChange": "Edit change",
+  "tallyAmount": "Amount",
+  "tallyEnterAnAmountOrDeleteThe": "Enter an amount or delete this entry.",
+  "sharedInvalidDate": "Invalid date",
+  "sharedInvalidTimestamp": "Invalid timestamp",
+  "sharedH": "{hours} h",
+  "@sharedH": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedMin": "{minutes} min",
+  "@sharedMin": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedS": "S {s}%",
+  "@sharedS": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedL": "L {l}%",
+  "@sharedL": {
+    "placeholders": {
+      "l": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedSaturationAndLightness": "Saturation and lightness",
+  "colourDescription": "{s} percent saturation, {l} percent lightness",
+  "@colourDescription": {
+    "placeholders": {
+      "l": {
+        "type": "String"
+      },
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedHue": "Hue",
+  "sharedDegrees": "{h} degrees",
+  "@sharedDegrees": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      }
+    }
+  },
+  "kronoTapBlocksToSelect": "Tap blocks to select",
+  "kronoBlockSelection": "{n, plural, =1{1 block selected} other{{n} blocks selected}} · choose a tag",
+  "@kronoBlockSelection": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "kronoAlsoSelectEveryBlockBetweenThe": "Include all blocks in between",
+  "kronoRange": "Range",
+  "kronoSelectTheWholeDay": "Select the whole day",
+  "kronoAll": "All",
+  "kronoCancelSelection": "Cancel selection",
+  "kronoEraser": "Eraser",
+  "kronoInvalidEventHeader": "Invalid event header",
+  "kronoInvalidSlot": "Invalid slot",
+  "kronoUnknownChange": "Unknown change",
+  "kronoEmptyEvent": "Empty event",
+  "kronoCannotReadTheOriginalIsUnchanged": "Cannot read {name}. The original is unchanged.",
+  "@kronoCannotReadTheOriginalIsUnchanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kronoEveryday": "Everyday",
+  "kronoSleep": "Sleep",
+  "kronoWork": "Work",
+  "kronoFood": "Food",
+  "presetMove": "Move",
+  "kronoLife": "Life",
+  "kronoRest": "Rest",
+  "kronoFocus": "Focus",
+  "kronoDeepWork": "Deep work",
+  "kronoLearning": "Learning",
+  "kronoCreating": "Creating",
+  "kronoAdmin": "Admin",
+  "kronoBreak": "Break",
+  "fileThisFileChangedOutsideTheApp": "This file changed outside the app. Reload before saving.",
+  "fileFileError": "File error.",
+  "fileTheSystemRefusedTheRequest": "The system refused the request ({code}).",
+  "@fileTheSystemRefusedTheRequest": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "fileTheFileIsNotInA": "The file is not in a format this app understands.",
+  "fileInvalidRelativeDataPath": "Invalid relative data path",
+  "fileDataFolderIsUnavailable": "Data folder is unavailable",
+  "fileRefusingToRemoveALink": "Refusing to remove a link",
+  "fileThatPictureIsLargerThan20": "That picture is larger than 20 MB.",
+  "fileChooseAJPEGPNGWebPGIF": "Choose a JPEG, PNG, WebP, GIF or BMP picture.",
+  "reminderTitle": "Kronoblok reminder",
+  "reminderBody": "Log your activities since {time}.",
+  "@reminderBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderMinutes": "{n, plural, =1{1 minute} other{{n} minutes}}",
+  "@reminderMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "reminder1Hour": "1 hour",
+  "reminderHours": "{hours} hours",
+  "@reminderHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderNextDate": "Next reminder around {time} on {date}",
+  "@reminderNextDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderReminders": "Reminders",
+  "reminderANudgeToFillInWhat": "Remind me to log my time",
+  "reminderEvery": "Every {interval}",
+  "@reminderEvery": {
+    "placeholders": {
+      "interval": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderH": "{n} h",
+  "@reminderH": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "reminder30Minutes": "30 minutes",
+  "reminder24Hours": "24 hours",
+  "reminderNotificationsAreOffForCalicoReminders": "Notifications are off for calico. Reminders won't appear.",
+  "reminderOpenNotificationSettings": "Open notification settings",
+  "reminderOnThisComputerRemindersWorkWhile": "Reminders work while calico is open or minimised.",
+  "fileCannotReadTheKronoblokDatabaseThe": "Cannot read the Kronoblok database. The file has been preserved.",
+  "fileUnsupportedKronoblokFormatTheFilesHave": "Unsupported Kronoblok format. The files have been preserved.",
+  "fileCannotReadKronoblokDataForThe": "Cannot read Kronoblok data for {month}. The original is unchanged.",
+  "@fileCannotReadKronoblokDataForThe": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "fileTheMonthlyDataPathIsNot": "The monthly data path is not a folder.",
+  "fileMonthlyHistoryExistsButItsSettings": "Monthly history exists but its settings file is missing. Restore the settings file first.",
+  "fileAMonthlyHistoryFileIsMissing": "A monthly history file is missing. Restore it before continuing.",
+  "fileYourDataFileIsMissingChoose": "Your data file is missing. Choose its folder again.",
+  "fileYourDataFileIsMissing": "Your data file is missing.",
+  "fileOpenADataFileFirst": "Open a data file first.",
+  "fileAnActivityEditMustStayWithin": "An activity edit must stay within one month.",
+  "homeTheme": "Theme",
+  "homeOnePaletteForAllSixTools": "Applies to all tools.",
+  "homeWhichFileShouldOpen": "Which file should {app} open?",
+  "@homeWhichFileShouldOpen": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSeveralFilesWereFoundYourChoice": "Several files found. This choice will be saved for this folder.",
+  "homeKronoblok": "Time log in 30-minute blocks",
+  "homePlainTasks": "To-do lists",
+  "homeMochaList": "Reading and viewing log",
+  "homeDaymark": "Countdowns",
+  "homeTally": "Counters",
+  "homeMeigen": "Publish a quote!",
+  "homeNotChosenYet": "Not chosen yet",
+  "homeYourFilesStayInYourFolder": "Data is saved as plain text and JSON.",
+  "homeHome": "Home",
+  "homeMenu": "Menu",
+  "homeChooseWhereYourDataLives": "Choose a data folder",
+  "storageIntro": "Each tool saves its own files. You can use an existing synced folder.",
+  "homeChooseDataFolder": "Choose data folder",
+  "homeDismiss": "Dismiss",
+  "homeChangeFolder": "Change folder",
+  "homeReloadFolder": "Reload folder",
+  "homeNoFolderChosen": "No folder chosen",
+  "homeChooseTheFolderWithYourData": "Choose an existing data folder or an empty folder.",
+  "homeThisFolderIsEmpty": "This folder is empty",
+  "storageFirstUse": "Files are created when you first open each tool.",
+  "themeLavenderHaze": "Lavender Haze",
+  "themePaleLilacAndDeepVioletDreamy": "Lilac and violet",
+  "themeDesertRose": "Desert Rose",
+  "themeDustyRoseAndBurgundySoftAnd": "Dusty pink and burgundy",
+  "themeOceanDepths": "Ocean Depths",
+  "themeCalmNavyAndTealSeriousFocused": "Navy and teal",
+  "themeSunsetBoulevard": "Sunset Boulevard",
+  "themeWarmOrangeAndSandEnergetic": "Orange and sand",
+  "themeForestCanopy": "Forest Canopy",
+  "themeDeepGreensOnIvoryQuietEarthy": "Dark green and ivory",
+  "themeModernMinimalist": "Modern Minimalist",
+  "themeGreysOnlyVeryCleanLittlePersonality": "Greyscale",
+  "themeGoldenHour": "Golden Hour",
+  "themeMustardAndChocolateCosyAutumnal": "Mustard and dark brown",
+  "themeArcticFrost": "Arctic Frost",
+  "themeIcyBlueAndSteelCrispClinical": "Ice blue and steel grey",
+  "themeBotanicalGarden": "Botanical Garden",
+  "themeFernMarigoldTerracottaLively": "Fern green, marigold and terracotta",
+  "themeTechInnovation": "Tech Innovation",
+  "themeDarkWithElectricBlueBoldTechy": "Dark with bright blue",
+  "themeMidnightGalaxy": "Midnight Galaxy",
+  "themeDeepPurpleDarkModeDramatic": "Dark purple",
+  "themePebblePaper": "Pebble & Paper",
+  "themeCreamInkAndAWarmClay": "Cream, ink and terracotta",
+  "themeMidnightMocha": "Midnight Mocha",
+  "themeDesertRoseAfterDarkForNight": "Dark version of Desert Rose",
+  "themeSageNotebook": "Sage Notebook",
+  "themeSoftGreensLikeAPaperPlanner": "Sage green",
+  "themePaperInk": "Paper & Ink",
+  "themeBlackAndWhiteWithOneRed": "Black, white and red",
+  "themeCitrusGrove": "Citrus Grove",
+  "themeSunnyCreamAndOrangeCheerful": "Cream and orange",
+  "themeNordicFjord": "Nordic Fjord",
+  "themeMistyBlueGreyAndSlateCool": "Blue-grey and slate",
+  "sharedClearSearch": "Clear search",
+  "sharedRetry": "Retry",
+  "sharedBack": "Back",
+  "sharedLegacyFilesConflictAllOriginalsAre": "Legacy files conflict. All originals are unchanged.",
+  "sharedYourTasksFileIsMissing": "Your tasks file is missing.",
+  "language": "Language",
+  "languageSystem": "Use system language",
+  "languageNote": "Only the interface language changes.",
+  "listNoun": "list",
+  "folderNoun": "folder",
+  "subfolderNoun": "subfolder",
+  "taskOverdue": "Overdue",
+  "taskOverdueDate": "Overdue · {date}",
+  "@taskOverdueDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "taskDueDate": "Due · {date}",
+  "@taskDueDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "taskUnknownParent": "Unresolved prerequisite",
+  "taskAfterUnknown": "Waiting for an unresolved prerequisite",
+  "slotEmpty": "Unrecorded",
+  "slotDescription": "{start} to {end}, {tag}",
+  "@slotDescription": {
+    "placeholders": {
+      "end": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderChannel": "Kronoblok reminders",
+  "reminderChannelBody": "Reminders to log your time.",
+  "reminderToday": "Next reminder around {time} today",
+  "@reminderToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderTomorrow": "Next reminder around {time} tomorrow",
+  "@reminderTomorrow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nextLineToday": "Next entry available at {time}",
+  "@nextLineToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nextLineTomorrow": "Next entry available tomorrow at {time}",
+  "@nextLineTomorrow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "daymarkWidgetList": "Daymark list",
+  "daymarkDate": "Date",
+  "daymarkLast": "Last time",
+  "tallyAddButton": "Add",
+  "moveAction": "Move",
+  "tallyMeasure": "{amount} {unit}",
+  "@tallyMeasure": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "daymarkTodayOne": "Today · Day 1",
+  "daymarkTime": "{date}, {time}",
+  "@daymarkTime": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "durationMixed": "{days} d {hours} h",
+  "@durationMixed": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "durationHoursMinutes": "{hours} h {minutes} min",
+  "@durationHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "noRating": "No rating",
+  "expand": "Expand",
+  "collapse": "Collapse",
+  "fold": "Fold",
+  "untracked": "Untracked",
+  "restoredTitle": "Restored “{title}”",
+  "@restoredTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "archivedTitle": "Archived “{title}”",
+  "@archivedTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "archivePage": "Archive",
+  "moveTreeExpand": "Expand “{name}”",
+  "@moveTreeExpand": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moveTreeCollapse": "Collapse “{name}”",
+  "@moveTreeCollapse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "folderAdd": "Add folder in “{name}”",
+  "@folderAdd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "subfolderAdd": "Add subfolder in “{name}”",
+  "@subfolderAdd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "taskListEmpty": "This list is empty.",
+  "taskFolderEmpty": "This folder is empty.",
+  "tasksHeading": "Tasks",
+  "widgetAddTaskButton": "Add task",
+  "reminderOff": "Turn off reminders",
+  "timeLeft": "{duration} remaining",
+  "@timeLeft": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "languageEnglish": "English (UK)",
+  "languageChinese": "简体中文",
+  "languageJapanese": "日本語",
+  "widgetDescription": "Tick off or add tasks in My Day or a Plain Tasks folder, or view MochaList.",
+  "daymarkWidgetDescription": "Days until or since a date.",
+  "daymarkListWidgetDescription": "Selected entries in your chosen order.",
+  "meigenWidgetDescription": "Show a random saved quote.",
+  "widgetOpenCalico": "Open calico",
+  "widgetChooseFolder": "Choose a list or folder",
+  "widgetSetup": "Choose a data folder in calico.",
+  "widgetDaysLeft": "days until",
+  "widgetDayLeft": "day until",
+  "widgetDaysAgo": "days since",
+  "widgetDayAgo": "day since",
+  "widgetPickPosition": "Position {n}",
+  "@widgetPickPosition": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarMonShort": "Mon",
+  "calendarMonFull": "Monday",
+  "calendarTueShort": "Tue",
+  "calendarTueFull": "Tuesday",
+  "calendarWedShort": "Wed",
+  "calendarWedFull": "Wednesday",
+  "calendarThuShort": "Thu",
+  "calendarThuFull": "Thursday",
+  "calendarFriShort": "Fri",
+  "calendarFriFull": "Friday",
+  "calendarSatShort": "Sat",
+  "calendarSatFull": "Saturday",
+  "calendarSunShort": "Sun",
+  "calendarSunFull": "Sunday",
+  "calendarMonth1": "January",
+  "calendarMonth2": "February",
+  "calendarMonth3": "March",
+  "calendarMonth4": "April",
+  "calendarMonth5": "May",
+  "calendarMonth6": "June",
+  "calendarMonth7": "July",
+  "calendarMonth8": "August",
+  "calendarMonth9": "September",
+  "calendarMonth10": "October",
+  "calendarMonth11": "November",
+  "calendarMonth12": "December",
+  "daymarkReset": "Reset",
+  "daymarkResettable": "Resettable",
+  "daymarkResetDone": "Reset “{title}”",
+  "@daymarkResetDone": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "daymarkMoreOften": "More often",
+  "daymarkLessOften": "Less often",
+  "daymarkShowAs": "Show as",
+  "daymarkStyleNumber": "Number",
+  "daymarkStyleBar": "Bar",
+  "daymarkStyleBlocks": "Blocks",
+  "daymarkDaily": "Daily",
+  "daymarkWeekly": "Weekly",
+  "daymarkUnitSeconds": "Seconds",
+  "daymarkUnitMinutes": "Minutes",
+  "daymarkUnitHours": "Hours",
+  "daymarkUnitDays": "Days",
+  "daymarkUnitWeeks": "Weeks",
+  "daymarkUnitYears": "Years",
+  "daymarkEveryDays": "{n, plural, =1{Every day} other{Every {n} days}}",
+  "@daymarkEveryDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkEveryWeeks": "{n, plural, =1{Every week} other{Every {n} weeks}}",
+  "@daymarkEveryWeeks": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkEveryMonths": "{n, plural, =1{Every month} other{Every {n} months}}",
+  "@daymarkEveryMonths": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkEveryYears": "{n, plural, =1{Every year} other{Every {n} years}}",
+  "@daymarkEveryYears": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkEveryWeekday": "Every {days}",
+  "@daymarkEveryWeekday": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "daymarkEveryWeeksOn": "{n, plural, =1{Every week} other{Every {n} weeks}} on {days}",
+  "@daymarkEveryWeeksOn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "daymarkWeekdayList": "{days} and {last}",
+  "@daymarkWeekdayList": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "emojiChoose": "Choose an emoji",
+  "emojiSearch": "Search",
+  "emojiNoneFound": "No emoji found",
+  "emojiNone": "No emoji",
+  "emojiSmileys": "Smileys",
+  "emojiPeople": "People",
+  "emojiNature": "Animals and nature",
+  "emojiFood": "Food and drink",
+  "emojiPlaces": "Places and weather",
+  "emojiActivities": "Activities",
+  "emojiObjects": "Objects",
+  "emojiSymbols": "Symbols",
+  "meigenLook": "Emoji, colour and pattern",
+  "meigenPattern": "Pattern",
+  "meigenNoPattern": "No pattern",
+  "patternDots": "Dots",
+  "patternStripes": "Stripes",
+  "patternGrid": "Grid",
+  "patternWaves": "Waves",
+  "patternConfetti": "Confetti",
+  "daymarkSecondsUntil": "{n, plural, =1{second until} other{seconds until}}",
+  "@daymarkSecondsUntil": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkSecondsSince": "{n, plural, =1{second since} other{seconds since}}",
+  "@daymarkSecondsSince": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkMinutesUntil": "{n, plural, =1{minute until} other{minutes until}}",
+  "@daymarkMinutesUntil": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkMinutesSince": "{n, plural, =1{minute since} other{minutes since}}",
+  "@daymarkMinutesSince": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkHoursUntil": "{n, plural, =1{hour until} other{hours until}}",
+  "@daymarkHoursUntil": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkHoursSince": "{n, plural, =1{hour since} other{hours since}}",
+  "@daymarkHoursSince": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkWeeksUntil": "{n, plural, =1{week until} other{weeks until}}",
+  "@daymarkWeeksUntil": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkWeeksSince": "{n, plural, =1{week since} other{weeks since}}",
+  "@daymarkWeeksSince": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkWeeksDaysUntil": "{n, plural, =1{week} other{weeks}} {days, plural, =1{1 day} other{{days} days}} until",
+  "@daymarkWeeksDaysUntil": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkWeeksDaysSince": "{n, plural, =1{week} other{weeks}} {days, plural, =1{1 day} other{{days} days}} since",
+  "@daymarkWeeksDaysSince": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkYearsUntil": "{n, plural, =1{year until} other{years until}}",
+  "@daymarkYearsUntil": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkYearsSince": "{n, plural, =1{year since} other{years since}}",
+  "@daymarkYearsSince": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkYearsDaysUntil": "{n, plural, =1{year} other{years}} {days, plural, =1{1 day} other{{days} days}} until",
+  "@daymarkYearsDaysUntil": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "daymarkYearsDaysSince": "{n, plural, =1{year} other{years}} {days, plural, =1{1 day} other{{days} days}} since",
+  "@daymarkYearsDaysSince": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  }
+}

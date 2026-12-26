@@ -41,14 +41,14 @@ class WidgetActionActivity : Activity() {
         val folder = prefs.getString("folder", null)
         val tasks = prefs.getString("tasks", null)
         if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || folder == null || tasks == null) {
-            close("Open Plain Tasks in calico once first.")
+            close(Words.text(this, R.string.widgetTasksFirstOpen))
             return
         }
         location = folder
         path = tasks
         val source = try { DataTree(contentResolver).readFile(location, path) } catch (_: Exception) { null }
         if (source == null) {
-            close("The tasks file could not be read. Open calico to check it.")
+            close(Words.text(this, R.string.widgetTheTasksFileCouldNotBe))
             return
         }
         val current = ToolboxWidget.folder(this, widgetId)?.takeIf { it in TaskFile.folders(source) }
@@ -107,9 +107,9 @@ class WidgetActionActivity : Activity() {
     }
 
     private fun showAdd(folder: TaskFolder) {
-        val card = card("New task", "Adds to ${folder.label}")
+        val card = card(Words.text(this, R.string.widgetNewTask), Words.text(this, R.string.widgetAddTo, "folder" to folder.label))
         val field = EditText(this).apply {
-            hint = "What needs doing?"
+            hint = Words.text(context, R.string.widgetWhatNeedsDoing)
             setHintTextColor(0xFFA59CB8.toInt())
             setTextColor(INK)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
@@ -136,7 +136,7 @@ class WidgetActionActivity : Activity() {
                     files.writeFile(location, path, source, TaskFile.add(source, folder, title))
                     null
                 } catch (_: Exception) {
-                    "Could not add the task. Open calico to check the file."
+                    Words.text(this, R.string.widgetCouldNotAddTheTaskOpen)
                 }
                 runOnUiThread {
                     if (result == null) {
@@ -155,19 +155,19 @@ class WidgetActionActivity : Activity() {
                 submit(); true
             } else false
         }
-        actions.addView(button("Cancel", false) { finish() })
-        actions.addView(button("Add", true) { submit() },
+        actions.addView(button(Words.text(this, R.string.commonCancel), false) { finish() })
+        actions.addView(button(Words.text(this, R.string.commonAdd), true) { submit() },
             LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
         card.addView(actions, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(18) })
         field.requestFocus()
     }
 
     private fun showPicker(folders: List<TaskFolder>, current: TaskFolder?) {
-        val card = card("Show on the widget", "A list, or a folder inside one")
+        val card = card(Words.text(this, R.string.widgetShowOnTheWidget), Words.text(this, R.string.widgetAListOrAFolderInside))
         val options = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         if (folders.isEmpty()) {
             options.addView(TextView(this).apply {
-                text = "This file has no lists yet."
+                text = Words.text(context, R.string.widgetThisFileHasNoListsYet)
                 setTextColor(MUTED)
             })
         }
@@ -200,7 +200,7 @@ class WidgetActionActivity : Activity() {
             topMargin = dp(14)
         })
         scroll.layoutParams.height = minOf(dp(48) * folders.size + dp(8), (resources.displayMetrics.heightPixels * .55).toInt())
-        card.addView(button("Close", false) { finish() }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+        card.addView(button(Words.text(this, R.string.commonClose), false) { finish() }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
             gravity = Gravity.END
             topMargin = dp(8)
         })

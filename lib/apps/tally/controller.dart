@@ -4,6 +4,7 @@ import '../../model.dart' show newId;
 import '../../portable.dart';
 import 'decimal.dart';
 import 'model.dart';
+import '../../l10n/l10n.dart';
 
 class TallyController extends DocumentController<TallyDocument> {
   TallyController(DataFile file, {this.clock = const LocalClock()})
@@ -15,7 +16,7 @@ class TallyController extends DocumentController<TallyDocument> {
   @override
   String encode(TallyDocument document) => document.encode();
   @override
-  String get missingMessage => 'Your Tally file is missing.';
+  String get missingMessage => tr.tallyYourTallyFileIsMissing;
 
   Edit<TallyDocument> _on(String id, Counter Function(Counter) change) =>
       (doc) {
@@ -82,7 +83,7 @@ class TallyController extends DocumentController<TallyDocument> {
     required DateTime at,
   }) {
     if (at.isAfter(clock.now())) {
-      throw const FormatException('That time is still to come.');
+      throw FormatException(tr.daymarkThatTimeIsStillToCome);
     }
     return apply(
       _with(

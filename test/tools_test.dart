@@ -147,8 +147,8 @@ void main() {
         DaymarkDocument.decode(root.files['Daymark/daymark.json']!);
     await tester.tap(find.text('Daymark'));
     await tester.pumpAndSettle();
-    expect(find.text('No daymarks yet'), findsOneWidget);
-    await tap(find.text('Add daymark'));
+    expect(find.text('No entries yet'), findsOneWidget);
+    await tap(find.text('Add entry'));
     final preview = find.byKey(const ValueKey('count-preview'));
     expect(tester.widget<Text>(preview).data, 'Today');
     final first = find.descendant(
@@ -156,7 +156,7 @@ void main() {
       matching: find.byType(Switch),
     );
     await tap(first);
-    expect(tester.widget<Text>(preview).data, 'Today · day 1');
+    expect(tester.widget<Text>(preview).data, 'Today · Day 1');
     await tap(first);
     // The one-off setting goes while it repeats.
     expect(find.text('When the day is over'), findsOneWidget);
@@ -179,7 +179,7 @@ void main() {
       'Along the canal',
     );
     await tap(find.text('Save'));
-    expect(find.text('Coming up'), findsOneWidget);
+    expect(find.text('Upcoming'), findsOneWidget);
     expect(find.text('Along the canal'), findsOneWidget);
     expect(find.text('Reset'), findsNothing);
     expect(saved().entries.single.weekdays, {7});
@@ -187,7 +187,7 @@ void main() {
     expect(find.text('Every Sunday'), findsOneWidget);
     await tap(find.byTooltip('Back').last);
 
-    await tap(find.byTooltip('Add daymark'));
+    await tap(find.byTooltip('Add entry'));
     await tester.enterText(
       find.byKey(const ValueKey('daymark-title')),
       'Change sheets',
@@ -200,7 +200,7 @@ void main() {
     );
     expect(find.text('Weekly'), findsNothing);
     await tap(find.text('Save'));
-    expect(find.text('Looking back'), findsOneWidget);
+    expect(find.text('Past'), findsOneWidget);
     expect(saved().entries.last.records.length, 1);
     await tester.pump(const Duration(seconds: 2));
     await tap(find.text('Seconds'));
@@ -262,7 +262,7 @@ void main() {
     expect(find.text('Kobe'), findsOneWidget);
     await tester.tap(find.byTooltip('Restore'));
     await tester.pumpAndSettle();
-    expect(find.text('Nothing archived'), findsOneWidget);
+    expect(find.text('No archived entries'), findsOneWidget);
     await tester.tap(find.byTooltip('Back').last);
     await tester.pumpAndSettle();
     expect(find.text('Kobe'), findsOneWidget);
@@ -296,7 +296,7 @@ void main() {
     final plus = find.byTooltip('Add 0.5 pint');
     await tester.tap(plus);
     await tester.tap(plus);
-    await tester.tap(find.byTooltip('Take 0.5 pint away'));
+    await tester.tap(find.byTooltip('Subtract 0.5 pint'));
     await tester.pumpAndSettle();
     expect(total(), '0.5 pint');
     await tester.tap(find.text('Undo'));
@@ -360,7 +360,7 @@ void main() {
       await visit(tester);
       await tester.tap(publish);
       await tester.pump();
-      expect(find.text('Write something first.'), findsOneWidget);
+      expect(find.text('Enter some text.'), findsOneWidget);
       await tester.enterText(field, 'Tea first');
       await tester.tap(publish);
       await tester.tap(publish, warnIfMissed: false);
@@ -370,16 +370,13 @@ void main() {
       expect(field, findsNothing);
       expect(find.text('60:00'), findsNothing);
       expect(find.text('1:00:00'), findsOneWidget);
-      expect(find.text('Next line at 18:41'), findsOneWidget);
+      expect(find.text('Next entry available at 18:41'), findsOneWidget);
 
       // Left open for over an hour, this visit still had its line.
       clock.pass(const Duration(minutes: 61));
       await tester.pump(const Duration(seconds: 1));
       expect(field, findsNothing);
-      expect(
-        find.text('Open Meigen again to write another line.'),
-        findsOneWidget,
-      );
+      expect(find.text('Reopen Meigen to write another line.'), findsOneWidget);
       await visit(tester);
       expect(field, findsOneWidget);
       expect(find.text('Tea first'), findsOneWidget);
@@ -427,7 +424,7 @@ void main() {
       await tester.tap(publish);
       await tester.pump();
       await tester.pump();
-      expect(find.textContaining('Your line was not saved.'), findsOneWidget);
+      expect(find.textContaining("Your line wasn't saved."), findsOneWidget);
       expect(find.text('Tea first'), findsOneWidget);
       root.writeBlocked = false;
       await tester.tap(publish);
@@ -442,14 +439,17 @@ void main() {
       await tester.enterText(field, 'Mine');
       await tester.enterText(field, 'one\ntwo');
       await tester.pump();
-      expect(find.textContaining('Keep it to one line.'), findsOneWidget);
+      expect(
+        find.textContaining('You can only paste one line.'),
+        findsOneWidget,
+      );
       expect(find.text('Mine'), findsOneWidget);
       // Copying a whole line often brings its line break along.
       await tester.enterText(field, 'one\n');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('one'), findsOneWidget);
-      expect(find.textContaining('Keep it to one line.'), findsNothing);
+      expect(find.textContaining('You can only paste one line.'), findsNothing);
       await close(tester);
     });
 
@@ -611,7 +611,7 @@ void main() {
         await tester.ensureVisible(find.text(entry).first);
         await tester.tap(find.text(entry).first);
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: '$name ${theme.name}');
+        expect(tester.takeException(), isNull, reason: '$name ${theme.label}');
         if (name == 'Meigen') {
           await tester.tap(find.text('Cancel'));
           await tester.pumpAndSettle();

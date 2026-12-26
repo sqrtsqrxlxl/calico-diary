@@ -200,7 +200,7 @@ void main() {
       ]).records,
     )!;
     expect(durationLabel(hours.average), '15 h 15 min');
-    expect(durationLabel(hours.longest), '1 day 6 h');
+    expect(durationLabel(hours.longest), '1 d 6 h');
     expect(durationLabel(const Duration(days: 5)), '5 days');
   });
 
@@ -210,7 +210,7 @@ void main() {
     final model = await open(root, clock);
     await model.save(tracker([]));
     Daymark now() => model.document.entries.single;
-    expect(now().count(clock).text, 'Not yet');
+    expect(now().count(clock).text, 'No record yet');
 
     // A double tap is one occurrence, wherever the two land.
     final taps = [model.reset('t'), model.reset('t')];
@@ -223,7 +223,7 @@ void main() {
     await model.undo();
     expect(now().records.single.at, DateTime.utc(2026, 12, 26, 9));
     await model.undo();
-    expect(now().count(clock).text, 'Not yet');
+    expect(now().count(clock).text, 'No record yet');
 
     await model.save(
       tracker([
@@ -424,7 +424,7 @@ void main() {
     String text(String id) => model.document.find(id)!.count(clock).text;
     expect(
       [text('d'), text('t'), text('n')],
-      ['9 days until', '12 days since', 'Not yet'],
+      ['9 days until', '12 days since', 'No record yet'],
     );
     // Saved again without a change: nothing is recorded by that.
     final sheets = model.document.find('t')!;
@@ -438,7 +438,7 @@ void main() {
     await model.reset('n');
     expect(text('n'), 'Today');
     await model.undo();
-    expect(text('n'), 'Not yet');
+    expect(text('n'), 'No record yet');
     model.dispose();
   });
 

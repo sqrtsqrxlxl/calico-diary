@@ -25,7 +25,7 @@ class MeigenWidget : AppWidgetProvider() {
         fun views(context: Context, id: Int, next: Boolean): RemoteViews {
             val prefs = ToolboxWidget.prefs(context)
             val views = RemoteViews(context.packageName, R.layout.widget_meigen)
-            var message = "No lines yet"
+            var message = R.string.widgetNoQuotesYetTheFirstLine
             val line = try {
                 val folder = prefs.getString("folder", null)
                 // Kept under the names of its own settings, apart from each widget's line.
@@ -33,7 +33,7 @@ class MeigenWidget : AppWidgetProvider() {
                 val source = if (folder == null || path == null) null else DataTree(context.contentResolver).readFile(folder, path)
                 MeigenFile.pick(source?.let(MeigenFile::parse) ?: emptyList(), prefs.getString(key(id), null), next)
             } catch (_: Exception) {
-                message = CANNOT_READ
+                message = R.string.widgetCannotReadTheFileOpenCalico
                 null
             }
             views.setViewVisibility(R.id.widget_meigen_body, if (line == null) View.GONE else View.VISIBLE)
@@ -55,8 +55,8 @@ class MeigenWidget : AppWidgetProvider() {
             views.setViewVisibility(R.id.widget_meigen_emoji, if (line?.emoji.isNullOrEmpty()) View.GONE else View.VISIBLE)
             // Cleared as well as hidden, so that a deleted line is nowhere on the home screen.
             views.setTextViewText(R.id.widget_meigen_text, line?.text ?: "")
-            views.setTextViewText(R.id.widget_meigen_date, line?.let { Civil.label(it.day) } ?: "")
-            views.setTextViewText(R.id.widget_meigen_empty, message)
+            views.setTextViewText(R.id.widget_meigen_date, line?.let { Words.date(context, it.day) } ?: "")
+            views.setTextViewText(R.id.widget_meigen_empty, Words.text(context, message))
             views.setOnClickPendingIntent(R.id.widget_meigen,
                 Widgets.open(context, id, if (line == null) "meigen" else "meigen/${line.id}"))
             if (line != null) prefs.edit().putString(key(id), line.id).apply()

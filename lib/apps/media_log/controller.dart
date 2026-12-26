@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import '../../portable.dart';
 import 'model.dart';
+import '../../l10n/l10n.dart';
 
 class MediaController extends ChangeNotifier {
   MediaController(this.file);
@@ -39,7 +40,7 @@ class MediaController extends ChangeNotifier {
     var source = await file.read();
     if (source == null) {
       if (!createIfMissing) {
-        throw const FileSystemException('Your MochaList database is missing.');
+        throw FileSystemException(tr.mediaYourMochaListDatabaseIsMissing);
       }
       source = MediaDocument.empty().encode();
       await file.write(source, expected: null);
@@ -50,7 +51,7 @@ class MediaController extends ChangeNotifier {
   Future<void> refresh() => _serial(() async {
     final source = await file.read();
     if (source == null) {
-      throw const FileSystemException('Your MochaList database is missing.');
+      throw FileSystemException(tr.mediaYourMochaListDatabaseIsMissing);
     }
     if (source == _source) return;
     final next = MediaDocument.decode(source);
@@ -59,7 +60,7 @@ class MediaController extends ChangeNotifier {
     _undo = null;
   });
   Future<void> _commit(MediaDocument next, {bool undo = false}) async {
-    if (_source == null) throw StateError('Open a MochaList database first.');
+    if (_source == null) throw StateError(tr.mediaOpenAMochaListDatabaseFirst);
     final encoded = next.encode();
     final checked = MediaDocument.decode(encoded);
     await file.write(encoded, expected: _source);

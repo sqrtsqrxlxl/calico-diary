@@ -95,6 +95,10 @@ class ToolboxWidget : AppWidgetProvider() {
             }
             tab(R.id.widget_tab_tasks, MODE_TASKS)
             tab(R.id.widget_tab_media, MODE_MEDIA)
+            views.setContentDescription(R.id.widget_add, Words.text(context, R.string.widgetAddATask))
+            views.setContentDescription(R.id.widget_open, Words.text(context, R.string.widgetOpenCalico))
+            views.setContentDescription(R.id.widget_folder_chevron, Words.text(context, R.string.widgetChooseFolder))
+            views.setTextViewText(R.id.widget_empty, Words.text(context, R.string.widgetSetup))
             val open = PendingIntent.getActivity(context, 0,
                 Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -105,7 +109,7 @@ class ToolboxWidget : AppWidgetProvider() {
             val tasks = mode == MODE_TASKS
             views.setViewVisibility(R.id.widget_folder, if (tasks) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.widget_add, if (tasks) View.VISIBLE else View.GONE)
-            views.setTextViewText(R.id.widget_folder_text, folder(context, id)?.label ?: "My Day")
+            views.setTextViewText(R.id.widget_folder_text, folder(context, id)?.label ?: Words.text(context, R.string.tasksMyDay))
             fun action(kind: String, code: Int) = PendingIntent.getActivity(context, id * 8 + code,
                 Intent(context, WidgetActionActivity::class.java)
                     .setAction(kind)
@@ -199,7 +203,8 @@ sealed class WidgetRow {
     data class Header(val text: String, val level: Int, val count: Int? = null) : WidgetRow()
     data class Task(val title: String, val note: String, val line: Int, val raw: String, val waiting: Boolean) : WidgetRow()
     data class Media(val title: String, val kind: String, val rating: Double?) : WidgetRow()
-    data class Message(val text: String) : WidgetRow()
+    /** [text] is a string resource, which may say {name}. */
+    data class Message(val text: Int, val name: String = "") : WidgetRow()
 }
 
 class ToolboxWidgetFactory(private val context: Context, private val id: Int) : RemoteViewsService.RemoteViewsFactory {
@@ -209,7 +214,7 @@ class ToolboxWidgetFactory(private val context: Context, private val id: Int) : 
     override fun onDestroy() {}
 
     override fun onDataSetChanged() {
-        rows = try { load() } catch (e: Exception) { listOf(WidgetRow.Message("Cannot read the file. Open calico to check it.")) }
+        rows = try { load() } catch (e: Exception) { listOf(WidgetRow.Message(R.string.widgetCannotReadTheFileOpenCalico)) }
     }
 
     private fun load(): List<WidgetRow> {
@@ -218,13 +223,13 @@ class ToolboxWidgetFactory(private val context: Context, private val id: Int) : 
         val files = DataTree(context.contentResolver)
         return if (ToolboxWidget.mode(context, id) == ToolboxWidget.MODE_MEDIA) {
             val path = prefs.getString("media", null)
-                ?: return listOf(WidgetRow.Message("Open MochaList in calico once to show it here."))
-            val source = files.readFile(folder, path) ?: return listOf(WidgetRow.Message("MochaList file not found."))
-            MediaFile.rows(source)
+                ?: return listOf(WidgetRow.Message(R.string.widgetOpenMochaListInCalicoOnceTo))
+            val source = files.readFile(folder, path) ?: return listOf(WidgetRow.Message(R.string.widgetMochaListFileNotFound))
+            MediaFile.rows(source, context)
         } else {
             val path = prefs.getString("tasks", null)
-                ?: return listOf(WidgetRow.Message("Open Plain Tasks in calico once to show it here."))
-            val source = files.readFile(folder, path) ?: return listOf(WidgetRow.Message("Tasks file not found."))
+                ?: return listOf(WidgetRow.Message(R.string.widgetOpenPlainTasksInCalicoOnce))
+            val source = files.readFile(folder, path) ?: return listOf(WidgetRow.Message(R.string.widgetTasksFileNotFound))
             val folder = ToolboxWidget.folder(context, id)?.takeIf { TaskFile.folders(source).contains(it) }
                 ?: TaskFile.defaultFolder(source)
             if (folder != null && folder != ToolboxWidget.folder(context, id)) {
@@ -258,7 +263,7 @@ class ToolboxWidgetFactory(private val context: Context, private val id: Int) : 
                 setTextColor(R.id.widget_row_text, if (row.level < 2) 0xFF3B2F5C.toInt() else 0xFF7D7491.toInt())
             }
             is WidgetRow.Message -> RemoteViews(context.packageName, R.layout.widget_row_header).apply {
-                setTextViewText(R.id.widget_row_text, row.text)
+                setTextViewText(R.id.widget_row_text, Words.text(context, row.text, "name" to row.name))
                 setTextViewTextSize(R.id.widget_row_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
                 setTextColor(R.id.widget_row_text, 0xFF7D7491.toInt())
             }
@@ -271,7 +276,8 @@ class ToolboxWidgetFactory(private val context: Context, private val id: Int) : 
                 } else {
                     setViewVisibility(R.id.widget_row_stars, View.VISIBLE)
                     setTextViewText(R.id.widget_row_stars, stars(row.rating))
-                    setContentDescription(R.id.widget_row_stars, "${row.rating} out of 5 stars")
+                    setContentDescription(R.id.widget_row_stars, Words.text(context, R.string.widgetOutOf5Stars,
+                        "rating" to "${row.rating}".removeSuffix(".0")))
                 }
             }
             is WidgetRow.Task -> RemoteViews(context.packageName, R.layout.widget_row_task).apply {
@@ -281,6 +287,7 @@ class ToolboxWidgetFactory(private val context: Context, private val id: Int) : 
                 setViewVisibility(R.id.widget_row_detail, if (row.note.isEmpty()) View.GONE else View.VISIBLE)
                 setImageViewResource(R.id.widget_row_check, if (row.waiting) R.drawable.widget_waiting else R.drawable.widget_check)
                 if (!row.waiting) {
+                    setContentDescription(R.id.widget_row_check, Words.text(context, R.string.tasksMarkDone))
                     setOnClickFillInIntent(R.id.widget_row_check, Intent()
                         .putExtra(ToolboxWidget.EXTRA_LINE, row.line)
                         .putExtra(ToolboxWidget.EXTRA_TEXT, row.raw))
@@ -452,11 +459,11 @@ object TaskFile {
         val open = tasks.filter { !it.done }
         val name = folder?.label
         if (open.isEmpty()) {
-            return listOf(WidgetRow.Message(when {
-                tasks.isEmpty() && name != null -> "Nothing in $name yet. Tap + to add a task."
-                tasks.isEmpty() -> "No tasks yet."
-                else -> "All done. ✓"
-            }))
+            return listOf(when {
+                tasks.isEmpty() && name != null -> WidgetRow.Message(R.string.widgetNothingInYetTapToAdd, name)
+                tasks.isEmpty() -> WidgetRow.Message(R.string.widgetNoTasksYet)
+                else -> WidgetRow.Message(R.string.widgetAllDone)
+            })
         }
         val order = doc.folders.map { it.list }.distinct()
         val sorted = open.sortedBy { order.indexOf(it.folder.list) }
@@ -513,26 +520,27 @@ object TaskFile {
 
 /** What MochaList shows on the widget: what you are on now, then the wish list. */
 object MediaFile {
-    fun rows(source: String): List<WidgetRow> {
+    fun rows(source: String, context: Context): List<WidgetRow> {
         val json = JSONObject(source.removePrefix("﻿"))
         val tags = mutableMapOf<String, String>()
         json.optJSONArray("tags")?.let { array ->
             for (i in 0 until array.length()) array.optJSONObject(i)?.let { tags[it.optString("id")] = it.optString("name") }
         }
-        val entries = json.optJSONArray("entries") ?: return listOf(WidgetRow.Message("Your list is empty."))
+        val entries = json.optJSONArray("entries") ?: return listOf(WidgetRow.Message(R.string.widgetYourListIsEmpty))
         val all = (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }
             .sortedByDescending { it.optString("updatedAt") }
         val result = mutableListOf<WidgetRow>()
-        for ((status, label) in listOf("in_progress" to "In progress", "planned" to "Wish list")) {
+        for ((status, label) in listOf("in_progress" to R.string.mediaInProgress,
+            "planned" to R.string.mediaWishList)) {
             val group = all.filter { it.optString("status") == status }
             if (group.isEmpty()) continue
-            result.add(WidgetRow.Header(label, 0, group.size))
+            result.add(WidgetRow.Header(Words.text(context, label), 0, group.size))
             for (entry in group) {
                 val tag = tags[entry.optString("tagId")] ?: ""
                 val rating = if (entry.isNull("rating")) null else entry.optDouble("rating").takeIf { it > 0 }
                 result.add(WidgetRow.Media(entry.optString("title"), tag, rating))
             }
         }
-        return if (result.isEmpty()) listOf(WidgetRow.Message("Nothing in progress or on the wish list.")) else result
+        return if (result.isEmpty()) listOf(WidgetRow.Message(R.string.widgetNothingInProgressOrOnThe)) else result
     }
 }

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'document.dart';
 import 'section_tree.dart';
-import '../../theme.dart' show muted, shortDate;
+import '../../theme.dart' show muted, shortDateWithWeekday, tr;
 
 const starGold = Color(0xffc49a5a);
 
@@ -19,17 +19,20 @@ String taskDateLabel(String raw, {DateTime? now}) {
         parsed.day,
       ).difference(DateTime(today.year, today.month, today.day)).inHours /
       24;
-  const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
   final day = switch (days.round()) {
-    0 => 'Today',
-    1 => 'Tomorrow',
-    -1 => 'Yesterday',
-    _ => '${names[parsed.weekday - 1]} ${shortDate(parsed, now: today)}',
+    0 => tr.commonToday,
+    1 => tr.commonTomorrow,
+    -1 => tr.commonYesterday,
+    _ => shortDateWithWeekday(parsed, now: today),
   };
   String two(int n) => n.toString().padLeft(2, '0');
   return parsed.hour == 0 && parsed.minute == 0
       ? day
-      : '$day, ${two(parsed.hour)}:${two(parsed.minute)}';
+      : tr.daymarkTime(
+          date: day,
+          time: '${two(parsed.hour)}:${two(parsed.minute)}',
+        );
 }
 
 class TaskValues {
@@ -125,7 +128,7 @@ class _TaskEditorState extends State<TaskEditor> {
     if (date == null || !mounted) return;
     final time = await showTimePicker(
       context: context,
-      helpText: '$label time',
+      helpText: tr.tasksTime(label: label),
       initialTime: current.isEmpty
           ? const TimeOfDay(hour: 9, minute: 0)
           : TimeOfDay.fromDateTime(initial),
@@ -153,11 +156,9 @@ class _TaskEditorState extends State<TaskEditor> {
     onTap: saving ? null : () => pickDate(isDue, label),
     decoration: InputDecoration(
       labelText: label,
-      helperText: isDue
-          ? null
-          : 'Saved with the task. The app does not send notifications yet.',
+      helperText: isDue ? null : tr.tasksTheTimeIsSavedWithThe,
       helperMaxLines: 2,
-      hintText: 'None',
+      hintText: tr.commonNone,
       floatingLabelBehavior: FloatingLabelBehavior.always,
       prefixIcon: Icon(
         isDue ? Icons.event_outlined : Icons.notifications_none,
@@ -166,7 +167,7 @@ class _TaskEditorState extends State<TaskEditor> {
       suffixIcon: (isDue ? due : reminder).isEmpty
           ? null
           : IconButton(
-              tooltip: 'Clear ${label.toLowerCase()}',
+              tooltip: tr.tasksClear(label: label),
               onPressed: saving ? null : () => setDate(isDue, ''),
               icon: const Icon(Icons.close, size: 17),
             ),
@@ -177,7 +178,7 @@ class _TaskEditorState extends State<TaskEditor> {
     final selected = await showDialog<TaskGroup>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Choose folder'),
+        title: Text(tr.commonChooseFolder),
         content: SizedBox(
           width: 440,
           height: 360,
@@ -202,11 +203,11 @@ class _TaskEditorState extends State<TaskEditor> {
               }
             },
             icon: const Icon(Icons.create_new_folder_outlined, size: 17),
-            label: const Text('New list'),
+            label: Text(tr.tasksNewList),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr.commonCancel),
           ),
         ],
       ),
@@ -218,10 +219,10 @@ class _TaskEditorState extends State<TaskEditor> {
     final name = TextEditingController();
     String? error;
     final label = parent == null
-        ? 'New list'
+        ? tr.tasksNewList
         : parent.headings.isEmpty
-        ? 'New folder'
-        : 'New subfolder';
+        ? tr.tasksNewFolder
+        : tr.tasksNewSubfolder;
     final value = await showDialog<String>(
       context: context,
       builder: (dialog) => StatefulBuilder(
@@ -233,7 +234,7 @@ class _TaskEditorState extends State<TaskEditor> {
             autofocus: true,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
-              labelText: 'Name',
+              labelText: tr.commonName,
               errorText: error,
               errorMaxLines: 2,
             ),
@@ -241,7 +242,7 @@ class _TaskEditorState extends State<TaskEditor> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog),
-              child: const Text('Cancel'),
+              child: Text(tr.commonCancel),
             ),
             FilledButton(
               onPressed: () {
@@ -254,12 +255,12 @@ class _TaskEditorState extends State<TaskEditor> {
                                 ).groups.firstOrNull?.list !=
                                 title ||
                             document.groups.any((g) => g.list == title)))) {
-                  update(() => error = 'Enter a name that no other list uses.');
+                  update(() => error = tr.tasksEnterANameThatNoOther);
                   return;
                 }
                 Navigator.pop(dialog, title);
               },
-              child: const Text('Create'),
+              child: Text(tr.commonCreate),
             ),
           ],
         ),
@@ -283,9 +284,7 @@ class _TaskEditorState extends State<TaskEditor> {
 
   Future<void> save() async {
     if (title.text.trim().isEmpty || title.text.contains(RegExp(r'[;\r\n]'))) {
-      setState(
-        () => validation = 'Enter a title without semicolons or line breaks.',
-      );
+      setState(() => validation = tr.tasksEnterATitleWithoutSemicolonsOr);
       return;
     }
     setState(() {
@@ -309,14 +308,14 @@ class _TaskEditorState extends State<TaskEditor> {
     } else {
       setState(() {
         saving = false;
-        validation = widget.error() ?? 'Could not save. Please try again.';
+        validation = widget.error() ?? tr.tasksCouldNotSavePleaseTryAgain;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.task == null ? 'Add task' : 'Edit task'),
+    title: Text(widget.task == null ? tr.tasksAddTask : tr.tasksEditTask),
     scrollable: true,
     content: SizedBox(
       width: 440,
@@ -332,7 +331,7 @@ class _TaskEditorState extends State<TaskEditor> {
             textInputAction: TextInputAction.done,
             onSubmitted: saving ? null : (_) => save(),
             decoration: InputDecoration(
-              labelText: 'Title',
+              labelText: tr.commonTitle,
               errorText: validation,
               errorMaxLines: 3,
             ),
@@ -345,9 +344,9 @@ class _TaskEditorState extends State<TaskEditor> {
             maxLines: 6,
             keyboardType: TextInputType.multiline,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Description',
-              hintText: 'Notes, links, details…',
+            decoration: InputDecoration(
+              labelText: tr.tasksDescription,
+              hintText: tr.tasksNotesLinksDetails,
               alignLabelWithHint: true,
             ),
           ),
@@ -355,37 +354,40 @@ class _TaskEditorState extends State<TaskEditor> {
           if (widget.task == null || document.groups.isNotEmpty)
             Tooltip(
               message: widget.task == null
-                  ? 'Where this task goes'
-                  : 'Move this task to another folder',
+                  ? tr.tasksWhereThisTaskGoes
+                  : tr.tasksMoveThisTaskToAnotherFolder,
               child: OutlinedButton.icon(
                 key: const ValueKey('task-section'),
                 onPressed: saving ? null : chooseSection,
                 icon: const Icon(Icons.folder_outlined, size: 17),
                 label: Text(
-                  group?.label ?? 'Choose folder',
+                  group?.label ?? tr.commonChooseFolder,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
             ),
           const SizedBox(height: 12),
-          dateField(true, 'Due', 'task-due'),
+          dateField(true, tr.tasksDue, 'task-due'),
           const SizedBox(height: 12),
-          dateField(false, 'Reminder', 'task-reminder'),
+          dateField(false, tr.tasksReminder, 'task-reminder'),
           const SizedBox(height: 10),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
             children: [
-              const Text('Stars'),
+              Text(tr.tasksStars),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (var i = 1; i <= 5; i++)
                     IconButton(
-                      tooltip: '$i stars',
+                      tooltip: tr.tasksStarCount(n: i),
+                      style: IconButton.styleFrom(
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                       constraints: const BoxConstraints.tightFor(
-                        width: 32,
+                        width: 40,
                         height: 40,
                       ),
                       padding: EdgeInsets.zero,
@@ -403,14 +405,19 @@ class _TaskEditorState extends State<TaskEditor> {
                 ],
               ),
               if (stars > 5)
-                Text('$stars stars', style: const TextStyle(color: starGold)),
+                Text(
+                  tr.tasksStarCount(n: stars),
+                  style: const TextStyle(color: starGold),
+                ),
             ],
           ),
           if (widget.task?.deferred ?? false)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'After ${widget.task!.parent?.title ?? 'unresolved parent'}',
+                widget.task!.parent == null
+                    ? tr.taskAfterUnknown
+                    : tr.tasksAfter(title: widget.task!.parent!.title),
                 style: TextStyle(color: muted, fontSize: 12),
               ),
             ),
@@ -420,11 +427,13 @@ class _TaskEditorState extends State<TaskEditor> {
     actions: [
       TextButton(
         onPressed: saving ? null : () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(tr.commonCancel),
       ),
       FilledButton(
         onPressed: saving ? null : save,
-        child: Text(widget.task == null ? 'Add task' : 'Save changes'),
+        child: Text(
+          widget.task == null ? tr.tasksAddTask : tr.tasksSaveChanges,
+        ),
       ),
     ],
   );

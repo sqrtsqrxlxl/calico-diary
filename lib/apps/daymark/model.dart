@@ -1,31 +1,55 @@
 import 'dart:convert';
 import '../../calendar.dart';
 import '../../model.dart' show dayKey, newId;
-import '../../theme.dart' show longWeekdays;
+import '../../l10n/l10n.dart';
+import '../../l10n/dates.dart';
 
 /// How often a date comes round, before [Daymark.every] stretches it.
 enum Repeat {
-  none('none', 'Never', ''),
-  daily('daily', 'Daily', 'day'),
-  weekly('weekly', 'Weekly', 'week'),
-  monthly('monthly', 'Monthly', 'month'),
-  yearly('yearly', 'Yearly', 'year');
+  none('none'),
+  daily('daily'),
+  weekly('weekly'),
+  monthly('monthly'),
+  yearly('yearly');
 
-  const Repeat(this.id, this.label, this.unit);
-  final String id, label, unit;
+  const Repeat(this.id);
+  final String id;
+
+  String get label => switch (this) {
+    none => tr.daymarkNeverRepeat,
+    daily => tr.daymarkDaily,
+    weekly => tr.daymarkWeekly,
+    monthly => tr.daymarkMonthly,
+    yearly => tr.daymarkYearly,
+  };
+
+  /// "Every day", "Every 2 weeks".
+  String often(int every) => switch (this) {
+    none => label,
+    daily => tr.daymarkEveryDays(n: every),
+    weekly => tr.daymarkEveryWeeks(n: every),
+    monthly => tr.daymarkEveryMonths(n: every),
+    yearly => tr.daymarkEveryYears(n: every),
+  };
 }
 
 /// What every count is shown in. One setting for the whole of Daymark.
 enum CountUnit {
-  seconds('Seconds'),
-  minutes('Minutes'),
-  hours('Hours'),
-  days('Days'),
-  weeks('Weeks'),
-  years('Years');
+  seconds,
+  minutes,
+  hours,
+  days,
+  weeks,
+  years;
 
-  const CountUnit(this.label);
-  final String label;
+  String get label => switch (this) {
+    seconds => tr.daymarkUnitSeconds,
+    minutes => tr.daymarkUnitMinutes,
+    hours => tr.daymarkUnitHours,
+    days => tr.daymarkUnitDays,
+    weeks => tr.daymarkUnitWeeks,
+    years => tr.daymarkUnitYears,
+  };
 
   static CountUnit parse(Object? id) =>
       values.where((unit) => unit.name == id).firstOrNull ?? days;
@@ -33,12 +57,15 @@ enum CountUnit {
 
 /// How one card shows its count.
 enum CountStyle {
-  number('Number'),
-  bar('Bar'),
-  blocks('Blocks');
+  number,
+  bar,
+  blocks;
 
-  const CountStyle(this.label);
-  final String label;
+  String get label => switch (this) {
+    number => tr.daymarkStyleNumber,
+    bar => tr.daymarkStyleBar,
+    blocks => tr.daymarkStyleBlocks,
+  };
 
   static CountStyle parse(Object? id) =>
       values.where((style) => style.name == id).firstOrNull ?? number;
@@ -46,11 +73,16 @@ enum CountStyle {
 
 /// What a one-off date does once its day is over.
 enum Afterwards {
-  count('count', 'Count up'),
-  archive('archive', 'Archive');
+  count('count'),
+  archive('archive');
 
-  const Afterwards(this.id, this.label);
-  final String id, label;
+  const Afterwards(this.id);
+  final String id;
+
+  String get label => switch (this) {
+    count => tr.daymarkKeepCounting,
+    archive => tr.commonArchive,
+  };
 }
 
 /// 1000 as "1,000".
@@ -59,7 +91,8 @@ String grouped(int n) =>
 
 /// How far away a daymark is, in the words shown on its card and widget.
 class DayCount {
-  const DayCount(this.big, this.small);
+  const DayCount(this.big, [this.small = '', String? text])
+    : text = text ?? (small == '' ? big : '$big $small');
 
   /// "9" or "Today": the part to read at a glance.
   final String big;
@@ -67,43 +100,80 @@ class DayCount {
   /// "days until"; may be empty.
   final String small;
 
-  static const never = DayCount('Not yet', '');
+  /// All of it as one phrase, in the order the language puts it.
+  final String text;
 
-  String get text => small.isEmpty
-      ? big
-      : big == 'Today'
-      ? '$big · $small'
-      : '$big $small';
-
-  static String _named(int n, String unit) => n == 1 ? unit : '${unit}s';
+  static DayCount get never => DayCount(tr.daymarkNoRecordYet);
 
   /// A date [offset] days from today: ahead when positive, past when negative.
   factory DayCount.date(int offset, {bool countFirstDay = false}) {
-    if (offset == 0) return DayCount('Today', countFirstDay ? 'day 1' : '');
-    if (offset > 0) {
+    if (offset == 0) {
       return countFirstDay
-          ? DayCount(grouped(offset + 1), 'days, counting today')
-          : DayCount.of(offset, 'day', until: true);
+          ? DayCount(tr.commonToday, tr.daymarkDay1, tr.daymarkTodayOne)
+          : DayCount(tr.commonToday);
     }
-    return countFirstDay
-        ? DayCount('Day ${grouped(1 - offset)}', '')
-        : DayCount.of(-offset, 'day', until: false);
+    if (countFirstDay) {
+      if (offset < 0) return DayCount(tr.daymarkOrdinal(n: 1 - offset));
+      final text = tr.daymarkIncludingToday(n: offset + 1);
+      final number = grouped(offset + 1);
+      // Only where the number comes first can it stand apart from its words.
+      return text.startsWith(number)
+          ? DayCount(number, text.substring(number.length).trim(), text)
+          : DayCount(text);
+    }
+    return DayCount.of(offset.abs(), CountUnit.days, until: offset > 0);
   }
 
   /// "13 weeks 2 days until". Nothing left over is not mentioned.
   factory DayCount.of(
     int n,
-    String unit, {
+    CountUnit unit, {
     required bool until,
     int days = 0,
-  }) => DayCount(
-    grouped(n),
-    [
-      _named(n, unit),
-      if (days > 0) '$days ${_named(days, 'day')}',
-      until ? 'until' : 'since',
-    ].join(' '),
-  );
+  }) {
+    final big = grouped(n);
+    return switch (unit) {
+      CountUnit.days => DayCount(
+        big,
+        until
+            ? (n == 1 ? tr.widgetDayLeft : tr.widgetDaysLeft)
+            : (n == 1 ? tr.widgetDayAgo : tr.widgetDaysAgo),
+        until ? tr.daymarkDaysLeft(n: n) : tr.daymarkDaysAgo(n: n),
+      ),
+      CountUnit.seconds => DayCount(
+        big,
+        until ? tr.daymarkSecondsUntil(n: n) : tr.daymarkSecondsSince(n: n),
+      ),
+      CountUnit.minutes => DayCount(
+        big,
+        until ? tr.daymarkMinutesUntil(n: n) : tr.daymarkMinutesSince(n: n),
+      ),
+      CountUnit.hours => DayCount(
+        big,
+        until ? tr.daymarkHoursUntil(n: n) : tr.daymarkHoursSince(n: n),
+      ),
+      CountUnit.weeks when days == 0 => DayCount(
+        big,
+        until ? tr.daymarkWeeksUntil(n: n) : tr.daymarkWeeksSince(n: n),
+      ),
+      CountUnit.weeks => DayCount(
+        big,
+        until
+            ? tr.daymarkWeeksDaysUntil(n: n, days: days)
+            : tr.daymarkWeeksDaysSince(n: n, days: days),
+      ),
+      CountUnit.years when days == 0 => DayCount(
+        big,
+        until ? tr.daymarkYearsUntil(n: n) : tr.daymarkYearsSince(n: n),
+      ),
+      CountUnit.years => DayCount(
+        big,
+        until
+            ? tr.daymarkYearsDaysUntil(n: n, days: days)
+            : tr.daymarkYearsDaysSince(n: n, days: days),
+      ),
+    };
+  }
 
   /// Whole weeks or years and the days left over. Less than one is in days.
   factory DayCount.long(DateTime today, DateTime day, CountUnit unit) {
@@ -112,7 +182,7 @@ class DayCount {
     final total = daysBetween(from, to);
     if (total == 0) return DayCount.date(0);
     if (unit == CountUnit.weeks && total >= 7) {
-      return DayCount.of(total ~/ 7, 'week', until: until, days: total % 7);
+      return DayCount.of(total ~/ 7, unit, until: until, days: total % 7);
     }
     if (unit == CountUnit.years) {
       DateTime after(int years) =>
@@ -122,7 +192,7 @@ class DayCount {
       if (years > 0) {
         return DayCount.of(
           years,
-          'year',
+          unit,
           until: until,
           days: daysBetween(after(years), to),
         );
@@ -386,10 +456,10 @@ class Daymark {
           _ => 3600 * 1000,
         };
         final gap = from.difference(clock.now()).inMilliseconds;
-        final name = unit.name.substring(0, unit.name.length - 1);
+
         return gap > 0
-            ? DayCount.of((gap / size).ceil(), name, until: true)
-            : DayCount.of(-gap ~/ size, name, until: false);
+            ? DayCount.of((gap / size).ceil(), unit, until: true)
+            : DayCount.of(-gap ~/ size, unit, until: false);
     }
   }
 
@@ -461,18 +531,20 @@ class Daymark {
   /// "Every Sunday", "Every 2 weeks on Monday and Friday".
   String get repeatLabel {
     if (!repeats) return repeat.label;
-    final often = every == 1
-        ? 'Every ${repeat.unit}'
-        : 'Every $every ${repeat.unit}s';
-    if (repeat != Repeat.weekly) return often;
+    if (repeat != Repeat.weekly) return repeat.often(every);
     final days = (weekdays.isEmpty ? {date!.weekday} : weekdays).toList()
       ..sort();
-    if (days.length == 7 && every == 1) return 'Every day';
-    final names = [for (final day in days) longWeekdays[day - 1]];
+    if (days.length == 7 && every == 1) return Repeat.daily.often(1);
+    final names = [for (final day in days) longWeekday(day)];
     final list = names.length == 1
         ? names.single
-        : '${names.take(names.length - 1).join(', ')} and ${names.last}';
-    return every == 1 ? 'Every $list' : '$often on $list';
+        : tr.daymarkWeekdayList(
+            days: names.take(names.length - 1).join(', '),
+            last: names.last,
+          );
+    return every == 1
+        ? tr.daymarkEveryWeekday(days: list)
+        : tr.daymarkEveryWeeksOn(n: every, days: list);
   }
 
   /// Archived by hand, or a one-off date set to archive once its day is over.
@@ -550,7 +622,7 @@ class Daymark {
     final resettable = switch (value['kind']) {
       'date' => false,
       'last' => true,
-      _ => throw const FormatException('Invalid entry'),
+      _ => throw FormatException(tr.daymarkInvalidEntry),
     };
     final entry = Daymark(
       id: value['id'] as String,
@@ -588,7 +660,7 @@ class Daymark {
         entry.every < 1 ||
         entry.weekdays.any((day) => day < 1 || day > 7) ||
         DateTime.tryParse(entry.createdAt) == null) {
-      throw const FormatException('Invalid entry');
+      throw FormatException(tr.daymarkInvalidEntry);
     }
     return entry;
   }
@@ -633,16 +705,14 @@ class DaymarkDocument {
               as Map<String, dynamic>;
       if (value['app'] != 'daymark' ||
           !const [1, schema].contains(value['schema'])) {
-        throw const FormatException(
-          'Unsupported Daymark file version. Update the app; the file has been preserved.',
-        );
+        throw NewerFile(tr.daymarkUpdateCalicoToOpenThisDaymark);
       }
       final entries = [
         for (final row in value['entries'] as List)
           Daymark.fromJson(Map<String, dynamic>.from(row as Map)),
       ];
       if (entries.map((entry) => entry.id).toSet().length != entries.length) {
-        throw const FormatException('Duplicate identifiers');
+        throw FormatException(tr.daymarkDuplicateIdentifiers);
       }
       return DaymarkDocument(
         entries: entries,
@@ -650,10 +720,8 @@ class DaymarkDocument {
         extra: value,
       );
     } catch (e) {
-      if (e is FormatException && e.message.startsWith('Unsupported')) rethrow;
-      throw const FormatException(
-        'Cannot read the Daymark file. It has been preserved.',
-      );
+      if (e is NewerFile) rethrow;
+      throw FormatException(tr.daymarkCannotReadTheDaymarkFileIt);
     }
   }
 }

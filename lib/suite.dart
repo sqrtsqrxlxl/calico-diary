@@ -21,6 +21,8 @@ class ToolboxApp extends StatelessWidget {
     valueListenable: paletteNotifier,
     builder: (context, palette, _) => MaterialApp(
       title: 'calico',
+      locale: language.locale,
+      supportedLocales: toolboxLocales,
       debugShowCheckedModeBanner: false,
       theme: appTheme,
       localizationsDelegates: toolboxLocalizations,
@@ -87,8 +89,8 @@ class ThemePicker extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Theme',
+                  Text(
+                    tr.homeTheme,
                     style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
@@ -97,7 +99,7 @@ class ThemePicker extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Colours for every app. Your data is not touched.',
+                    tr.homeOnePaletteForAllSixTools,
                     style: TextStyle(fontSize: 14, color: muted),
                   ),
                   const SizedBox(height: 14),
@@ -144,7 +146,7 @@ class _ThemeTile extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: selected,
-    label: option.name,
+    label: option.label,
     child: Material(
       key: ValueKey('theme-${option.id}'),
       color: option.paper,
@@ -188,7 +190,7 @@ class _ThemeTile extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      option.name,
+                      option.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -227,6 +229,76 @@ class _ThemeTile extends StatelessWidget {
   );
 }
 
+/// A sheet with the interface languages; tapping one applies it at once.
+Future<void> showLanguagePicker(BuildContext context) => showModalBottomSheet(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) => const LanguagePicker(),
+);
+
+class LanguagePicker extends StatelessWidget {
+  const LanguagePicker({super.key});
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr.language,
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.7,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  tr.languageNote,
+                  style: TextStyle(fontSize: 14, color: muted),
+                ),
+              ],
+            ),
+          ),
+          for (final option in [null, ...Language.values])
+            ListTile(
+              key: ValueKey('language-${option?.id ?? 'system'}'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              selected: option == chosenLanguage,
+              title: Text(
+                option?.label ?? tr.languageSystem,
+                style: TextStyle(
+                  fontFamilyFallback: switch (option) {
+                    Language.japanese => const ['Calico Rounded JP'],
+                    Language.chinese => const ['Calico Rounded SC'],
+                    _ => null,
+                  },
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              trailing: option == chosenLanguage
+                  ? Icon(Icons.check_circle_rounded, size: 20, color: accent)
+                  : null,
+              onTap: () => chooseLanguage(option),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
 class AppLibrary extends StatefulWidget {
   const AppLibrary({super.key, this.initialWorkspace});
   final AppWorkspace? initialWorkspace;
@@ -253,6 +325,10 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
+
+  /// The device's own language changed; follow it unless one was chosen here.
+  @override
+  void didChangeLocales(List<Locale>? locales) => setLanguage(chosenLanguage);
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -336,13 +412,12 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
       path = await showDialog<String>(
         context: context,
         builder: (context) => SimpleDialog(
-          title: Text('Which file should ${_names[app]} open?'),
+          title: Text(tr.homeWhichFileShouldOpen(app: _names[app]!)),
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
               child: Text(
-                'Several were found in your data folder. '
-                'Your choice is remembered for this folder.',
+                tr.homeSeveralFilesWereFoundYourChoice,
                 style: TextStyle(fontSize: 13, height: 1.4, color: muted),
               ),
             ),
@@ -489,13 +564,13 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
     PersonalApp.tally: 'Tally',
     PersonalApp.meigen: 'Meigen',
   };
-  static const _blurbs = {
-    PersonalApp.kronoblok: 'Colour in your day, half an hour at a time',
-    PersonalApp.tasks: 'A to-do list kept in one plain text file',
-    PersonalApp.media: 'Books, films and shows to get to, and what you thought',
-    PersonalApp.daymark: 'Days until a date, or since you last did something',
-    PersonalApp.tally: 'How much, how many',
-    PersonalApp.meigen: 'One line an hour, in the margin',
+  static Map<PersonalApp, String> get _blurbs => {
+    PersonalApp.kronoblok: tr.homeKronoblok,
+    PersonalApp.tasks: tr.homePlainTasks,
+    PersonalApp.media: tr.homeMochaList,
+    PersonalApp.daymark: tr.homeDaymark,
+    PersonalApp.tally: tr.homeTally,
+    PersonalApp.meigen: tr.homeMeigen,
   };
   static const _icons = {
     PersonalApp.kronoblok: Icons.grid_view_rounded,
@@ -513,6 +588,51 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
     PersonalApp.tally: tallyColor,
     PersonalApp.meigen: meigenColor,
   };
+
+  /// One setting in the side menu, with what it is set to.
+  Widget _setting({
+    Key? key,
+    required IconData icon,
+    required String title,
+    required String value,
+    required VoidCallback? onTap,
+  }) => SoftCard(
+    key: key,
+    onTap: onTap,
+    padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+    child: Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(color: roseWash, shape: BoxShape.circle),
+          child: Icon(icon, color: accent, size: 21),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: muted),
+              ),
+            ],
+          ),
+        ),
+        Icon(Icons.chevron_right_rounded, color: muted),
+      ],
+    ),
+  );
 
   /// The side menu: the app's own name and its settings.
   Widget _menu(AppWorkspace model) {
@@ -548,107 +668,44 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
-                SoftCard(
+                _setting(
+                  icon: Icons.folder_rounded,
+                  title: tr.commonDataFolder,
+                  value: folder ?? tr.homeNotChosenYet,
                   onTap: busy
                       ? null
                       : () {
                           Navigator.pop(context);
                           _folders();
                         },
-                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: roseWash,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.folder_rounded,
-                          color: accent,
-                          size: 21,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Data folder',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              folder ?? 'Not chosen yet',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 13, color: muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.chevron_right_rounded, color: muted),
-                    ],
-                  ),
                 ),
                 const SizedBox(height: 12),
-                SoftCard(
+                _setting(
                   key: const ValueKey('theme-card'),
+                  icon: Icons.palette_rounded,
+                  title: tr.homeTheme,
+                  value: palette.label,
                   onTap: () {
                     Navigator.pop(context);
                     showThemePicker(this.context);
                   },
-                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: roseWash,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.palette_rounded,
-                          color: accent,
-                          size: 21,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Theme',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              palette.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 13, color: muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.chevron_right_rounded, color: muted),
-                    ],
-                  ),
+                ),
+                const SizedBox(height: 12),
+                _setting(
+                  key: const ValueKey('language-card'),
+                  icon: Icons.translate_rounded,
+                  title: tr.language,
+                  value: chosenLanguage?.label ?? tr.languageSystem,
+                  onTap: () {
+                    Navigator.pop(context);
+                    showLanguagePicker(this.context);
+                  },
                 ),
                 const Spacer(),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 8),
                   child: Text(
-                    'Your files stay in your folder, as plain text and JSON.',
+                    tr.homeYourFilesStayInYourFolder,
                     style: TextStyle(fontSize: 12.5, color: muted, height: 1.4),
                   ),
                 ),
@@ -685,7 +742,7 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
                                 Padding(
                                   padding: const EdgeInsets.only(left: 2),
                                   child: Text(
-                                    '${longWeekdays[now.weekday - 1]}, ${now.day} ${months[now.month - 1]}',
+                                    weekdayAndDay(now),
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
@@ -693,8 +750,8 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
                                     ),
                                   ),
                                 ),
-                                const Text(
-                                  'Home',
+                                Text(
+                                  tr.homeHome,
                                   style: TextStyle(
                                     fontSize: 38,
                                     height: 1.15,
@@ -707,7 +764,7 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
                           ),
                           Builder(
                             builder: (context) => PebbleButton(
-                              tooltip: 'Menu',
+                              tooltip: tr.homeMenu,
                               onPressed: () =>
                                   Scaffold.of(context).openEndDrawer(),
                               icon: Icons.menu_rounded,
@@ -734,7 +791,7 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Choose where your data lives',
+                                  tr.homeChooseWhereYourDataLives,
                                   style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w800,
@@ -743,10 +800,7 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  'Pick one folder, such as one you sync between '
-                                  'devices. Each app keeps its own file inside '
-                                  'it, and files already there are opened as '
-                                  'they are.',
+                                  tr.storageIntro,
                                   style: TextStyle(
                                     fontSize: 14,
                                     height: 1.45,
@@ -760,7 +814,7 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
                                     Icons.folder_open_rounded,
                                     size: 19,
                                   ),
-                                  label: const Text('Choose data folder'),
+                                  label: Text(tr.homeChooseDataFolder),
                                 ),
                               ],
                             ),
@@ -771,7 +825,7 @@ class _AppLibraryState extends State<AppLibrary> with WidgetsBindingObserver {
                           padding: const EdgeInsets.only(bottom: 16),
                           child: ErrorBanner(
                             message: error!,
-                            actionLabel: 'Dismiss',
+                            actionLabel: tr.homeDismiss,
                             onAction: () => setState(() {
                               error = null;
                             }),
@@ -983,8 +1037,8 @@ class _DataFolderBrowserState extends State<DataFolderBrowser> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Data folder',
+            Text(
+              tr.commonDataFolder,
               style: TextStyle(
                 fontSize: 26,
                 fontWeight: FontWeight.w800,
@@ -1012,14 +1066,14 @@ class _DataFolderBrowserState extends State<DataFolderBrowser> {
                   icon: const Icon(Icons.folder_open, size: 18),
                   label: Text(
                     widget.workspace.directory == null
-                        ? 'Choose folder'
-                        : 'Change folder',
+                        ? tr.commonChooseFolder
+                        : tr.homeChangeFolder,
                   ),
                 ),
                 const SizedBox(width: 12),
                 if (widget.workspace.directory != null)
                   IconButton(
-                    tooltip: 'Reload folder',
+                    tooltip: tr.homeReloadFolder,
                     onPressed: busy
                         ? null
                         : () => _run(widget.workspace.rescan),
@@ -1032,20 +1086,16 @@ class _DataFolderBrowserState extends State<DataFolderBrowser> {
             if (busy) const LinearProgressIndicator(minHeight: 2),
             Expanded(
               child: widget.workspace.directory == null
-                  ? const EmptyState(
+                  ? EmptyState(
                       icon: Icons.folder_open,
-                      title: 'No folder chosen',
-                      detail:
-                          'Choose the folder that holds your data, or an '
-                          'empty one to start fresh.',
+                      title: tr.homeNoFolderChosen,
+                      detail: tr.homeChooseTheFolderWithYourData,
                     )
                   : widget.workspace.entries.isEmpty
-                  ? const EmptyState(
+                  ? EmptyState(
                       icon: Icons.inbox_outlined,
-                      title: 'This folder is empty',
-                      detail:
-                          'Opening an app creates its file here the first '
-                          'time.',
+                      title: tr.homeThisFolderIsEmpty,
+                      detail: tr.storageFirstUse,
                     )
                   : ListView(children: _tree('')),
             ),

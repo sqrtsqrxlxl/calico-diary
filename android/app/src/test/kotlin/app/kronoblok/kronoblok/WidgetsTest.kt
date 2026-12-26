@@ -130,7 +130,7 @@ class WidgetsTest {
     @Test fun twoWidgetsKeepTheirOwnChoice() {
         widget(1, DaymarkWidget::class.java)
         widget(2, DaymarkWidget::class.java)
-        assertEquals("Choose a daymark", empty(1))
+        assertEquals("Choose an entry", empty(1))
         picker(1).get().let {
             it.choose("Nanomedicine exam")
             assertTrue(it.isFinishing)
@@ -165,7 +165,7 @@ class WidgetsTest {
         assertEquals(listOf("Exam moved 10 days until"), listed(3))
         assertEquals(emptyList<String>(), listed(4))
         val view = show(DaymarkListWidget.views(context, 4), 320, 180)
-        assertEquals("Choose other daymarks", view.text(R.id.widget_empty))
+        assertEquals("Change selection", view.text(R.id.widget_empty))
         assertEquals(DaymarkPickActivity::class.java.name, tap(view.findViewById(R.id.widget_empty)).component!!.className)
     }
 
@@ -242,18 +242,18 @@ class WidgetsTest {
         widget(9, DaymarkWidget::class.java)
         DaymarkChoice.set(context, 9, listOf("exam"))
         save(date("exam", "Nanomedicine exam", "2027-01-04").put("archived", true), date("live", "Live", "2027-03-27"))
-        assertEquals("Choose another daymark", empty(9))
+        assertEquals("Choose another entry", empty(9))
         assertEquals(DaymarkPickActivity::class.java.name, tap(show(DaymarkWidget.views(context, 9))).component!!.className)
         // Archiving by itself, the day after.
         save(date("exam", "Exam", "2026-12-26").put("afterwards", "archive"))
         assertNull(empty(9))
         at("2026-12-27T00:00:00.000Z")
-        assertEquals("Choose another daymark", empty(9))
+        assertEquals("Choose another entry", empty(9))
         save()
-        assertTrue(picker(9).get().run { find("No daymarks yet"); find("Open Daymark"); !isFinishing })
+        assertTrue(picker(9).get().run { find("No entries yet"); find("Open Daymark"); !isFinishing })
         File(folder, "Daymark/daymark.json").writeText("{")
-        assertEquals(CANNOT_READ, empty(9))
-        assertEquals(CANNOT_READ, rows(9).single().text(R.id.widget_row_text))
+        assertEquals("Cannot read the file. Open calico to check it.", empty(9))
+        assertEquals("Cannot read the file. Open calico to check it.", rows(9).single().text(R.id.widget_row_text))
     }
 
     @Test fun meigenShowsALineAndForgetsADeletedOne() {
@@ -261,7 +261,7 @@ class WidgetsTest {
         val one = "1".repeat(32); val two = "2".repeat(32)
         fun lines(vararg text: String) = File(folder, "Meigen/meigen.md").apply { parentFile!!.mkdirs() }.writeText(text.joinToString("\n"))
         fun meigen(next: Boolean = false) = show(MeigenWidget.views(context, 10, next), 250, 80)
-        assertEquals("No lines yet", meigen().text(R.id.widget_meigen_empty))
+        assertEquals("No quotes yet", meigen().text(R.id.widget_meigen_empty))
         assertEquals("meigen", tap(meigen()).getStringExtra(ChronoReminder.EXTRA_OPEN))
         val first = "- 2026-12-20T21:14:00.000+00:00 · The sea does not mind being looked at. <!-- $one -->"
         val second = "- 2026-12-02T08:02:00.000+00:00 · Tea first, then the world. <!-- $two -->"
@@ -357,5 +357,43 @@ class WidgetsTest {
         assertEquals("Kobe live day 1 15 weeks until", count(40))
         file.writeText(json.put("unit", "seconds").toString())
         assertEquals("Kobe live day 1 105 days until", count(40))
+    }
+
+    @Test fun everythingFollowsTheLanguageChosenInTheApp() {
+        widget(50, DaymarkWidget::class.java)
+        widget(51, MeigenWidget::class.java, 250, 80)
+        File(folder, "Meigen/meigen.md").apply { parentFile!!.mkdirs() }
+            .writeText("- 2027-01-04T21:14:00.000+00:00 · 名言 <!-- ${"1".repeat(32)} -->")
+        fun meigen() = show(MeigenWidget.views(context, 51, false), 250, 80).text(R.id.widget_meigen_date)
+        try {
+            Words.choose(context, "zh")
+            assertEquals("选择一条记录", empty(50))
+            assertEquals("2027年1月4日", meigen())
+            DaymarkChoice.set(context, 50, listOf("exam"))
+            assertEquals("Nanomedicine exam 9 天后", count(50))
+            Words.choose(context, "ja")
+            assertEquals("Nanomedicine exam 9 日後", count(50))
+            assertEquals("5つ星のうち3.5つ星", Words.text(context, R.string.widgetOutOf5Stars, "rating" to "3.5"))
+            save(date("exam", "Nanomedicine exam", "2030-01-04").put("countFirstDay", true))
+            assertEquals("Nanomedicine exam 今日を含めて1,106日 ", count(50))
+            for ((name, size) in mapOf("square" to (160 to 160), "row" to (160 to 60), "wide" to (330 to 80))) {
+                widget(50, DaymarkWidget::class.java, size.first, size.second)
+                val view = show(DaymarkWidget.views(context, 50), size.first, size.second)
+                shot("ja-$name", view)
+                assertEquals(name, 0, view.findViewById<TextView>(R.id.widget_day_big).layout.getEllipsisCount(0))
+            }
+            val file = File(folder, "Daymark/daymark.json")
+            file.writeText(JSONObject(file.readText()).put("schema", 2).put("unit", "years").toString())
+            assertEquals("Nanomedicine exam 3 years 9 days until", count(50))
+            Words.choose(context, null)
+            assertEquals("4 January 2027", meigen())
+            org.robolectric.RuntimeEnvironment.setQualifiers("+zh-rCN")
+            assertEquals("2027年1月4日", meigen())
+            org.robolectric.RuntimeEnvironment.setQualifiers("+zh-rTW")
+            assertEquals("4 January 2027", meigen())
+        } finally {
+            Words.choose(context, null)
+            org.robolectric.RuntimeEnvironment.setQualifiers("+en-rGB")
+        }
     }
 }

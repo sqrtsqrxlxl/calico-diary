@@ -28,6 +28,7 @@ import '../../theme.dart'
         accent,
         toolboxLocalizations,
         toolboxTheme;
+import '../../l10n/l10n.dart';
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
@@ -130,24 +131,22 @@ class _TaskHomeState extends State<TaskHome> {
           persist: false,
           duration: noticeTime,
           content: Text(message),
-          action: SnackBarAction(label: 'Undo', onPressed: model.undo),
+          action: SnackBarAction(label: tr.commonUndo, onPressed: model.undo),
         ),
       );
   }
-
-  String _count(int n) => '$n ${n == 1 ? 'task' : 'tasks'}';
 
   Future<void> completeSelected() {
     final open = selection.where((t) => !t.done && !t.waiting).length;
     return batch(
       _selectionSource!.completeTasks(selection),
-      open == 0 ? 'Nothing left to tick off' : 'Ticked off ${_count(open)}',
+      open == 0 ? tr.tasksNothingLeftToTickOff : tr.taskCompletedCount(n: open),
     );
   }
 
   Future<void> deleteSelected() => batch(
     _selectionSource!.deleteTasks(selection),
-    'Deleted ${_count(selection.length)}',
+    tr.taskDeletedCount(n: selection.length),
   );
 
   /// Asks where the picked tasks go, or for a new folder to put them in.
@@ -169,7 +168,7 @@ class _TaskHomeState extends State<TaskHome> {
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
               child: Text(
-                'Move ${_count(count)} to…',
+                tr.taskMoveCount(n: count),
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -181,11 +180,11 @@ class _TaskHomeState extends State<TaskHome> {
               key: const ValueKey('move-new-folder'),
               tileColor: roseWash,
               leading: Icon(Icons.create_new_folder_rounded, color: accent),
-              title: const Text(
-                'New folder',
+              title: Text(
+                tr.tasksNewFolder,
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
-              subtitle: const Text('Make one and move the tasks into it'),
+              subtitle: Text(tr.tasksMakeOneAndMoveTheTasks),
               onTap: () => Navigator.pop(sheet, 'new'),
             ),
             const SizedBox(height: 8),
@@ -220,7 +219,10 @@ class _TaskHomeState extends State<TaskHome> {
     if (choice is TaskGroup) {
       await batch(
         document.moveTasks(selection, choice),
-        'Moved ${_count(count)} to ${choice.headings.lastOrNull ?? choice.list}',
+        tr.taskMovedCount(
+          n: count,
+          name: choice.headings.lastOrNull ?? choice.list,
+        ),
       );
     } else {
       await newFolderFor(document);
@@ -244,7 +246,7 @@ class _TaskHomeState extends State<TaskHome> {
         .firstOrNull;
     String where(TaskGroup? parent, String title) => [
       if (parent != null) ...[parent.list, ...parent.headings],
-      title.isEmpty ? 'New folder' : title,
+      title.isEmpty ? tr.tasksNewFolder : title,
     ].join(' › ');
     final name = TextEditingController();
     String? error;
@@ -264,8 +266,8 @@ class _TaskHomeState extends State<TaskHome> {
                   lists.contains(title)))) {
         update(
           () => error = newList
-              ? 'Enter a name that no other list uses.'
-              : 'Enter a name on one line, without "=".',
+              ? tr.tasksEnterANameThatNoOther
+              : tr.taskInvalidFolderName,
         );
         return;
       }
@@ -299,8 +301,8 @@ class _TaskHomeState extends State<TaskHome> {
           SnackBar(
             persist: false,
             duration: noticeTime,
-            content: Text('Moved ${_count(moving.length)} to $title'),
-            action: SnackBarAction(label: 'Undo', onPressed: model.undo),
+            content: Text(tr.taskMovedCount(n: moving.length, name: title)),
+            action: SnackBarAction(label: tr.commonUndo, onPressed: model.undo),
           ),
         );
     }
@@ -309,7 +311,7 @@ class _TaskHomeState extends State<TaskHome> {
       context: context,
       builder: (dialog) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
-          title: const Text('New folder'),
+          title: Text(tr.tasksNewFolder),
           content: SizedBox(
             width: 380,
             child: Column(
@@ -323,14 +325,14 @@ class _TaskHomeState extends State<TaskHome> {
                   textCapitalization: TextCapitalization.sentences,
                   onSubmitted: (_) => create(dialog, update),
                   decoration: InputDecoration(
-                    labelText: 'Name',
+                    labelText: tr.commonName,
                     errorText: error,
                     errorMaxLines: 2,
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Put it inside',
+                Text(
+                  tr.tasksPutItInside,
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
@@ -364,7 +366,7 @@ class _TaskHomeState extends State<TaskHome> {
                           minLeadingWidth: 0,
                           title: Text(
                             option == null
-                                ? 'Nothing: make it a new list'
+                                ? tr.tasksNothingMakeItANewList
                                 : option.headings.lastOrNull ?? option.list,
                             style: TextStyle(
                               fontWeight: option?.headings.isEmpty ?? false
@@ -385,8 +387,14 @@ class _TaskHomeState extends State<TaskHome> {
                   valueListenable: name,
                   builder: (context, _, _) => Text(
                     inside == null
-                        ? 'A new list: ${name.text.trim().isEmpty ? 'New list' : name.text.trim()}'
-                        : 'Goes here: ${where(inside, name.text.trim())}',
+                        ? tr.tasksNewListNamed(
+                            name: name.text.trim().isEmpty
+                                ? tr.tasksNewList
+                                : name.text.trim(),
+                          )
+                        : tr.tasksLocation(
+                            path: where(inside, name.text.trim()),
+                          ),
                     key: const ValueKey('new-folder-where'),
                     style: TextStyle(
                       fontSize: 13,
@@ -401,12 +409,12 @@ class _TaskHomeState extends State<TaskHome> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog),
-              child: const Text('Cancel'),
+              child: Text(tr.commonCancel),
             ),
             FilledButton(
               key: const ValueKey('new-folder-create'),
               onPressed: () => create(dialog, update),
-              child: const Text('Create and move'),
+              child: Text(tr.tasksCreateAndMove),
             ),
           ],
         ),
@@ -426,7 +434,7 @@ class _TaskHomeState extends State<TaskHome> {
           : LocalTextStore(widget.initialPath!);
       if (store != null) await model.connect(store);
     } catch (e) {
-      model.error = 'Could not reopen your file. ${describeError(e)}';
+      model.error = tr.tasksCouldNotReopenTheFile(error: describeError(e));
       changed();
     }
   }
@@ -465,7 +473,7 @@ class _TaskHomeState extends State<TaskHome> {
       context: context,
       builder: (dialog) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
-          title: const Text('Edit file'),
+          title: Text(tr.tasksEditFile),
           content: SizedBox(
             width: 800,
             height: 540,
@@ -476,14 +484,18 @@ class _TaskHomeState extends State<TaskHome> {
               maxLines: null,
               minLines: null,
               textAlignVertical: TextAlignVertical.top,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+              style: TextStyle(
+                fontFamily: 'monospace',
+                fontFamilyFallback: cjkFonts(),
+                fontSize: 13,
+              ),
               decoration: InputDecoration(errorText: error),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog),
-              child: const Text('Cancel'),
+              child: Text(tr.commonCancel),
             ),
             FilledButton(
               onPressed: () async {
@@ -495,7 +507,7 @@ class _TaskHomeState extends State<TaskHome> {
                   update(() => error = model.error);
                 }
               },
-              child: const Text('Save changes'),
+              child: Text(tr.tasksSaveChanges),
             ),
           ],
         ),
@@ -584,11 +596,11 @@ class _TaskHomeState extends State<TaskHome> {
           persist: false,
           duration: noticeTime,
           content: Text(
-            'Deleted “${task.title}”',
+            tr.daymarkDeleted(title: task.title),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          action: SnackBarAction(label: 'Undo', onPressed: model.undo),
+          action: SnackBarAction(label: tr.commonUndo, onPressed: model.undo),
         ),
       );
   }
@@ -598,10 +610,10 @@ class _TaskHomeState extends State<TaskHome> {
     final name = TextEditingController();
     String? error;
     final label = parent == null
-        ? 'Add list'
+        ? tr.tasksAddList
         : parent.headings.isEmpty
-        ? 'Add folder'
-        : 'Add subfolder';
+        ? tr.tasksAddFolder
+        : tr.tasksAddSubfolder;
     Future<void> create(BuildContext dialog, StateSetter update) async {
       final title = name.text.trim();
       if (title.isEmpty ||
@@ -610,7 +622,7 @@ class _TaskHomeState extends State<TaskHome> {
               (TodoDocument.parse('$title\n').groups.firstOrNull?.list !=
                       title ||
                   document.groups.any((g) => g.list == title)))) {
-        update(() => error = 'Enter a name that no other list uses.');
+        update(() => error = tr.tasksEnterANameThatNoOther);
         return;
       }
       final saved = await model.save(
@@ -643,7 +655,7 @@ class _TaskHomeState extends State<TaskHome> {
               textCapitalization: TextCapitalization.sentences,
               onSubmitted: (_) => create(dialog, update),
               decoration: InputDecoration(
-                labelText: 'Name',
+                labelText: tr.commonName,
                 errorText: error,
                 errorMaxLines: 2,
               ),
@@ -652,11 +664,11 @@ class _TaskHomeState extends State<TaskHome> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog),
-              child: const Text('Cancel'),
+              child: Text(tr.commonCancel),
             ),
             FilledButton(
               onPressed: () => create(dialog, update),
-              child: const Text('Create'),
+              child: Text(tr.commonCreate),
             ),
           ],
         ),
@@ -688,8 +700,8 @@ class _TaskHomeState extends State<TaskHome> {
                   document.listNames.contains(title)))) {
         update(
           () => error = list
-              ? 'Enter a name that no other list uses.'
-              : 'Enter a name on one line, without "=".',
+              ? tr.tasksEnterANameThatNoOther
+              : tr.taskInvalidFolderName,
         );
         return;
       }
@@ -714,7 +726,7 @@ class _TaskHomeState extends State<TaskHome> {
       context: context,
       builder: (dialog) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
-          title: Text(list ? 'Rename list' : 'Rename folder'),
+          title: Text(list ? tr.tasksRenameList : tr.tasksRenameFolder),
           content: SizedBox(
             width: 360,
             child: TextField(
@@ -724,7 +736,7 @@ class _TaskHomeState extends State<TaskHome> {
               textCapitalization: TextCapitalization.sentences,
               onSubmitted: (_) => rename(dialog, update),
               decoration: InputDecoration(
-                labelText: 'Name',
+                labelText: tr.commonName,
                 errorText: error,
                 errorMaxLines: 2,
               ),
@@ -733,12 +745,12 @@ class _TaskHomeState extends State<TaskHome> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog),
-              child: const Text('Cancel'),
+              child: Text(tr.commonCancel),
             ),
             FilledButton(
               key: const ValueKey('rename-save'),
               onPressed: () => rename(dialog, update),
-              child: const Text('Rename'),
+              child: Text(tr.commonRename),
             ),
           ],
         ),
@@ -755,7 +767,7 @@ class _TaskHomeState extends State<TaskHome> {
     final group = node.group!;
     final list = node.level == 0;
     final count = document.tasksIn(group).length;
-    final kind = list ? 'list' : 'folder';
+
     final parent = list
         ? null
         : group.headings.length == 1
@@ -764,31 +776,31 @@ class _TaskHomeState extends State<TaskHome> {
     final choice = await showDialog<String>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('Delete “${node.title}”?'),
+        title: Text(tr.tasksDelete(name: node.title)),
         content: Text(
           count == 0
-              ? 'This $kind is empty.'
+              ? (list ? tr.taskListEmpty : tr.taskFolderEmpty)
               : list
-              ? 'Its ${_count(count)} and folders go with it.'
-              : 'It holds ${_count(count)}. Keep them in “$parent”, or delete them too.',
+              ? tr.tasksThisAlsoDeletesTheFoldersAnd(n: count)
+              : tr.tasksDeleteOrKeep(n: count, parent: parent!),
           style: TextStyle(color: muted, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog),
-            child: const Text('Cancel'),
+            child: Text(tr.commonCancel),
           ),
           if (!list && count > 0)
             TextButton(
               key: const ValueKey('delete-keep-tasks'),
               onPressed: () => Navigator.pop(dialog, 'keep'),
-              child: const Text('Keep tasks'),
+              child: Text(tr.tasksKeepTasks),
             ),
           FilledButton(
             key: const ValueKey('delete-category'),
             style: FilledButton.styleFrom(backgroundColor: danger),
             onPressed: () => Navigator.pop(dialog, 'all'),
-            child: Text(count == 0 ? 'Delete' : 'Delete all'),
+            child: Text(count == 0 ? tr.commonDelete : tr.tasksDeleteAll),
           ),
         ],
       ),
@@ -809,8 +821,8 @@ class _TaskHomeState extends State<TaskHome> {
         SnackBar(
           persist: false,
           duration: noticeTime,
-          content: Text('Deleted “${node.title}”'),
-          action: SnackBarAction(label: 'Undo', onPressed: model.undo),
+          content: Text(tr.daymarkDeleted(title: node.title)),
+          action: SnackBarAction(label: tr.commonUndo, onPressed: model.undo),
         ),
       );
   }
@@ -885,25 +897,25 @@ class _TaskHomeState extends State<TaskHome> {
               destination(
                 TaskView.focus,
                 Icons.radio_button_unchecked_rounded,
-                'All tasks',
+                tr.tasksAll,
                 tasks.where((t) => !t.done).length,
               ),
               destination(
                 TaskView.upcoming,
                 Icons.schedule_rounded,
-                'Upcoming',
+                tr.tasksUpcoming,
                 tasks.where((t) => t.waiting).length,
               ),
               destination(
                 TaskView.completed,
                 Icons.check_circle_outline_rounded,
-                'Completed',
+                tr.tasksCompleted,
                 tasks.where((t) => t.done).length,
               ),
               destination(
                 TaskView.all,
                 Icons.notes_rounded,
-                'Everything',
+                tr.mediaEverything,
                 tasks.length,
               ),
               const SizedBox(height: 22),
@@ -911,7 +923,7 @@ class _TaskHomeState extends State<TaskHome> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Your lists',
+                      tr.tasksYourLists,
                       style: TextStyle(
                         fontSize: 14,
                         color: ink,
@@ -920,7 +932,7 @@ class _TaskHomeState extends State<TaskHome> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Add list',
+                    tooltip: tr.tasksAddList,
                     onPressed: model.busy ? null : () => addCategory(),
                     constraints: const BoxConstraints.tightFor(
                       width: 28,
@@ -944,8 +956,8 @@ class _TaskHomeState extends State<TaskHome> {
                 leading: const Icon(Icons.all_inbox_rounded, size: 17),
                 minLeadingWidth: 0,
                 horizontalTitleGap: 10,
-                title: const Text(
-                  'All lists',
+                title: Text(
+                  tr.tasksAllLists,
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                 ),
                 selected: selectedList == null,
@@ -992,7 +1004,7 @@ class _TaskHomeState extends State<TaskHome> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.folder_open_outlined, size: 19),
-                  title: const Text('Data folder'),
+                  title: Text(tr.commonDataFolder),
                   onTap: () {
                     if (compact) Navigator.pop(context);
                     widget.onDataFolder!();
@@ -1003,7 +1015,7 @@ class _TaskHomeState extends State<TaskHome> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.folder_open_outlined, size: 19),
-                  title: const Text('Open a text file'),
+                  title: Text(tr.tasksOpenATextFile),
                   onTap: model.busy ? null : () => choose(),
                 ),
               if (widget.onDataFolder == null)
@@ -1011,7 +1023,7 @@ class _TaskHomeState extends State<TaskHome> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.note_add_outlined, size: 19),
-                  title: const Text('Create a text file'),
+                  title: Text(tr.tasksCreateATextFile),
                   onTap: model.busy ? null : () => choose(create: true),
                 ),
             ],
@@ -1035,7 +1047,12 @@ class _TaskHomeState extends State<TaskHome> {
         .whereType<OutlineTask>()
         .where((r) => !r.contextOnly)
         .length;
-    const titles = ['All tasks', 'Upcoming', 'Completed', 'Everything'];
+    final titles = [
+      tr.tasksAll,
+      tr.tasksUpcoming,
+      tr.tasksCompleted,
+      tr.mediaEverything,
+    ];
     final listNames = entries
         .whereType<OutlineHeading>()
         .where((h) => h.level == 0)
@@ -1046,7 +1063,7 @@ class _TaskHomeState extends State<TaskHome> {
       builder: (context, current, _) => Text(
         listNames.contains(current)
             ? current!
-            : listNames.firstOrNull ?? selectedList ?? 'My Day',
+            : listNames.firstOrNull ?? selectedList ?? tr.tasksMyDay,
         key: const ValueKey('current-list-title'),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -1061,10 +1078,10 @@ class _TaskHomeState extends State<TaskHome> {
     final fileButton = TextButton.icon(
       onPressed: model.busy ? null : () => editSource(),
       icon: const Icon(Icons.edit_note_rounded, size: 20),
-      label: const Text('Edit file'),
+      label: Text(tr.tasksEditFile),
     );
     final undo = PebbleButton(
-      tooltip: 'Undo last change',
+      tooltip: tr.tasksUndoLastChange,
       onPressed: model.canUndo && !model.busy ? model.undo : null,
       icon: Icons.undo_rounded,
     );
@@ -1075,7 +1092,7 @@ class _TaskHomeState extends State<TaskHome> {
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Stop selecting',
+            tooltip: tr.tasksStopSelecting,
             onPressed: clearSelection,
             style: IconButton.styleFrom(
               backgroundColor: sand,
@@ -1086,7 +1103,7 @@ class _TaskHomeState extends State<TaskHome> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              '${selection.length} selected',
+              tr.commonSelected(n: selection.length),
               key: const ValueKey('selection-count'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -1098,18 +1115,18 @@ class _TaskHomeState extends State<TaskHome> {
             ),
           ),
           PebbleButton(
-            tooltip: 'Move to folder',
+            tooltip: tr.tasksMoveToFolder,
             filled: true,
             onPressed: model.busy ? null : moveSelected,
             icon: Icons.drive_file_move_rounded,
           ),
           PebbleButton(
-            tooltip: 'Mark done',
+            tooltip: tr.tasksMarkDone,
             onPressed: model.busy ? null : completeSelected,
             icon: Icons.done_all_rounded,
           ),
           PebbleButton(
-            tooltip: 'Delete selected',
+            tooltip: tr.tasksDeleteSelected,
             onPressed: model.busy ? null : deleteSelected,
             icon: Icons.delete_outline_rounded,
           ),
@@ -1140,7 +1157,7 @@ class _TaskHomeState extends State<TaskHome> {
                           fontWeight: FontWeight.w800,
                           color: selectedList == name ? onPrimary : ink,
                         ),
-                        label: Text(name ?? 'All lists'),
+                        label: Text(name ?? tr.tasksAllLists),
                         onSelected: (_) => setState(() {
                           selectedList = name;
                           selectedCategory = null;
@@ -1171,10 +1188,10 @@ class _TaskHomeState extends State<TaskHome> {
         floatingActionButton: selecting
             ? null
             : FloatingActionButton.extended(
-                tooltip: 'New task',
+                tooltip: tr.widgetNewTask,
                 onPressed: model.busy ? null : addTask,
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('New task'),
+                label: Text(tr.widgetNewTask),
               ),
         body: SafeArea(
           child: Row(
@@ -1202,7 +1219,7 @@ class _TaskHomeState extends State<TaskHome> {
                                 children: [
                                   Builder(
                                     builder: (context) => IconButton(
-                                      tooltip: 'Lists',
+                                      tooltip: tr.tasksLists,
                                       onPressed: () =>
                                           Scaffold.of(context).openDrawer(),
                                       style: IconButton.styleFrom(
@@ -1232,7 +1249,7 @@ class _TaskHomeState extends State<TaskHome> {
                                   Padding(
                                     padding: const EdgeInsets.only(left: 6),
                                     child: PopupMenuButton<String>(
-                                      tooltip: 'More',
+                                      tooltip: tr.commonMore,
                                       enabled: !model.busy,
                                       style: IconButton.styleFrom(
                                         backgroundColor: sand,
@@ -1245,7 +1262,7 @@ class _TaskHomeState extends State<TaskHome> {
                                       onSelected: (value) => value == 'edit'
                                           ? editSource()
                                           : model.refresh(),
-                                      itemBuilder: (_) => const [
+                                      itemBuilder: (_) => [
                                         PopupMenuItem(
                                           value: 'edit',
                                           child: ListTile(
@@ -1253,7 +1270,7 @@ class _TaskHomeState extends State<TaskHome> {
                                             leading: Icon(
                                               Icons.edit_note_rounded,
                                             ),
-                                            title: Text('Edit file'),
+                                            title: Text(tr.tasksEditFile),
                                           ),
                                         ),
                                         PopupMenuItem(
@@ -1263,7 +1280,7 @@ class _TaskHomeState extends State<TaskHome> {
                                             leading: Icon(
                                               Icons.refresh_rounded,
                                             ),
-                                            title: Text('Reload file'),
+                                            title: Text(tr.tasksReloadFile),
                                           ),
                                         ),
                                       ],
@@ -1284,7 +1301,7 @@ class _TaskHomeState extends State<TaskHome> {
                                     padding: const EdgeInsets.only(right: 12),
                                     child: Text(
                                       '${view == TaskView.focus ? '' : '${titles[view.index]} · '}'
-                                      '$count ${count == 1 ? 'task' : 'tasks'}',
+                                      '${tr.taskCount(n: count)}',
                                       style: TextStyle(
                                         color: muted,
                                         fontSize: 13,
@@ -1294,7 +1311,7 @@ class _TaskHomeState extends State<TaskHome> {
                                   ),
                                   fileButton,
                                   PebbleButton(
-                                    tooltip: 'Reload file',
+                                    tooltip: tr.tasksReloadFile,
                                     onPressed: model.busy
                                         ? null
                                         : model.refresh,
@@ -1310,7 +1327,11 @@ class _TaskHomeState extends State<TaskHome> {
                             Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: PillTabs(
-                                labels: const ['To do', 'Waiting', 'Done'],
+                                labels: [
+                                  tr.tasksToDo,
+                                  tr.tasksWaiting,
+                                  tr.tasksDone,
+                                ],
                                 selected: tabViews.indexOf(view),
                                 onSelected: (i) =>
                                     setState(() => view = tabViews[i]),
@@ -1318,14 +1339,14 @@ class _TaskHomeState extends State<TaskHome> {
                             ),
                           ?listFilter,
                           SearchField(
-                            hint: 'Find a task…',
+                            hint: tr.tasksFindATask,
                             onChanged: (value) =>
                                 setState(() => search = value),
                           ),
                           if (model.error != null)
                             ErrorBanner(
                               message: model.error!,
-                              actionLabel: 'Reload',
+                              actionLabel: tr.commonReload,
                               onAction: model.store == null || model.busy
                                   ? null
                                   : model.refresh,
@@ -1334,12 +1355,14 @@ class _TaskHomeState extends State<TaskHome> {
                             TextButton.icon(
                               icon: const Icon(Icons.info_outline, size: 16),
                               label: Text(
-                                '${model.document.warnings.length} file notes',
+                                tr.fileNoteCount(
+                                  n: model.document.warnings.length,
+                                ),
                               ),
                               onPressed: () => showDialog<void>(
                                 context: context,
                                 builder: (context) => AlertDialog(
-                                  title: const Text('File notes'),
+                                  title: Text(tr.tasksFileNotes),
                                   content: SingleChildScrollView(
                                     child: Text(
                                       model.document.warnings.join('\n\n'),
@@ -1348,7 +1371,7 @@ class _TaskHomeState extends State<TaskHome> {
                                   actions: [
                                     TextButton(
                                       onPressed: () => Navigator.pop(context),
-                                      child: const Text('Close'),
+                                      child: Text(tr.commonClose),
                                     ),
                                   ],
                                 ),
@@ -1377,7 +1400,7 @@ class _TaskHomeState extends State<TaskHome> {
                             Padding(
                               padding: EdgeInsets.symmetric(vertical: 10),
                               child: Text(
-                                'Unsaved preview',
+                                tr.tasksUnsavedPreview,
                                 style: TextStyle(fontSize: 12, color: muted),
                               ),
                             ),

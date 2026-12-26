@@ -1,4 +1,5 @@
 import '../../calendar.dart';
+import '../../l10n/l10n.dart';
 
 /// How long one saved line holds back the next.
 const cooldown = Duration(minutes: 60);
@@ -160,9 +161,9 @@ class LineRefused implements Exception {
 /// Trims what was typed and refuses anything that is not one line.
 String cleanLine(String typed) {
   final text = typed.trim();
-  if (text.isEmpty) throw const LineRefused('Write something first.');
+  if (text.isEmpty) throw LineRefused(tr.meigenWriteSomethingFirst);
   if (RegExp('[\n\r\u000b\u000c\u0085\u2028\u2029]').hasMatch(text)) {
-    throw const LineRefused('Keep it to one line.');
+    throw LineRefused(tr.meigenKeepItToOneLine);
   }
   return text;
 }

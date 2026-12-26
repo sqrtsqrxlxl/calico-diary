@@ -92,7 +92,7 @@ void offerUndo(
         duration: noticeTime,
         content: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis),
         action: SnackBarAction(
-          label: 'Undo',
+          label: tr.commonUndo,
           onPressed: () async {
             // Its tool may have been left while this was still showing.
             if (controller.closed) return;
@@ -120,12 +120,12 @@ Future<bool> confirmDelete(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(tr.commonCancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: danger),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(tr.commonDelete),
           ),
         ],
       ),
@@ -142,7 +142,7 @@ class MoreButton extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(left: 6),
     child: PopupMenuButton<VoidCallback>(
-      tooltip: 'More',
+      tooltip: tr.commonMore,
       style: IconButton.styleFrom(
         backgroundColor: sand,
         fixedSize: const Size(42, 42),
@@ -156,7 +156,7 @@ class MoreButton extends StatelessWidget {
             enabled: action != null,
             child: Text(
               label,
-              style: label == 'Delete' ? TextStyle(color: danger) : null,
+              style: label == tr.commonDelete ? TextStyle(color: danger) : null,
             ),
           ),
       ],
@@ -206,7 +206,7 @@ class ToolScaffold extends StatelessWidget {
                       : Transform.translate(
                           offset: const Offset(-8, 0),
                           child: PebbleButton(
-                            tooltip: 'Back',
+                            tooltip: tr.sharedBack,
                             icon: Icons.arrow_back_rounded,
                             onPressed: onBack,
                           ),
@@ -217,7 +217,7 @@ class ToolScaffold extends StatelessWidget {
                 if (error != null)
                   ErrorBanner(
                     message: error!,
-                    actionLabel: 'Reload',
+                    actionLabel: tr.commonReload,
                     onAction: onRetry,
                   ),
                 Expanded(child: child),

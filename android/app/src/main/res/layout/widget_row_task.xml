@@ -9,7 +9,7 @@
         android:id="@+id/widget_row_check"
         android:layout_width="38dp"
         android:layout_height="40dp"
-        android:contentDescription="Mark done"
+        android:contentDescription="@string/tasksMarkDone"
         android:paddingStart="2dp"
         android:paddingTop="10dp"
         android:paddingEnd="16dp"

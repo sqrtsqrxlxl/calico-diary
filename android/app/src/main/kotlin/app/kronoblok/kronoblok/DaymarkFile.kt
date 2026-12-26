@@ -1,5 +1,6 @@
 package app.kronoblok.kronoblok
 
+import android.content.Context
 import org.json.JSONObject
 import java.util.TimeZone
 
@@ -61,41 +62,61 @@ object Civil {
     fun label(day: Int): String = parts(day).let { (y, m, d) -> "$d ${months[m - 1]} $y" }
 }
 
-/** How far away a daymark is, in the same words as the app: "9" and "days until". */
-data class DayCount(val big: String, val small: String) {
-    val text: String get() = when {
-        small.isEmpty() -> big
-        big == "Today" -> "$big · $small"
-        else -> "$big $small"
-    }
+/** How far away a daymark is, in the same words as the app: "9" and "days until", or [text] as one phrase. */
+data class DayCount(val big: String, val small: String = "", val text: String = if (small.isEmpty()) big else "$big $small") {
+    /** [big] is words rather than a number, and needs the room. */
+    val phrase: Boolean get() = small.isEmpty() && big.length > 6
 
     companion object {
         private fun number(n: Int) = "%,d".format(java.util.Locale.ROOT, n)
-        private fun named(n: Int, unit: String) = if (n == 1) unit else "${unit}s"
 
-        private fun of(n: Int, unit: String, until: Boolean, days: Int = 0) = DayCount(number(n), listOfNotNull(
-            named(n, unit), if (days > 0) "$days ${named(days, "day")}" else null, if (until) "until" else "since",
-        ).joinToString(" "))
+        private fun days(context: Context, n: Int, until: Boolean) = DayCount(number(n), Words.text(context, when {
+            until -> if (n == 1) R.string.widgetDayLeft else R.string.widgetDaysLeft
+            else -> if (n == 1) R.string.widgetDayAgo else R.string.widgetDaysAgo
+        }), Words.text(context, if (until) R.string.daymarkDaysLeft else R.string.daymarkDaysAgo, "n" to n))
 
-        fun of(offset: Int, countFirstDay: Boolean): DayCount = when {
-            offset == 0 -> DayCount("Today", if (countFirstDay) "day 1" else "")
-            offset > 0 -> if (countFirstDay) DayCount(number(offset + 1), "days, counting today") else of(offset, "day", true)
-            else -> if (countFirstDay) DayCount("Day ${number(1 - offset)}", "") else of(-offset, "day", false)
+        fun never(context: Context) = DayCount(Words.text(context, R.string.daymarkNoRecordYet))
+
+        fun of(context: Context, offset: Int, countFirstDay: Boolean): DayCount {
+            if (offset == 0) {
+                val today = Words.text(context, R.string.commonToday)
+                return if (!countFirstDay) DayCount(today)
+                    else DayCount(today, Words.text(context, R.string.daymarkDay1), Words.text(context, R.string.daymarkTodayOne))
+            }
+            if (!countFirstDay) return days(context, Math.abs(offset), offset > 0)
+            if (offset < 0) return DayCount(Words.text(context, R.string.daymarkOrdinal, "n" to 1 - offset))
+            val text = Words.text(context, R.string.daymarkIncludingToday, "n" to offset + 1)
+            val number = number(offset + 1)
+            // Only where the number comes first can it stand apart from its words.
+            return if (text.startsWith(number)) DayCount(number, text.removePrefix(number).trim(), text) else DayCount(text)
         }
 
         /** Whole weeks or years and the days left over. Less than one is in days. */
-        fun long(today: Int, day: Int, unit: String): DayCount {
+        fun long(context: Context, today: Int, day: Int, unit: String): DayCount {
             val until = day > today
             val from = minOf(today, day)
             val to = maxOf(today, day)
-            if (unit == "weeks" && to - from >= 7) return of((to - from) / 7, "week", until, (to - from) % 7)
+            if (unit == "weeks" && to - from >= 7) {
+                val n = (to - from) / 7
+                val days = (to - from) % 7
+                return DayCount(number(n), Words.text(context, when {
+                    days == 0 -> if (until) R.string.daymarkWeeksUntil else R.string.daymarkWeeksSince
+                    else -> if (until) R.string.daymarkWeeksDaysUntil else R.string.daymarkWeeksDaysSince
+                }, "n" to n, "days" to days))
+            }
             if (unit == "years") {
                 val (y, m, d) = Civil.parts(from)
                 var years = Civil.parts(to).first - y
                 if (Civil.inMonth(y + years, m, d) > to) years--
-                if (years > 0) return of(years, "year", until, to - Civil.inMonth(y + years, m, d))
+                if (years > 0) {
+                    val days = to - Civil.inMonth(y + years, m, d)
+                    return DayCount(number(years), Words.text(context, when {
+                        days == 0 -> if (until) R.string.daymarkYearsUntil else R.string.daymarkYearsSince
+                        else -> if (until) R.string.daymarkYearsDaysUntil else R.string.daymarkYearsDaysSince
+                    }, "n" to years, "days" to days))
+                }
             }
-            return of(day - today, false)
+            return of(context, day - today, false)
         }
     }
 }
@@ -190,10 +211,10 @@ class DaymarkEntry(
     fun offset(today: Int, zone: TimeZone): Int? = day(today, zone)?.minus(today)
 
     /** A widget is not redrawn every second, so anything shorter than a day is shown in days. */
-    fun count(today: Int, zone: TimeZone, unit: String = "days"): DayCount {
-        val day = day(today, zone) ?: return DayCount("Not yet", "")
-        return if (unit == "weeks" || unit == "years") DayCount.long(today, day, unit)
-            else DayCount.of(day - today, countFirstDay && !resettable)
+    fun count(context: Context, today: Int, zone: TimeZone, unit: String = "days"): DayCount {
+        val day = day(today, zone) ?: return DayCount.never(context)
+        return if (unit == "weeks" || unit == "years") DayCount.long(context, today, day, unit)
+            else DayCount.of(context, day - today, countFirstDay && !resettable)
     }
 
     /** Whether it belongs under "Coming up" rather than "Looking back". */

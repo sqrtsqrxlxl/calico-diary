@@ -4,6 +4,7 @@ import '../../document_controller.dart';
 import '../../model.dart' show newId;
 import '../../portable.dart';
 import 'model.dart';
+import '../../l10n/l10n.dart';
 
 class MeigenController extends DocumentController<MeigenDocument> {
   MeigenController(DataFile file, {this.clock = const LocalClock()})
@@ -15,7 +16,7 @@ class MeigenController extends DocumentController<MeigenDocument> {
   @override
   String encode(MeigenDocument document) => document.encode();
   @override
-  String get missingMessage => 'Your Meigen file is missing.';
+  String get missingMessage => tr.meigenYourMeigenFileIsMissing;
   @override
   void saved() => unawaited(refreshHomeWidget());
 
@@ -69,9 +70,7 @@ class MeigenController extends DocumentController<MeigenDocument> {
     await apply((doc) {
       final now = clock.now();
       if (!doc.eligible(now)) {
-        throw const LineRefused(
-          'A line was saved less than an hour ago. Yours is still here.',
-        );
+        throw LineRefused(tr.meigenALineWasSavedLessThan);
       }
       final written = writtenStamp(now, clock.local(now));
       line = MeigenLine(
@@ -91,7 +90,7 @@ class MeigenController extends DocumentController<MeigenDocument> {
     await apply((doc) {
       final line = doc.find(id);
       if (line == null || line.deleted) {
-        throw const LineRefused('This line was deleted.');
+        throw LineRefused(tr.meigenThisLineWasDeleted);
       }
       final look = style ?? line.style;
       return line.text == text && line.style.encode() == look.encode()

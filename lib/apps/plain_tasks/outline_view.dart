@@ -15,6 +15,7 @@ import '../../theme.dart'
         muted,
         palette,
         roseWash;
+import '../../l10n/l10n.dart';
 
 class TaskOutline extends StatefulWidget {
   const TaskOutline({
@@ -168,14 +169,11 @@ class _TaskOutlineState extends State<TaskOutline> {
   Widget build(BuildContext context) {
     if (widget.entries.isEmpty) {
       return widget.searchQuery.trim().isEmpty
-          ? const EmptyState(
-              icon: Icons.task_alt,
-              title: 'No tasks in this view.',
-            )
-          : const EmptyState(
+          ? EmptyState(icon: Icons.task_alt, title: tr.tasksNoTasksInThisView)
+          : EmptyState(
               icon: Icons.search_off,
-              title: 'No matching tasks.',
-              detail: 'Search looks at task titles and section names.',
+              title: tr.tasksNoMatchingTasks,
+              detail: tr.tasksSearchLooksAtTaskTitlesAnd,
             );
     }
     final visible = <OutlineEntry>[];
@@ -249,8 +247,9 @@ class _TaskOutlineState extends State<TaskOutline> {
           heading.level == 0 ? 5 : 1,
         ),
         child: Tooltip(
-          message:
-              '${collapsed.contains(heading.id) ? 'Expand' : 'Collapse'} ${heading.title}',
+          message: collapsed.contains(heading.id)
+              ? tr.moveTreeExpand(name: heading.title)
+              : tr.moveTreeCollapse(name: heading.title),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: () => setState(() {
@@ -308,11 +307,14 @@ class _TaskOutlineState extends State<TaskOutline> {
     final crossGroup = task.parent != null && task.parent!.group != task.group;
     final metadata = <String>[
       if (task.due != null)
-        '${overdue ? 'Overdue' : 'Due'} · ${taskDateLabel(task.due!)}',
+        overdue
+            ? tr.taskOverdueDate(date: taskDateLabel(task.due!))
+            : tr.taskDueDate(date: taskDateLabel(task.due!)),
       if (task.warning != null) task.warning!,
       if (task.parent != null && (crossGroup || task.waiting))
-        'After ${task.parent!.title}',
-      if (task.notify != null) 'Reminder · ${taskDateLabel(task.notify!)}',
+        tr.tasksAfter(title: task.parent!.title),
+      if (task.notify != null)
+        tr.tasksReminderDated(date: taskDateLabel(task.notify!)),
     ];
     final headingIndent = task.group.headings.length > 1
         ? (task.group.headings.length - 1) * 12.0
@@ -422,13 +424,13 @@ class _TaskOutlineState extends State<TaskOutline> {
                 background: swipeBackground(
                   accent,
                   task.done ? Icons.undo_rounded : Icons.check_rounded,
-                  task.done ? 'Not done' : 'Done',
+                  task.done ? tr.tasksNotDone : tr.tasksDone,
                   true,
                 ),
                 secondaryBackground: swipeBackground(
                   danger,
                   Icons.delete_outline_rounded,
-                  'Delete',
+                  tr.commonDelete,
                   false,
                 ),
                 // The row slides back; the file change redraws the list.
@@ -472,7 +474,7 @@ class _TaskOutlineState extends State<TaskOutline> {
           child: selecting
               ? Semantics(
                   checked: selected,
-                  label: selected ? 'Unselect' : 'Select',
+                  label: selected ? tr.commonUnselect : tr.commonSelect,
                   child: InkResponse(
                     radius: 20,
                     onTap: () => widget.onSelect?.call(task),
@@ -492,7 +494,7 @@ class _TaskOutlineState extends State<TaskOutline> {
                 )
               : Semantics(
                   checked: done,
-                  label: done ? 'Mark not done' : 'Mark done',
+                  label: done ? tr.tasksMarkNotDone : tr.tasksMarkDone,
                   child: InkResponse(
                     radius: 20,
                     onTap: widget.busy ? null : () => _complete(task),
@@ -514,6 +516,7 @@ class _TaskOutlineState extends State<TaskOutline> {
                       : const Duration(milliseconds: 180),
                   style: DefaultTextStyle.of(context).style.merge(
                     TextStyle(
+                      fontFamilyFallback: cjkFonts(task.title),
                       fontSize: small ? 13.5 : 16,
                       height: 1.3,
                       fontWeight: small ? FontWeight.w600 : FontWeight.w700,

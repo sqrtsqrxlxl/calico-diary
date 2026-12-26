@@ -99,7 +99,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
 
   Future<void> _save() async {
     if (title.text.trim().isEmpty) {
-      setState(() => error = 'Enter a title.');
+      setState(() => error = tr.commonEnterATitle);
       return;
     }
     await _run(() async {
@@ -128,7 +128,9 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
     final draft = _draft();
     final shown = weekdays.isEmpty ? {(date ?? _today).weekday} : weekdays;
     return AlertDialog(
-      title: Text(original == null ? 'Add daymark' : 'Edit daymark'),
+      title: Text(
+        original == null ? tr.daymarkAddDaymark : tr.daymarkEditDaymark,
+      ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       content: SizedBox(
         width: 460,
@@ -149,8 +151,8 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.4,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Title',
+                decoration: InputDecoration(
+                  labelText: tr.commonTitle,
                   labelStyle: TextStyle(fontSize: 23),
                   counterText: '',
                 ),
@@ -165,13 +167,13 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                 maxLines: 3,
                 textCapitalization: TextCapitalization.sentences,
                 style: const TextStyle(fontSize: 14.5),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   isDense: true,
                   contentPadding: EdgeInsets.symmetric(
                     horizontal: 18,
                     vertical: 15,
                   ),
-                  labelText: 'Description',
+                  labelText: tr.tasksDescription,
                   labelStyle: TextStyle(fontSize: 14.5),
                   counterText: '',
                 ),
@@ -183,20 +185,20 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                 child: DateButton(
                   key: const ValueKey('daymark-date'),
                   day: date ?? _today,
-                  label: date == null ? 'Not yet' : null,
+                  label: date == null ? tr.daymarkNoRecordYet : null,
                   onChanged: (day) => setState(() => date = day),
                 ),
               ),
               const SizedBox(height: 16),
               _SwitchRow(
                 key: const ValueKey('daymark-resettable'),
-                label: 'Resettable',
+                label: tr.daymarkResettable,
                 value: resettable,
                 onChanged: (value) => setState(() => resettable = value),
               ),
               if (!resettable) ...[
                 const SizedBox(height: 26),
-                const FieldLabel('Repeat'),
+                FieldLabel(tr.daymarkRepeat),
                 ChoiceRow<Repeat>(
                   options: {for (final r in Repeat.values) r: r.label},
                   value: repeat,
@@ -210,7 +212,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                   Row(
                     children: [
                       IconButton.filledTonal(
-                        tooltip: 'More often',
+                        tooltip: tr.daymarkMoreOften,
                         onPressed: every > 1
                             ? () => setState(() => every--)
                             : null,
@@ -218,9 +220,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                       ),
                       Expanded(
                         child: Text(
-                          every == 1
-                              ? 'Every ${repeat.unit}'
-                              : 'Every $every ${repeat.unit}s',
+                          repeat.often(every),
                           key: const ValueKey('daymark-every'),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
@@ -231,7 +231,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                         ),
                       ),
                       IconButton.filledTonal(
-                        tooltip: 'Less often',
+                        tooltip: tr.daymarkLessOften,
                         onPressed: every < 999
                             ? () => setState(() => every++)
                             : null,
@@ -256,7 +256,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                 ],
                 if (repeat == Repeat.none) ...[
                   const SizedBox(height: 30),
-                  const FieldLabel('When the day is over'),
+                  FieldLabel(tr.daymarkWhenTheDayIsOver),
                   ChoiceRow<Afterwards>(
                     options: {for (final a in Afterwards.values) a: a.label},
                     value: afterwards,
@@ -266,7 +266,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                 const SizedBox(height: 26),
                 _SwitchRow(
                   key: const ValueKey('daymark-first'),
-                  label: 'Count the first day',
+                  label: tr.daymarkCountTheFirstDay,
                   // What the switch does to this very date.
                   detail: draft.count(widget.controller.clock).text,
                   detailKey: const ValueKey('count-preview'),
@@ -275,7 +275,7 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                 ),
               ],
               const SizedBox(height: 30),
-              const FieldLabel('Show as'),
+              FieldLabel(tr.daymarkShowAs),
               ChoiceRow<CountStyle>(
                 options: {for (final s in CountStyle.values) s: s.label},
                 value: style,
@@ -286,7 +286,10 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
               IgnorePointer(
                 child: DaymarkCard(
                   entry: title.text.trim().isEmpty
-                      ? Daymark.fromJson({...draft.toJson(), 'title': 'Title'})
+                      ? Daymark.fromJson({
+                          ...draft.toJson(),
+                          'title': tr.commonTitle,
+                        })
                       : draft,
                   controller: widget.controller,
                   onReset: resettable ? () {} : null,
@@ -306,19 +309,19 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                     child: OutlinedButton.icon(
                       onPressed: saving ? null : _picture,
                       icon: const Icon(Icons.image_outlined, size: 19),
-                      label: const Text('Picture'),
+                      label: Text(tr.daymarkPicture),
                     ),
                   ),
                   if (image != null)
                     IconButton(
-                      tooltip: 'Remove picture',
+                      tooltip: tr.daymarkRemovePicture,
                       icon: const Icon(Icons.close_rounded, size: 20),
                       onPressed: () => setState(() => image = null),
                     ),
                 ],
               ),
               const SizedBox(height: 30),
-              const FieldLabel('Colour'),
+              FieldLabel(tr.commonColour),
               ColorField(
                 value: color,
                 onChanged: (value) => setState(() => color = value),
@@ -338,11 +341,11 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
       actions: [
         TextButton(
           onPressed: saving ? null : () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr.commonCancel),
         ),
         FilledButton(
           onPressed: saving ? null : _save,
-          child: const Text('Save'),
+          child: Text(tr.commonSave),
         ),
       ],
     );
@@ -405,13 +408,13 @@ class _Weekday extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Semantics(
-    label: longWeekdays[day - 1],
+    label: longWeekday(day),
     button: true,
     selected: selected,
     excludeSemantics: true,
     onTap: onTap,
     child: Tooltip(
-      message: longWeekdays[day - 1],
+      message: longWeekday(day),
       child: Material(
         color: selected ? burgundy : sand,
         shape: const CircleBorder(),
@@ -423,7 +426,7 @@ class _Weekday extends StatelessWidget {
             height: 38,
             child: Center(
               child: Text(
-                longWeekdays[day - 1].substring(0, 1),
+                weekdayLetter(day),
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,

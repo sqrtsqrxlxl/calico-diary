@@ -5,6 +5,7 @@ import '../../document_controller.dart';
 import '../../model.dart' show newId;
 import '../../portable.dart';
 import 'model.dart';
+import '../../l10n/l10n.dart';
 
 class _SameTap implements Exception {
   const _SameTap();
@@ -25,7 +26,7 @@ class DaymarkController extends DocumentController<DaymarkDocument> {
   @override
   String encode(DaymarkDocument document) => document.encode();
   @override
-  String get missingMessage => 'Your Daymark file is missing.';
+  String get missingMessage => tr.daymarkYourDaymarkFileIsMissing;
   @override
   void saved() => unawaited(refreshHomeWidget());
 
@@ -198,7 +199,7 @@ class DaymarkController extends DocumentController<DaymarkDocument> {
 
   Future<void> correctRecord(String id, Occurrence record, DateTime at) {
     if (at.isAfter(clock.now())) {
-      throw const FormatException('That time is still to come.');
+      throw FormatException(tr.daymarkThatTimeIsStillToCome);
     }
     final old = clock.local(record.at), wall = clock.local(at);
     final corrected = Occurrence(

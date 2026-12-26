@@ -55,7 +55,7 @@
         android:gravity="bottom"
         android:includeFontPadding="false"
         android:autoSizeTextType="uniform"
-        android:autoSizeMinTextSize="18sp"
+        android:autoSizeMinTextSize="12sp"
         android:autoSizeMaxTextSize="38sp"
         android:autoSizeStepGranularity="1sp" />
 
@@ -63,7 +63,7 @@
         android:id="@+id/widget_day_small"
         android:layout_width="match_parent"
         android:layout_height="18dp"
-        android:text="days until"
+        android:text="@string/widgetDaysLeft"
         android:textColor="#FF7D7491"
         android:textSize="13sp"
         android:textStyle="bold"
@@ -91,7 +91,7 @@
         android:id="@+id/widget_day_empty"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:text="Choose a daymark"
+        android:text="@string/widgetChooseADaymark"
         android:textColor="#FF3B2F5C"
         android:textSize="15sp"
         android:textStyle="bold"

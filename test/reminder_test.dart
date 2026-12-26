@@ -112,14 +112,14 @@ void main() {
   ) async {
     final fake = use(FakeReminders(allowed: false))..minutes = 60;
     await openSettings(tester);
-    expect(find.textContaining('turned off for calico'), findsOneWidget);
+    expect(find.textContaining('off for calico'), findsOneWidget);
     await tester.tap(find.text('Open notification settings'));
     expect(fake.opened, 1);
     fake.allowed = true;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
-    expect(find.textContaining('turned off for calico'), findsNothing);
+    expect(find.textContaining('off for calico'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -192,7 +192,7 @@ void main() {
       now = DateTime(2026, 12, 25, 13, 10);
       await first.check();
       await first.check();
-      expect(shown, ['What have you been doing since 09:00?']);
+      expect(shown, ['Log your activities since 09:00.']);
       expect((await first.status()).next, DateTime(2026, 12, 25, 17));
       first.stop();
 

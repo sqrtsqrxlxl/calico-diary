@@ -113,7 +113,7 @@ void main() {
       ['Post letter', 'Buy tea', 'Water plants'],
     );
     expect(find.text('2 selected'), findsNothing);
-    expect(find.text('Moved 2 tasks to Errands'), findsOneWidget);
+    expect(find.text('Moved 2 tasks to “Errands”'), findsOneWidget);
   });
 
   testWidgets('a new folder can be made while moving', (tester) async {

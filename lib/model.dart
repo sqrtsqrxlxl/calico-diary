@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'l10n/l10n.dart';
 
 String newId() {
   final random = Random.secure();
@@ -21,7 +22,7 @@ String slotKey(DateTime day, int slot) =>
 String slotTime(int slot) =>
     '${(slot ~/ 2).toString().padLeft(2, '0')}:${slot.isEven ? '00' : '30'}';
 String hoursLabel(int blocks) =>
-    blocks.isEven ? '${blocks ~/ 2}h' : '${blocks ~/ 2}.5h';
+    tr.sharedH(hours: blocks.isEven ? '${blocks ~/ 2}' : '${blocks ~/ 2}.5');
 
 class ActivityTag {
   const ActivityTag({
@@ -79,7 +80,7 @@ class JournalEvent {
           !RegExp(r'^[a-f0-9]{32}$').hasMatch(id) ||
           filename != 'evt-$id.json' ||
           clock < 1) {
-        throw const FormatException('Invalid event header');
+        throw FormatException(tr.kronoInvalidEventHeader);
       }
       final changes = (data['changes'] as List).map((item) {
         final kind = item['kind'] as String;
@@ -96,7 +97,7 @@ class JournalEvent {
               index > 47 ||
               slotKey(date, index) != key ||
               (value != null && (value is! String || value.isEmpty))) {
-            throw const FormatException('Invalid slot');
+            throw FormatException(tr.kronoInvalidSlot);
           }
         } else if (kind == 'tag') {
           final tag = ActivityTag.fromJson(
@@ -108,18 +109,18 @@ class JournalEvent {
               tag.name.length > 40 ||
               tag.color < 0xff000000 ||
               tag.color > 0xffffffff) {
-            throw const FormatException('Invalid tag');
+            throw FormatException(tr.mediaInvalidTag);
           }
         } else {
-          throw const FormatException('Unknown change');
+          throw FormatException(tr.kronoUnknownChange);
         }
         return Change(kind, key, value);
       }).toList();
-      if (changes.isEmpty) throw const FormatException('Empty event');
+      if (changes.isEmpty) throw FormatException(tr.kronoEmptyEvent);
       return JournalEvent(id: id, clock: clock, changes: changes);
     } catch (_) {
       throw FormatException(
-        'Cannot read $filename. The file has been preserved.',
+        tr.kronoCannotReadTheOriginalIsUnchanged(name: filename),
       );
     }
   }
@@ -256,6 +257,34 @@ const tagColors = <int>[
   0xff836a5b,
   0xff9d9e94,
   0xff343a40,
+];
+
+/// The name a ready-made group is shown under.
+String presetLabel(String preset) =>
+    preset == 'Focus' ? tr.kronoFocus : tr.kronoEveryday;
+
+/// The tags of a ready-made group, named in the interface's language. Once
+/// added, the names belong to the person and are never translated again.
+List<ActivityTag> presetTags(String preset) => [
+  for (final tag in presets[preset]!)
+    ActivityTag(
+      id: tag.id,
+      name: switch (tag.id) {
+        'sleep' => tr.kronoSleep,
+        'work' => tr.kronoWork,
+        'food' => tr.kronoFood,
+        'move' => tr.presetMove,
+        'life' => tr.kronoLife,
+        'rest' => tr.kronoRest,
+        'deep-work' => tr.kronoDeepWork,
+        'learning' => tr.kronoLearning,
+        'creating' => tr.kronoCreating,
+        'admin' => tr.kronoAdmin,
+        'break' => tr.kronoBreak,
+        _ => tag.name,
+      },
+      color: tag.color,
+    ),
 ];
 
 const presets = <String, List<ActivityTag>>{

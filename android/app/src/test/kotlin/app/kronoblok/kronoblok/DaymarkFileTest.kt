@@ -9,6 +9,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 import java.util.GregorianCalendar
@@ -33,7 +34,7 @@ class DaymarkFileTest {
             val today = Civil.parse(row.getString("today"))
             assertEquals("$row", row.optBoolean("archived"), entry.isArchived(today))
             if (row.has("text")) assertEquals("$row", row.getString("text"),
-                entry.count(today, utc, row.optString("unit", "days")).text)
+                entry.count(RuntimeEnvironment.getApplication(), today, utc, row.optString("unit", "days")).text)
             row.optJSONArray("span")?.let {
                 assertEquals("$row", Civil.parse(it.getString(0)) to Civil.parse(it.getString(1)), entry.span(today, utc))
             }

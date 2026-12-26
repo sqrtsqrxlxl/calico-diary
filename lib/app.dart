@@ -22,6 +22,8 @@ class KronoblokApp extends StatelessWidget {
     title: 'Kronoblok',
     debugShowCheckedModeBanner: false,
     theme: appTheme,
+    locale: language.locale,
+    supportedLocales: toolboxLocales,
     localizationsDelegates: toolboxLocalizations,
     home: JournalHome(journal: journal),
   );
@@ -156,7 +158,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                       ),
                     ActionChip(
                       avatar: const Icon(Icons.backspace_outlined, size: 16),
-                      label: const Text('Clear'),
+                      label: Text(tr.commonClear),
                       onPressed: () => Navigator.pop(context, '__clear__'),
                     ),
                   ],
@@ -242,24 +244,24 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                       actions: [
                         if (journal.fileError != null)
                           PebbleButton(
-                            tooltip: 'Data file unavailable',
+                            tooltip: tr.kronoDataFileUnavailable,
                             onPressed: _settings,
                             icon: Icons.error_outline_rounded,
                           ),
                         PebbleButton(
-                          tooltip: 'Undo',
+                          tooltip: tr.commonUndo,
                           onPressed: journal.canUndo && page < 2
                               ? () => _perform(journal.undo)
                               : null,
                           icon: Icons.undo_rounded,
                         ),
                         PebbleButton(
-                          tooltip: 'Data folder',
+                          tooltip: tr.commonDataFolder,
                           onPressed: widget.onDataFolder ?? _settings,
                           icon: Icons.folder_outlined,
                         ),
                         PebbleButton(
-                          tooltip: 'Kronoblok settings',
+                          tooltip: tr.kronoKronoblokSettings,
                           onPressed: () => showKronoblokSettings(context),
                           icon: Icons.tune_rounded,
                         ),
@@ -268,7 +270,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: wide ? 36 : 20),
                       child: PillTabs(
-                        labels: const ['Day', 'Week', 'Tags'],
+                        labels: [tr.kronoDay, tr.kronoWeek, tr.commonTags],
                         selected: page,
                         onSelected: (i) => setState(() {
                           page = i;
@@ -357,8 +359,8 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
               children: [
                 Text(
                   page == 0
-                      ? '${weekdays[day.weekday - 1]} · ${day.year}'
-                      : '${months[start.month - 1]} ${start.year}',
+                      ? '${shortWeekday(day.weekday)} · ${day.year}'
+                      : monthAndYear(start),
                   style: TextStyle(
                     color: accent,
                     fontSize: 13,
@@ -367,9 +369,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  page == 0
-                      ? '${day.day} ${months[day.month - 1]}'
-                      : '${start.day} – ${end.day} ${months[end.month - 1]}',
+                  page == 0 ? dayAndMonth(day) : dayRange(start, end),
                   style: const TextStyle(
                     fontSize: 26,
                     height: 1.2,
@@ -384,15 +384,15 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
         if (!same)
           TextButton(
             onPressed: () => _go(DateTime.now()),
-            child: const Text('Today'),
+            child: Text(tr.commonToday),
           ),
         PebbleButton(
-          tooltip: page == 0 ? 'Previous day' : 'Previous week',
+          tooltip: page == 0 ? tr.kronoPreviousDay : tr.kronoPreviousWeek,
           onPressed: () => _go(shiftDay(day, page == 0 ? -1 : -7)),
           icon: Icons.chevron_left_rounded,
         ),
         PebbleButton(
-          tooltip: page == 0 ? 'Next day' : 'Next week',
+          tooltip: page == 0 ? tr.kronoNextDay : tr.kronoNextWeek,
           onPressed: () => _go(shiftDay(day, page == 0 ? 1 : 7)),
           icon: Icons.chevron_right_rounded,
         ),
@@ -415,7 +415,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Tracked this week',
+                tr.kronoTrackedThisWeek,
                 style: TextStyle(fontSize: 13, color: muted),
               ),
               const SizedBox(height: 2),
@@ -432,7 +432,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                     ),
                   ),
                   Text(
-                    ' / 168h',
+                    ' / ${tr.sharedH(hours: '168')}',
                     style: TextStyle(color: muted, fontWeight: FontWeight.w700),
                   ),
                 ],
@@ -492,7 +492,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                             child: Column(
                               children: [
                                 Text(
-                                  weekdays[d],
+                                  shortWeekday(d + 1),
                                   maxLines: 1,
                                   overflow: TextOverflow.clip,
                                   softWrap: false,
@@ -558,7 +558,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
           ),
         ),
         if (sorted.isNotEmpty) ...[
-          const SectionLabel('Where the time went'),
+          SectionLabel(tr.kronoWhereTheTimeWent),
           SoftCard(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
             child: Column(
@@ -577,7 +577,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                         Expanded(
                           child: Text(
                             journal.state.tags[entry.key]?.name ??
-                                'Unknown tag',
+                                tr.kronoUnknownTag,
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -613,9 +613,9 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Your palette',
+                tr.kronoYourPalette,
                 style: TextStyle(
                   fontSize: 26,
                   letterSpacing: -0.8,
@@ -625,7 +625,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
             ),
             PebbleButton(
               onPressed: () => _editTag(),
-              tooltip: 'New tag',
+              tooltip: tr.commonNewTag,
               icon: Icons.add_rounded,
               filled: true,
             ),
@@ -663,14 +663,14 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
               ),
             ),
           ),
-        const SectionLabel(
-          'Starter sets',
+        SectionLabel(
+          tr.kronoStarterSets,
           padding: EdgeInsets.fromLTRB(4, 26, 4, 2),
         ),
         Padding(
           padding: EdgeInsets.only(left: 4, bottom: 14),
           child: Text(
-            'Add a ready-made group of tags to your palette.',
+            tr.kronoAddAReadyMadeGroupOf,
             style: TextStyle(fontSize: 13.5, color: muted),
           ),
         ),
@@ -678,7 +678,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
           spacing: 12,
           runSpacing: 12,
           children: [
-            for (final preset in presets.entries)
+            for (final preset in presets.keys)
               SizedBox(
                 width: wide ? 270 : double.infinity,
                 child: SoftCard(
@@ -686,12 +686,14 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                   color: sand,
                   padding: const EdgeInsets.all(18),
                   onTap: () => _perform(() async {
-                    await journal.addPreset(preset.key);
+                    await journal.addPreset(preset);
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           duration: noticeTime,
-                          content: Text('${preset.key} tags added'),
+                          content: Text(
+                            tr.kronoAddedTheTags(name: presetLabel(preset)),
+                          ),
                         ),
                       );
                     }
@@ -699,14 +701,14 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                   child: Row(
                     children: [
                       Text(
-                        preset.key,
+                        presetLabel(preset),
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       const Spacer(),
-                      for (final tag in preset.value)
+                      for (final tag in presets[preset]!)
                         Padding(
                           padding: const EdgeInsets.only(left: 4),
                           child: _Dot(Color(tag.color), size: 10),
@@ -724,7 +726,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             title: Text(
-              'Archived (${archived.length})',
+              tr.kronoArchived(n: archived.length),
               style: TextStyle(fontSize: 13, color: muted),
             ),
             children: [
@@ -733,7 +735,7 @@ class _JournalHomeState extends State<JournalHome> with WidgetsBindingObserver {
                   leading: _Dot(Color(tag.color)),
                   title: Text(tag.name),
                   trailing: IconButton(
-                    tooltip: 'Restore tag',
+                    tooltip: tr.commonRestoreTag,
                     icon: const Icon(Icons.unarchive_outlined),
                     onPressed: () => _perform(
                       () => journal.saveTag(
@@ -879,13 +881,13 @@ class _TagEditorState extends State<TagEditor> {
     final parsed = int.tryParse(hex.text.replaceAll('#', ''), radix: 16);
     if (name.text.trim().isEmpty) {
       setState(() {
-        error = 'Enter a name';
+        error = tr.commonEnterAName;
       });
       return;
     }
     if (parsed == null || !RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(hex.text)) {
       setState(() {
-        error = 'Use a six-digit hex color';
+        error = tr.kronoEnterASixDigitHexColour;
       });
       return;
     }
@@ -902,7 +904,7 @@ class _TagEditorState extends State<TagEditor> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.tag == null ? 'New tag' : 'Edit tag'),
+    title: Text(widget.tag == null ? tr.commonNewTag : tr.commonEditTag),
     content: SizedBox(
       width: 340,
       child: SingleChildScrollView(
@@ -915,9 +917,9 @@ class _TagEditorState extends State<TagEditor> {
               maxLength: 40,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                labelText: 'Name',
+                labelText: tr.commonName,
                 counterText: '',
-                errorText: error == 'Enter a name' ? error : null,
+                errorText: error == tr.commonEnterAName ? error : null,
               ),
               onSubmitted: (_) => _save(),
             ),
@@ -945,10 +947,10 @@ class _TagEditorState extends State<TagEditor> {
                       FilteringTextInputFormatter.allow(RegExp('[0-9a-fA-F]')),
                     ],
                     decoration: InputDecoration(
-                      labelText: 'Hex color',
+                      labelText: tr.kronoHexColour,
                       prefixText: '#',
                       counterText: '',
-                      errorText: error != null && error != 'Enter a name'
+                      errorText: error != null && error != tr.commonEnterAName
                           ? error
                           : null,
                     ),
@@ -965,7 +967,7 @@ class _TagEditorState extends State<TagEditor> {
             const SizedBox(height: 12),
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
-              title: const Text('Presets', style: TextStyle(fontSize: 14)),
+              title: Text(tr.kronoPresets, style: TextStyle(fontSize: 14)),
               children: [
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -975,8 +977,9 @@ class _TagEditorState extends State<TagEditor> {
                     children: [
                       for (final swatch in tagColors)
                         Semantics(
-                          label:
-                              'Color ${swatch.toRadixString(16).substring(2)}',
+                          label: tr.colourValue(
+                            hex: swatch.toRadixString(16).substring(2),
+                          ),
                           button: true,
                           selected: swatch == color,
                           child: InkWell(
@@ -1019,17 +1022,17 @@ class _TagEditorState extends State<TagEditor> {
       if (widget.tag != null)
         TextButton(
           onPressed: () => _save(archive: true),
-          child: const Text('Archive'),
+          child: Text(tr.commonArchive),
         ),
       Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr.commonCancel),
           ),
           const SizedBox(width: 8),
-          FilledButton(onPressed: _save, child: const Text('Save')),
+          FilledButton(onPressed: _save, child: Text(tr.commonSave)),
         ],
       ),
     ],
@@ -1047,8 +1050,8 @@ class FolderSettings extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Data file',
+          Text(
+            tr.commonDataFile,
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 18),
@@ -1065,7 +1068,7 @@ class FolderSettings extends StatelessWidget {
               } catch (_) {}
             },
             icon: const Icon(Icons.refresh),
-            label: const Text('Reload'),
+            label: Text(tr.commonReload),
           ),
         ],
       ),

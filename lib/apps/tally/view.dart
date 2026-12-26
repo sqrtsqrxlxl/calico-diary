@@ -74,13 +74,16 @@ class _TallyHomeState extends State<TallyHome>
       actions: [
         MoreButton(
           items: [
-            ('Data folder', widget.onDataFolder),
-            ('Reload', refresh),
-            ('Undo', model.canUndo ? () => attempt(context, model.undo) : null),
+            (tr.commonDataFolder, widget.onDataFolder),
+            (tr.commonReload, refresh),
+            (
+              tr.commonUndo,
+              model.canUndo ? () => attempt(context, model.undo) : null,
+            ),
           ],
         ),
         PebbleButton(
-          tooltip: 'Add counter',
+          tooltip: tr.tallyAddCounter,
           onPressed: _add,
           icon: Icons.add_rounded,
           filled: true,
@@ -89,11 +92,11 @@ class _TallyHomeState extends State<TallyHome>
       child: counters.isEmpty
           ? EmptyState(
               icon: Icons.exposure_rounded,
-              title: 'No counters yet',
+              title: tr.tallyNoCountersYet,
               action: FilledButton.icon(
                 onPressed: _add,
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('Add counter'),
+                label: Text(tr.tallyAddCounter),
               ),
             )
           : ListView(
@@ -242,7 +245,7 @@ class _CounterCard extends StatelessWidget {
                 _Total(counter: counter, size: 27),
                 if (!today.isZero)
                   Text(
-                    '${today.signed} today',
+                    tr.tallyToday(amount: today.signed),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -255,13 +258,15 @@ class _CounterCard extends StatelessWidget {
           const SizedBox(width: 10),
           _StepButton(
             plus: false,
-            label: 'Take ${counter.measure(counter.step.label)} away',
+            label: tr.tallySubtract(
+              amount: counter.measure(counter.step.label),
+            ),
             onPressed: () => _change(context, model, counter, -counter.step),
           ),
           const SizedBox(width: 6),
           _StepButton(
             plus: true,
-            label: 'Add ${counter.measure(counter.step.label)}',
+            label: tr.tallyAdd(amount: counter.measure(counter.step.label)),
             onPressed: () => _change(context, model, counter, counter.step),
           ),
         ],
@@ -313,7 +318,7 @@ class _CounterDetailState extends State<CounterDetail> {
     if (typed.isNotEmpty) {
       try {
         value = parseAmount(typed);
-        if (value.isZero) throw const FormatException('Enter an amount.');
+        if (value.isZero) throw FormatException(tr.tallyEnterAnAmount);
       } on FormatException catch (e) {
         setState(() => amountError = e.message);
         return;
@@ -332,14 +337,14 @@ class _CounterDetailState extends State<CounterDetail> {
   Future<void> _delete(Counter counter) async {
     if (!await confirmDelete(
       context,
-      title: 'Delete counter?',
-      detail: '“${counter.name}” and its whole history will be deleted.',
+      title: tr.tallyDeleteCounter,
+      detail: tr.tallyAndItsEntireHistoryWillBe(name: counter.name),
     )) {
       return;
     }
     if (!mounted) return;
     if (await attempt(context, () => model.remove(counter.id)) && mounted) {
-      offerUndo(context, model, 'Deleted “${counter.name}”');
+      offerUndo(context, model, tr.daymarkDeleted(title: counter.name));
       Navigator.pop(context);
     }
   }
@@ -357,9 +362,9 @@ class _CounterDetailState extends State<CounterDetail> {
         title: '',
         onBack: () => Navigator.pop(context),
         onHome: home,
-        child: const EmptyState(
+        child: EmptyState(
           icon: Icons.exposure_rounded,
-          title: 'This counter was deleted',
+          title: tr.tallyThisCounterWasDeleted,
         ),
       );
     }
@@ -381,11 +386,11 @@ class _CounterDetailState extends State<CounterDetail> {
       error: model.error,
       actions: [
         PebbleButton(
-          tooltip: 'Edit',
+          tooltip: tr.commonEdit,
           icon: Icons.edit_outlined,
           onPressed: () => _edit(context, model, counter),
         ),
-        MoreButton(items: [('Delete', () => _delete(counter))]),
+        MoreButton(items: [(tr.commonDelete, () => _delete(counter))]),
       ],
       child: ListView(
         padding: const EdgeInsets.only(top: 4, bottom: 28),
@@ -397,7 +402,7 @@ class _CounterDetailState extends State<CounterDetail> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'All time',
+                  tr.tallyAllTime,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -411,7 +416,7 @@ class _CounterDetailState extends State<CounterDetail> {
                   children: [
                     _StepButton(
                       plus: false,
-                      label: 'Take away',
+                      label: tr.tallyTakeAway,
                       onPressed: () => _adjust(counter, plus: false),
                     ),
                     const SizedBox(width: 10),
@@ -438,7 +443,7 @@ class _CounterDetailState extends State<CounterDetail> {
                     const SizedBox(width: 10),
                     _StepButton(
                       plus: true,
-                      label: 'Add',
+                      label: tr.tallyAddButton,
                       onPressed: () => _adjust(counter, plus: true),
                     ),
                   ],
@@ -451,10 +456,10 @@ class _CounterDetailState extends State<CounterDetail> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final (i, (label, period)) in const [
-                  ('Today', TallyPeriod.day),
-                  ('This week', TallyPeriod.week),
-                  ('This month', TallyPeriod.month),
+                for (final (i, (label, period)) in [
+                  (tr.commonToday, TallyPeriod.day),
+                  (tr.tallyThisWeek, TallyPeriod.week),
+                  (tr.tallyThisMonth, TallyPeriod.month),
                 ].indexed) ...[
                   if (i > 0) const SizedBox(width: 8),
                   Expanded(
@@ -508,7 +513,7 @@ class _CounterDetailState extends State<CounterDetail> {
                           counter: counter,
                           change: change,
                           onDeleted: () =>
-                              offerUndo(context, model, 'Deleted a change'),
+                              offerUndo(context, model, tr.tallyDeletedAChange),
                         ),
                       ),
                     ),
@@ -523,9 +528,9 @@ class _CounterDetailState extends State<CounterDetail> {
 }
 
 String _dayLabel(DateTime day, DateTime today) => day == today
-    ? 'Today'
+    ? tr.commonToday
     : day == addDays(today, -1)
-    ? 'Yesterday'
+    ? tr.commonYesterday
     : longDate(day);
 
 class CounterEditor extends StatefulWidget {
@@ -556,11 +561,11 @@ class _CounterEditorState extends State<CounterEditor> {
   Future<void> _save() async {
     try {
       if (name.text.trim().isEmpty) {
-        throw const FormatException('Enter a name.');
+        throw FormatException(tr.tallyEnterAName);
       }
       final size = parseAmount(step.text);
       if (size.compareTo(Decimal.zero) <= 0) {
-        throw const FormatException('The step must be more than zero.');
+        throw FormatException(tr.tallyTheStepMustBeMoreThan);
       }
       setState(() {
         saving = true;
@@ -590,7 +595,9 @@ class _CounterEditorState extends State<CounterEditor> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.counter == null ? 'Add counter' : 'Edit counter'),
+    title: Text(
+      widget.counter == null ? tr.tallyAddCounter : tr.tallyEditCounter,
+    ),
     content: SizedBox(
       width: 400,
       child: SingleChildScrollView(
@@ -606,8 +613,8 @@ class _CounterEditorState extends State<CounterEditor> {
               maxLength: 100,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Name',
+              decoration: InputDecoration(
+                labelText: tr.commonName,
                 counterText: '',
               ),
             ),
@@ -620,7 +627,7 @@ class _CounterEditorState extends State<CounterEditor> {
                     key: const ValueKey('counter-step'),
                     controller: step,
                     keyboardType: _numberKeyboard,
-                    decoration: const InputDecoration(labelText: 'Step'),
+                    decoration: InputDecoration(labelText: tr.tallyStepSize),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -629,8 +636,8 @@ class _CounterEditorState extends State<CounterEditor> {
                     key: const ValueKey('counter-unit'),
                     controller: unit,
                     maxLength: 20,
-                    decoration: const InputDecoration(
-                      labelText: 'Unit (optional)',
+                    decoration: InputDecoration(
+                      labelText: tr.tallyUnitOptional,
                       counterText: '',
                     ),
                   ),
@@ -652,9 +659,12 @@ class _CounterEditorState extends State<CounterEditor> {
     actions: [
       TextButton(
         onPressed: saving ? null : () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(tr.commonCancel),
       ),
-      FilledButton(onPressed: saving ? null : _save, child: const Text('Save')),
+      FilledButton(
+        onPressed: saving ? null : _save,
+        child: Text(tr.commonSave),
+      ),
     ],
   );
 }
@@ -706,7 +716,7 @@ class _ChangeEditorState extends State<_ChangeEditor> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Edit change'),
+    title: Text(tr.tallyEditChange),
     content: SingleChildScrollView(
       padding: const EdgeInsets.only(top: 8),
       child: Column(
@@ -718,7 +728,7 @@ class _ChangeEditorState extends State<_ChangeEditor> {
             controller: amount,
             keyboardType: _numberKeyboard,
             decoration: InputDecoration(
-              labelText: 'Amount',
+              labelText: tr.tallyAmount,
               suffixText: widget.counter.unit,
             ),
           ),
@@ -754,14 +764,14 @@ class _ChangeEditorState extends State<_ChangeEditor> {
                 );
                 widget.onDeleted();
               }),
-        child: Text('Delete', style: TextStyle(color: danger)),
+        child: Text(tr.commonDelete, style: TextStyle(color: danger)),
       ),
       Wrap(
         alignment: WrapAlignment.end,
         children: [
           TextButton(
             onPressed: saving ? null : () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr.commonCancel),
           ),
           const SizedBox(width: 8),
           FilledButton(
@@ -770,9 +780,7 @@ class _ChangeEditorState extends State<_ChangeEditor> {
                 : () => _run(() async {
                     final value = parseAmount(amount.text);
                     if (value.isZero) {
-                      throw const FormatException(
-                        'Enter an amount, or delete the change.',
-                      );
+                      throw FormatException(tr.tallyEnterAnAmountOrDeleteThe);
                     }
                     await widget.controller.correct(
                       widget.counter.id,
@@ -781,7 +789,7 @@ class _ChangeEditorState extends State<_ChangeEditor> {
                       at: moved ? wall : widget.change.at,
                     );
                   }),
-            child: const Text('Save'),
+            child: Text(tr.commonSave),
           ),
         ],
       ),

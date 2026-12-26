@@ -1,7 +1,82 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/make_android_strings.py from lib/l10n. Change the text there. -->
 <resources>
-    <string name="widget_description">My Day or any Plain Tasks folder to tick off and add to, or your MochaList.</string>
-    <string name="daymark_widget_description">One daymark and how many days it is away.</string>
-    <string name="daymark_list_widget_description">The daymarks you choose, in your order.</string>
-    <string name="meigen_widget_description">One of your saved lines, picked at random.</string>
+    <string name="language" formatted="false">en</string>
+    <string name="widget_description" formatted="false">Tick off or add tasks in My Day or a Plain Tasks folder, or view MochaList.</string>
+    <string name="daymark_widget_description" formatted="false">Days until or since a date.</string>
+    <string name="daymark_list_widget_description" formatted="false">Selected entries in your chosen order.</string>
+    <string name="meigen_widget_description" formatted="false">Show a random saved quote.</string>
+    <string name="commonAdd" formatted="false">Add</string>
+    <string name="commonCancel" formatted="false">Cancel</string>
+    <string name="commonClose" formatted="false">Close</string>
+    <string name="commonSave" formatted="false">Save</string>
+    <string name="commonToday" formatted="false">Today</string>
+    <string name="daymarkDay1" formatted="false">Day 1</string>
+    <string name="daymarkDaysAgo" formatted="false">{n, plural, =1{1 day since} other{{n} days since}}</string>
+    <string name="daymarkDaysLeft" formatted="false">{n, plural, =1{1 day until} other{{n} days until}}</string>
+    <string name="daymarkIncludingToday" formatted="false">{n} days including today</string>
+    <string name="daymarkNoRecordYet" formatted="false">No record yet</string>
+    <string name="daymarkOrdinal" formatted="false">Day {n}</string>
+    <string name="daymarkTodayOne" formatted="false">Today · Day 1</string>
+    <string name="daymarkWeeksDaysSince" formatted="false">{n, plural, =1{week} other{weeks}} {days, plural, =1{1 day} other{{days} days}} since</string>
+    <string name="daymarkWeeksDaysUntil" formatted="false">{n, plural, =1{week} other{weeks}} {days, plural, =1{1 day} other{{days} days}} until</string>
+    <string name="daymarkWeeksSince" formatted="false">{n, plural, =1{week since} other{weeks since}}</string>
+    <string name="daymarkWeeksUntil" formatted="false">{n, plural, =1{week until} other{weeks until}}</string>
+    <string name="daymarkWidgetList" formatted="false">Daymark list</string>
+    <string name="daymarkYearsDaysSince" formatted="false">{n, plural, =1{year} other{years}} {days, plural, =1{1 day} other{{days} days}} since</string>
+    <string name="daymarkYearsDaysUntil" formatted="false">{n, plural, =1{year} other{years}} {days, plural, =1{1 day} other{{days} days}} until</string>
+    <string name="daymarkYearsSince" formatted="false">{n, plural, =1{year since} other{years since}}</string>
+    <string name="daymarkYearsUntil" formatted="false">{n, plural, =1{year until} other{years until}}</string>
+    <string name="reminderChannel" formatted="false">Kronoblok reminders</string>
+    <string name="mediaInProgress" formatted="false">In progress</string>
+    <string name="mediaWishList" formatted="false">Wish list</string>
+    <string name="reminderBody" formatted="false">Log your activities since {time}.</string>
+    <string name="reminderChannelBody" formatted="false">Reminders to log your time.</string>
+    <string name="reminderTitle" formatted="false">Kronoblok reminder</string>
+    <string name="tasksMarkDone" formatted="false">Mark done</string>
+    <string name="tasksMyDay" formatted="false">My Day</string>
+    <string name="widgetAListOrAFolderInside" formatted="false">A list, or a folder inside one</string>
+    <string name="widgetAddATask" formatted="false">Add a task</string>
+    <string name="widgetAddTo" formatted="false">Add to “{folder}”</string>
+    <string name="widgetAllDone" formatted="false">All done ✓</string>
+    <string name="widgetCannotReadTheFileOpenCalico" formatted="false">Cannot read the file. Open calico to check it.</string>
+    <string name="widgetChooseADaymark" formatted="false">Choose an entry</string>
+    <string name="widgetChooseAnotherDaymark" formatted="false">Choose another entry</string>
+    <string name="widgetChooseDaymarks" formatted="false">Choose entries</string>
+    <string name="widgetChooseFolder" formatted="false">Choose a list or folder</string>
+    <string name="widgetChooseOtherDaymarks" formatted="false">Change selection</string>
+    <string name="widgetCouldNotAddTheTaskOpen" formatted="false">Could not add the task. Open calico to check the file.</string>
+    <string name="widgetCouldNotRemove" formatted="false">Could not remove “{name}”.</string>
+    <string name="widgetDataFolderUnavailable" formatted="false">Data folder unavailable</string>
+    <string name="widgetDayAgo" formatted="false">day since</string>
+    <string name="widgetDayLeft" formatted="false">day until</string>
+    <string name="widgetDaysAgo" formatted="false">days since</string>
+    <string name="widgetDaysLeft" formatted="false">days until</string>
+    <string name="widgetFolderIsNotEmpty" formatted="false">Folder is not empty</string>
+    <string name="widgetFolderPickerAlreadyOpen" formatted="false">Folder picker already open</string>
+    <string name="widgetInternalStorage" formatted="false">Internal storage/</string>
+    <string name="widgetMochaListFileNotFound" formatted="false">MochaList file not found.</string>
+    <string name="widgetNewTask" formatted="false">New task</string>
+    <string name="widgetNoDaymarksYet" formatted="false">No entries yet</string>
+    <string name="widgetNoQuotesYetTheFirstLine" formatted="false">No quotes yet</string>
+    <string name="widgetNoTasksYet" formatted="false">No tasks</string>
+    <string name="widgetNothingInProgressOrOnThe" formatted="false">No titles in progress or on your wish list</string>
+    <string name="widgetNothingInYetTapToAdd" formatted="false">No tasks in “{name}”. Tap + to add one.</string>
+    <string name="widgetOpenCalico" formatted="false">Open calico</string>
+    <string name="widgetOpenDaymark" formatted="false">Open Daymark</string>
+    <string name="widgetOpenMochaListInCalicoOnceTo" formatted="false">Open MochaList once in calico.</string>
+    <string name="widgetOpenPlainTasksInCalicoOnce" formatted="false">Open Plain Tasks once in calico.</string>
+    <string name="widgetOutOf5Stars" formatted="false">{rating} out of 5 stars</string>
+    <string name="widgetPicturePickerAlreadyOpen" formatted="false">Picture picker already open</string>
+    <string name="widgetSelectedPosition" formatted="false">Selected, position {n}</string>
+    <string name="widgetSetup" formatted="false">Choose a data folder in calico.</string>
+    <string name="widgetShowOnTheWidget" formatted="false">Show on the widget</string>
+    <string name="widgetTasksFileNotFound" formatted="false">Tasks file not found.</string>
+    <string name="widgetTasksFirstOpen" formatted="false">Open Plain Tasks in calico once first.</string>
+    <string name="widgetThatPictureCouldNotBeRead" formatted="false">That picture could not be read.</string>
+    <string name="widgetThatPictureIsTooLarge" formatted="false">Image too large.</string>
+    <string name="widgetTheTasksFileCouldNotBe" formatted="false">The tasks file could not be read. Open calico to check it.</string>
+    <string name="widgetThisFileHasNoListsYet" formatted="false">No lists in this file.</string>
+    <string name="widgetWhatNeedsDoing" formatted="false">Task name</string>
+    <string name="widgetYourListIsEmpty" formatted="false">Empty list</string>
 </resources>

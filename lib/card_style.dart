@@ -37,12 +37,14 @@ class CardInk {
 }
 
 /// What can be drawn behind a card's words. The Android widget draws the same.
-const patterns = {
-  'dots': 'Dots',
-  'stripes': 'Stripes',
-  'grid': 'Grid',
-  'waves': 'Waves',
-  'confetti': 'Confetti',
+const patterns = ['dots', 'stripes', 'grid', 'waves', 'confetti'];
+
+String patternLabel(String pattern) => switch (pattern) {
+  'dots' => tr.patternDots,
+  'stripes' => tr.patternStripes,
+  'grid' => tr.patternGrid,
+  'waves' => tr.patternWaves,
+  _ => tr.patternConfetti,
 };
 
 class PatternPainter extends CustomPainter {
@@ -52,7 +54,7 @@ class PatternPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (!patterns.containsKey(pattern)) return;
+    if (!patterns.contains(pattern)) return;
     final fill = Paint()..color = color;
     final line = Paint()
       ..color = color
@@ -149,7 +151,7 @@ class _ColorFieldState extends State<ColorField> {
           runSpacing: 8,
           children: [
             Swatch(
-              label: 'No colour',
+              label: tr.daymarkNoColour,
               selected: color == null,
               onTap: () {
                 mixing = false;
@@ -158,7 +160,9 @@ class _ColorFieldState extends State<ColorField> {
             ),
             for (final swatch in cardColors)
               Swatch(
-                label: 'Colour ${swatch.toRadixString(16).substring(2)}',
+                label: tr.colourValue(
+                  hex: swatch.toRadixString(16).substring(2),
+                ),
                 color: Color(swatch),
                 selected: color == swatch,
                 onTap: () {
@@ -167,7 +171,7 @@ class _ColorFieldState extends State<ColorField> {
                 },
               ),
             Swatch(
-              label: 'Mix a colour',
+              label: tr.commonMixAColour,
               icon: Icons.tune_rounded,
               color: own ? Color(color) : null,
               selected: own,
@@ -212,18 +216,18 @@ class PatternField extends StatelessWidget {
     runSpacing: 8,
     children: [
       Swatch(
-        label: 'No pattern',
+        label: tr.meigenNoPattern,
         color: color == null ? null : Color(color!),
-        selected: !patterns.containsKey(value),
+        selected: !patterns.contains(value),
         onTap: () => onChanged(null),
       ),
-      for (final pattern in patterns.entries)
+      for (final pattern in patterns)
         Swatch(
-          label: pattern.value,
+          label: patternLabel(pattern),
           color: color == null ? null : Color(color!),
-          pattern: pattern.key,
-          selected: value == pattern.key,
-          onTap: () => onChanged(pattern.key),
+          pattern: pattern,
+          selected: value == pattern,
+          onTap: () => onChanged(pattern),
         ),
     ],
   );

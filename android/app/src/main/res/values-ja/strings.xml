@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/make_android_strings.py from lib/l10n. Change the text there. -->
+<resources>
+    <string name="language" formatted="false">ja</string>
+    <string name="widget_description" formatted="false">「今日の予定」や Plain Tasks のフォルダでタスクを追加・完了したり、MochaList を確認したりできます。</string>
+    <string name="daymark_widget_description" formatted="false">指定日までの日数または経過日数を表示します。</string>
+    <string name="daymark_list_widget_description" formatted="false">選んだ順に記録を表示します。</string>
+    <string name="meigen_widget_description" formatted="false">名言をランダムに1件表示します。</string>
+    <string name="commonAdd" formatted="false">追加</string>
+    <string name="commonCancel" formatted="false">キャンセル</string>
+    <string name="commonClose" formatted="false">閉じる</string>
+    <string name="commonSave" formatted="false">保存</string>
+    <string name="commonToday" formatted="false">今日</string>
+    <string name="daymarkDay1" formatted="false">1日目</string>
+    <string name="daymarkDaysAgo" formatted="false">{n}日前</string>
+    <string name="daymarkDaysLeft" formatted="false">あと{n}日</string>
+    <string name="daymarkIncludingToday" formatted="false">今日を含めて{n}日</string>
+    <string name="daymarkNoRecordYet" formatted="false">まだ記録なし</string>
+    <string name="daymarkOrdinal" formatted="false">{n}日目</string>
+    <string name="daymarkTodayOne" formatted="false">今日・1日目</string>
+    <string name="daymarkWidgetList" formatted="false">Daymark 一覧</string>
+    <string name="reminderChannel" formatted="false">Kronoblok のリマインダー</string>
+    <string name="mediaInProgress" formatted="false">進行中</string>
+    <string name="mediaWishList" formatted="false">気になる</string>
+    <string name="reminderBody" formatted="false">{time}以降の活動を記録してください。</string>
+    <string name="reminderChannelBody" formatted="false">定期的に記録の時間をお知らせします。</string>
+    <string name="reminderTitle" formatted="false">Kronoblok 記録リマインダー</string>
+    <string name="tasksMarkDone" formatted="false">完了にする</string>
+    <string name="tasksMyDay" formatted="false">今日の予定</string>
+    <string name="widgetAListOrAFolderInside" formatted="false">リストまたはリスト内のフォルダ</string>
+    <string name="widgetAddATask" formatted="false">タスクを追加</string>
+    <string name="widgetAddTo" formatted="false">「{folder}」に追加</string>
+    <string name="widgetAllDone" formatted="false">すべて完了 ✓</string>
+    <string name="widgetCannotReadTheFileOpenCalico" formatted="false">ファイルを読み込めません。calico でご確認ください。</string>
+    <string name="widgetChooseADaymark" formatted="false">記録を選択</string>
+    <string name="widgetChooseAnotherDaymark" formatted="false">別の記録を選択</string>
+    <string name="widgetChooseDaymarks" formatted="false">記録を選択</string>
+    <string name="widgetChooseFolder" formatted="false">リストまたはフォルダを選択</string>
+    <string name="widgetChooseOtherDaymarks" formatted="false">記録を選び直す</string>
+    <string name="widgetCouldNotAddTheTaskOpen" formatted="false">タスクを追加できません。calico でファイルをご確認ください。</string>
+    <string name="widgetCouldNotRemove" formatted="false">「{name}」を削除できません</string>
+    <string name="widgetDataFolderUnavailable" formatted="false">データフォルダを開けません</string>
+    <string name="widgetDayAgo" formatted="false">日前</string>
+    <string name="widgetDayLeft" formatted="false">日後</string>
+    <string name="widgetDaysAgo" formatted="false">日前</string>
+    <string name="widgetDaysLeft" formatted="false">日後</string>
+    <string name="widgetFolderIsNotEmpty" formatted="false">フォルダにファイルが残っています</string>
+    <string name="widgetFolderPickerAlreadyOpen" formatted="false">フォルダの選択画面はすでに開いています</string>
+    <string name="widgetInternalStorage" formatted="false">内部ストレージ/</string>
+    <string name="widgetMochaListFileNotFound" formatted="false">MochaList のファイルが見つかりません。</string>
+    <string name="widgetNewTask" formatted="false">新しいタスク</string>
+    <string name="widgetNoDaymarksYet" formatted="false">記録はありません</string>
+    <string name="widgetNoQuotesYetTheFirstLine" formatted="false">名言はありません</string>
+    <string name="widgetNoTasksYet" formatted="false">タスクはありません</string>
+    <string name="widgetNothingInProgressOrOnThe" formatted="false">進行中・気になる作品はありません</string>
+    <string name="widgetNothingInYetTapToAdd" formatted="false">「{name}」にタスクはありません。＋で追加できます。</string>
+    <string name="widgetOpenCalico" formatted="false">calico を開く</string>
+    <string name="widgetOpenDaymark" formatted="false">Daymark を開く</string>
+    <string name="widgetOpenMochaListInCalicoOnceTo" formatted="false">先に MochaList を一度開いてください。</string>
+    <string name="widgetOpenPlainTasksInCalicoOnce" formatted="false">先に Plain Tasks を一度開いてください。</string>
+    <string name="widgetOutOf5Stars" formatted="false">5つ星のうち{rating}つ星</string>
+    <string name="widgetPicturePickerAlreadyOpen" formatted="false">画像の選択画面はすでに開いています</string>
+    <string name="widgetSelectedPosition" formatted="false">選択済み、{n}番目</string>
+    <string name="widgetSetup" formatted="false">calico でデータフォルダを選択してください。</string>
+    <string name="widgetShowOnTheWidget" formatted="false">ウィジェットに表示</string>
+    <string name="widgetTasksFileNotFound" formatted="false">タスクのファイルが見つかりません。</string>
+    <string name="widgetTasksFirstOpen" formatted="false">先に calico で Plain Tasks を一度開いてください。</string>
+    <string name="widgetThatPictureCouldNotBeRead" formatted="false">この画像を読み込めません。</string>
+    <string name="widgetThatPictureIsTooLarge" formatted="false">画像が大きすぎます。</string>
+    <string name="widgetTheTasksFileCouldNotBe" formatted="false">タスクのファイルを読み込めません。calico でご確認ください。</string>
+    <string name="widgetThisFileHasNoListsYet" formatted="false">このファイルにリストはありません。</string>
+    <string name="widgetWhatNeedsDoing" formatted="false">タスク名</string>
+    <string name="widgetYourListIsEmpty" formatted="false">リストは空です</string>
+</resources>

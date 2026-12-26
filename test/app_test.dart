@@ -60,7 +60,7 @@ void main() {
       await tester.pumpAndSettle();
       final swatch = find.byWidgetPredicate(
         (widget) =>
-            widget is Semantics && widget.properties.label == 'Color 343a40',
+            widget is Semantics && widget.properties.label == 'Colour 343a40',
       );
       await tester.ensureVisible(swatch);
       await tester.pumpAndSettle();
@@ -194,7 +194,7 @@ void main() {
       expect(journal.state.totals(today, 1), {'food': 4});
       await tester.tap(find.byTooltip('Previous day'));
       await tester.pumpAndSettle();
-      expect(find.text('0h'), findsOneWidget);
+      expect(find.text('0 h'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await close(tester, journal);
     },
@@ -242,7 +242,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Week'));
         await tester.pumpAndSettle();
-        expect(find.text(' / 168h'), findsOneWidget);
+        expect(find.text(' / 168 h'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.tap(find.text('Tags'));
         await tester.pumpAndSettle();

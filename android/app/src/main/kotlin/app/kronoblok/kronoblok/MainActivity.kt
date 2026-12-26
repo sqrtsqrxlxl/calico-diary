@@ -34,6 +34,12 @@ class MainActivity : FlutterActivity() {
                             call.argument<String>("daymark"), call.argument<String>("meigen"))
                         result.success(null)
                     }
+                    "setLanguage" -> {
+                        Words.choose(this, call.arguments as String?)
+                        ChronoReminder.createChannel(this)
+                        Widgets.refresh(this)
+                        result.success(null)
+                    }
                     "widgetRefresh" -> { Widgets.refresh(this); result.success(null) }
                     "reminderStatus" -> result.success(ChronoReminder.status(this))
                     "reminderSet" -> {
@@ -60,7 +66,7 @@ class MainActivity : FlutterActivity() {
                         result.success(if (replay) null else target)
                     }
                     "pickFolder" -> {
-                        if (picker != null) result.error("busy", "Folder picker already open", null)
+                        if (picker != null) result.error("busy", Words.text(this, R.string.widgetFolderPickerAlreadyOpen), null)
                         else {
                             picker = result
                             try {
@@ -72,7 +78,7 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "pickImage" -> {
-                        if (imagePicker != null) result.error("busy", "Picture picker already open", null)
+                        if (imagePicker != null) result.error("busy", Words.text(this, R.string.widgetPicturePickerAlreadyOpen), null)
                         else {
                             imagePicker = result
                             try {
@@ -89,7 +95,7 @@ class MainActivity : FlutterActivity() {
                             val response: Any? = when (call.method) {
                                 "folderLabel" -> {
                                     val id = DocumentsContract.getTreeDocumentId(tree)
-                                    if (id.startsWith("primary:")) "Internal storage/" + id.removePrefix("primary:") else id
+                                    if (id.startsWith("primary:")) Words.text(this, R.string.widgetInternalStorage) + id.removePrefix("primary:") else id
                                 }
                                 "listDirectory" -> {
                                     val path = call.argument<String>("path") ?: ""
@@ -119,8 +125,8 @@ class MainActivity : FlutterActivity() {
                                     if (document != null) {
                                         // Provider folder deletes are recursive, so only remove a folder that is
                                         // already empty, counting hidden entries too.
-                                        check(!document.directory || files.children(tree, document.uri).isEmpty()) { "Folder is not empty" }
-                                        check(DocumentsContract.deleteDocument(contentResolver, document.uri)) { "Cannot remove ${parts.last()}" }
+                                        check(!document.directory || files.children(tree, document.uri).isEmpty()) { Words.text(this, R.string.widgetFolderIsNotEmpty) }
+                                        check(DocumentsContract.deleteDocument(contentResolver, document.uri)) { Words.text(this, R.string.widgetCouldNotRemove, "name" to parts.last()) }
                                     }
                                     null
                                 }
@@ -136,7 +142,7 @@ class MainActivity : FlutterActivity() {
                             }
                             runOnUiThread { result.success(response) }
                         } catch (e: DataChanged) { runOnUiThread { result.error("CONFLICT", e.message, null) } }
-                        catch (e: Exception) { runOnUiThread { result.error("storage", e.message ?: "Data folder unavailable", null) } }
+                        catch (e: Exception) { runOnUiThread { result.error("storage", e.message ?: Words.text(this, R.string.widgetDataFolderUnavailable), null) } }
                     }
                     else -> result.notImplemented()
                 }
@@ -180,9 +186,9 @@ class MainActivity : FlutterActivity() {
                 val bytes = Pictures.load(contentResolver, uri)
                 runOnUiThread { result.success(bytes) }
             } catch (_: Exception) {
-                runOnUiThread { result.error("picture", "That picture could not be read.", null) }
+                runOnUiThread { result.error("picture", Words.text(this, R.string.widgetThatPictureCouldNotBeRead), null) }
             } catch (_: OutOfMemoryError) {
-                runOnUiThread { result.error("picture", "That picture is too large.", null) }
+                runOnUiThread { result.error("picture", Words.text(this, R.string.widgetThatPictureIsTooLarge), null) }
             }
         }
     }

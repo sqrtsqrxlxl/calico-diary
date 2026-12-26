@@ -14,7 +14,7 @@ void main() {
     expect(slotTime(48), '24:00');
     expect(dayKey(shiftDay(DateTime(2026, 10, 25), 1)), '2026-10-26');
     expect(dayKey(shiftDay(DateTime(2028, 2, 28), 1)), '2028-02-29');
-    expect(hoursLabel(3), '1.5h');
+    expect(hoursLabel(3), '1.5 h');
   });
   test('monthly JSON survives restart, clear and undo', () async {
     final root = MemoryDirectory();

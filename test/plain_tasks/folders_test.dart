@@ -91,7 +91,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(SectionTree),
-        matching: find.byTooltip('Options for $name'),
+        matching: find.byTooltip('Options for “$name”'),
       ),
     );
     await tester.pumpAndSettle();
@@ -112,7 +112,7 @@ void main() {
   testWidgets('a folder can be deleted, keeping its tasks', (tester) async {
     final model = await open(tester);
     await options(tester, 'Someday', 'Delete folder');
-    expect(find.textContaining('Keep them in “Inbox”'), findsOneWidget);
+    expect(find.textContaining('Keep it in “Inbox”'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('delete-keep-tasks')));
     await tester.pumpAndSettle();
     expect(model.document.source, isNot(contains('Someday')));
@@ -161,7 +161,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('folder-place-Home/2')));
     await tester.pumpAndSettle();
     expect(
-      find.text('Goes here: Home › Errands › Post office'),
+      find.text('Location — Home › Errands › Post office'),
       findsOneWidget,
     );
     await tester.tap(find.byKey(const ValueKey('new-folder-create')));

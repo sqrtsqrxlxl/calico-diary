@@ -1,15 +1,24 @@
 import 'dart:convert';
 import '../../model.dart' show newId;
+import '../../l10n/l10n.dart';
 
 enum MediaStatus {
-  planned('planned', 'Wish list'),
-  active('in_progress', 'In progress'),
-  finished('finished', 'Finished'),
-  onHold('on_hold', 'On hold'),
-  dropped('dropped', 'Dropped');
+  planned('planned'),
+  active('in_progress'),
+  finished('finished'),
+  onHold('on_hold'),
+  dropped('dropped');
 
-  const MediaStatus(this.id, this.label);
-  final String id, label;
+  const MediaStatus(this.id);
+
+  String get label => switch (this) {
+    planned => tr.mediaWishList,
+    active => tr.mediaInProgress,
+    finished => tr.mediaFinished,
+    onHold => tr.mediaOnHold,
+    dropped => tr.mediaDropped,
+  };
+  final String id;
   static MediaStatus parse(Object? id) =>
       values.firstWhere((status) => status.id == id);
 }
@@ -38,7 +47,7 @@ class MediaTag {
       extra: Map.of(value),
     );
     if (tag.id.isEmpty || tag.name.trim().isEmpty || tag.name.length > 80) {
-      throw const FormatException('Invalid tag');
+      throw FormatException(tr.mediaInvalidTag);
     }
     return tag;
   }
@@ -94,7 +103,7 @@ class MediaEntry {
                 entry.rating! < 0 ||
                 entry.rating! > 5 ||
                 entry.rating! * 2 != (entry.rating! * 2).round()))) {
-      throw const FormatException('Invalid entry');
+      throw FormatException(tr.daymarkInvalidEntry);
     }
     return entry;
   }
@@ -112,15 +121,16 @@ class MediaDocument {
   static const schema = 1;
   factory MediaDocument.empty() => MediaDocument(
     tags: [
-      for (final pair in const {
-        'book': 'Book',
-        'play': 'Play',
-        'stage-show': 'Stage show',
-        'musical': 'Musical',
-        'film': 'Film',
-        'anime': 'Anime',
-        'tv-drama': 'TV drama',
-        'other': 'Other',
+      // Named once, in the language of the day; then they are the person's own.
+      for (final pair in {
+        'book': tr.mediaBook,
+        'play': tr.mediaPlay,
+        'stage-show': tr.mediaStageShow,
+        'musical': tr.mediaMusical,
+        'film': tr.mediaFilm,
+        'anime': tr.mediaAnime,
+        'tv-drama': tr.mediaTVDrama,
+        'other': tr.mediaOther,
       }.entries)
         MediaTag(id: pair.key, name: pair.value),
     ],
@@ -140,9 +150,7 @@ class MediaDocument {
           jsonDecode(source.startsWith('\uFEFF') ? source.substring(1) : source)
               as Map<String, dynamic>;
       if (value['app'] != 'media_log' || value['schema'] != schema) {
-        throw const FormatException(
-          'Unsupported MochaList database version. Update the app; the file has been preserved.',
-        );
+        throw FormatException(tr.mediaUpdateCalicoToOpenThisMochaList);
       }
       final tags = (value['tags'] as List)
           .map(
@@ -157,15 +165,13 @@ class MediaDocument {
       if (tags.map((tag) => tag.id).toSet().length != tags.length ||
           entries.map((entry) => entry.id).toSet().length != entries.length ||
           entries.any((entry) => !tags.any((tag) => tag.id == entry.tagId))) {
-        throw const FormatException('Invalid or duplicate identifiers');
+        throw FormatException(tr.mediaInvalidOrDuplicateIdentifiers);
       }
       return MediaDocument(tags: tags, entries: entries, extra: Map.of(value));
     } on FormatException {
       rethrow;
     } catch (_) {
-      throw const FormatException(
-        'Cannot read MochaList data. The file has been preserved.',
-      );
+      throw FormatException(tr.mediaCannotReadMochaListDataTheFile);
     }
   }
 }

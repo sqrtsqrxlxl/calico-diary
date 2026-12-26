@@ -18,12 +18,12 @@ class HslColorPicker extends StatelessWidget {
       Row(
         children: [
           Text(
-            'S ${(value.saturation * 100).round()}%',
+            tr.sharedS(s: '${(value.saturation * 100).round()}'),
             style: TextStyle(fontSize: 11, color: muted),
           ),
           const Spacer(),
           Text(
-            'L ${(value.lightness * 100).round()}%',
+            tr.sharedL(l: '${(value.lightness * 100).round()}'),
             style: TextStyle(fontSize: 11, color: muted),
           ),
         ],
@@ -46,9 +46,11 @@ class HslColorPicker extends StatelessWidget {
         },
         child: Focus(
           child: Semantics(
-            label: 'Saturation and lightness',
-            value:
-                '${(value.saturation * 100).round()} percent saturation, ${(value.lightness * 100).round()} percent lightness',
+            label: tr.sharedSaturationAndLightness,
+            value: tr.colourDescription(
+              s: '${(value.saturation * 100).round()}',
+              l: '${(value.lightness * 100).round()}',
+            ),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 void select(Offset position) => onChanged(
@@ -83,10 +85,10 @@ class HslColorPicker extends StatelessWidget {
       const SizedBox(height: 8),
       Row(
         children: [
-          Text('Hue', style: TextStyle(fontSize: 12, color: muted)),
+          Text(tr.sharedHue, style: TextStyle(fontSize: 12, color: muted)),
           Expanded(
             child: Semantics(
-              label: 'Hue',
+              label: tr.sharedHue,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -133,7 +135,7 @@ class HslColorPicker extends StatelessWidget {
                       max: 360,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       semanticFormatterCallback: (hue) =>
-                          '${hue.round()} degrees',
+                          tr.sharedDegrees(h: '${hue.round()}'),
                       onChanged: (hue) => onChanged(value.withHue(hue)),
                     ),
                   ),

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import 'model.dart';
+import 'l10n/l10n.dart';
 
 const storageChannel = MethodChannel('app.kronoblok/storage');
 
@@ -36,11 +37,19 @@ Future<void> refreshHomeWidget() async {
   } catch (_) {}
 }
 
+/// Tells the Android home-screen widgets and dialogs which language was chosen
+/// in calico; null has them follow the device. Elsewhere it does nothing.
+Future<void> configureNativeLanguage(String? id) async {
+  if (!Platform.isAndroid) return;
+  try {
+    await storageChannel.invokeMethod<void>('setLanguage', id);
+  } catch (_) {}
+}
+
 class DataChanged implements Exception {
   const DataChanged();
   @override
-  String toString() =>
-      'This file changed outside the app. Reload before saving.';
+  String toString() => tr.fileThisFileChangedOutsideTheApp;
 }
 
 /// Turns an exception into a sentence a person can read: the message without
@@ -49,14 +58,14 @@ String describeError(Object error) {
   if (error is FileSystemException) {
     final reason = error.osError?.message.trim() ?? '';
     final message = error.message.trim();
-    if (reason.isEmpty) return message.isEmpty ? 'File error.' : message;
+    if (reason.isEmpty) return message.isEmpty ? tr.fileFileError : message;
     final head = message.endsWith('.')
         ? message.substring(0, message.length - 1)
         : message;
     return head.isEmpty ? reason : '$head: $reason';
   }
   if (error is PlatformException) {
-    return error.message ?? 'The system refused the request (${error.code}).';
+    return error.message ?? tr.fileTheSystemRefusedTheRequest(code: error.code);
   }
   final text = '$error'
       .replaceFirst(
@@ -68,7 +77,7 @@ String describeError(Object error) {
       )
       .trim();
   return text.isEmpty || text == 'FormatException'
-      ? 'The file is not in a format this app understands.'
+      ? tr.fileTheFileIsNotInA
       : text;
 }
 
@@ -118,7 +127,7 @@ void validateDataPath(String path, {bool allowEmpty = false}) {
       path
           .split('/')
           .any((part) => part.isEmpty || part == '.' || part == '..')) {
-    throw ArgumentError('Invalid relative data path');
+    throw ArgumentError(tr.fileInvalidRelativeDataPath);
   }
 }
 
@@ -172,7 +181,7 @@ class DiskDirectory extends DataDirectory {
   }) async {
     final root = Directory(location);
     if (!await root.exists()) {
-      throw const FileSystemException('Data folder is unavailable');
+      throw FileSystemException(tr.fileDataFolderIsUnavailable);
     }
     final file = File(_path(path));
     if (await read(path) != expected) throw const DataChanged();
@@ -198,7 +207,7 @@ class DiskDirectory extends DataDirectory {
   Future<void> writeBytes(String path, Uint8List bytes) async {
     validateDataPath(path);
     if (!await Directory(location).exists()) {
-      throw const FileSystemException('Data folder is unavailable');
+      throw FileSystemException(tr.fileDataFolderIsUnavailable);
     }
     final file = File(_path(path));
     if (await file.exists()) throw const DataChanged();
@@ -225,7 +234,7 @@ class DiskDirectory extends DataDirectory {
         // Not recursive: fails if anything, even a hidden file, is left.
         await Directory(target).delete();
       default:
-        throw FileSystemException('Refusing to remove a link', target);
+        throw FileSystemException(tr.fileRefusingToRemoveALink, target);
     }
   }
 }
@@ -330,7 +339,7 @@ class PickedImage {
 
   factory PickedImage.check(Uint8List bytes) {
     if (bytes.length > _largest) {
-      throw const FormatException('That picture is larger than 20 MB.');
+      throw FormatException(tr.fileThatPictureIsLargerThan20);
     }
     bool starts(List<int> head, [int at = 0]) =>
         bytes.length >= at + head.length &&
@@ -347,9 +356,7 @@ class PickedImage {
         ? 'webp'
         : starts('BM'.codeUnits)
         ? 'bmp'
-        : throw const FormatException(
-            'Choose a JPEG, PNG, WebP, GIF or BMP picture.',
-          );
+        : throw FormatException(tr.fileChooseAJPEGPNGWebPGIF);
     return PickedImage(extension, bytes);
   }
 }

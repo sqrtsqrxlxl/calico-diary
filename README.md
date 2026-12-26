@@ -11,7 +11,7 @@ calico is a small personal app for Android and Windows that keeps six everyday t
 - **Tally:** counters that go up and down by any step, with a history of every change.
 - **Meigen:** one line at a time. After you publish a quote, the next one waits an hour.
 
-Everything is saved as plain files in a folder you choose, never in a hidden database, so you can back them up or sync them between devices yourself (Syncthing works well). On Android there are home-screen widgets for tasks and MochaList, for your daymarks, and for a random line from Meigen. The look can be switched between several colour themes; Lavender Haze is the default.
+Everything is saved as plain files in a folder you choose, never in a hidden database, so you can back them up or sync them between devices yourself (Syncthing works well). On Android there are home-screen widgets for tasks and MochaList, for your daymarks, and for a random line from Meigen. The look can be switched between several colour themes; Lavender Haze is the default. The interface is in English (UK), Simplified Chinese or Japanese; it follows the device until you pick one under Menu > Language.
 
 It's built with Flutter and made for my own use, so expect rough edges. It's still in development: public versions start at 0.2.5 (internally this was Toolbox 2.5.0, earlier builds went by Toolbox and Kronoblok).
 

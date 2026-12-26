@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../portable.dart' show describeError, refreshHomeWidget;
 import 'document.dart';
 import 'storage.dart';
+import '../../l10n/l10n.dart';
 
 class TodoController extends ChangeNotifier {
   TodoDocument document = TodoDocument.parse('');
@@ -67,7 +68,7 @@ class TodoController extends ChangeNotifier {
       changed = changed || error != null;
       error = null;
     } catch (e) {
-      final message = 'Cannot reload the file. ${describeError(e)}';
+      final message = tr.tasksCouldNotReloadTheFile(error: describeError(e));
       changed = error != message;
       error = message;
     } finally {

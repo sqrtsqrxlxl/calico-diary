@@ -1,5 +1,10 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import 'l10n/l10n.dart';
+
+export 'l10n/dates.dart';
+export 'l10n/l10n.dart';
+export 'l10n/material.dart';
 
 // ── Palettes ────────────────────────────────────────────────────────────────
 // Every screen draws from the current palette's few colours. The getters
@@ -10,8 +15,6 @@ import 'package:flutter/material.dart';
 class ToolboxPalette {
   const ToolboxPalette({
     required this.id,
-    required this.name,
-    required this.blurb,
     this.dark = false,
     required this.paper,
     required this.card,
@@ -38,8 +41,6 @@ class ToolboxPalette {
   /// mixed from them.
   factory ToolboxPalette.mix({
     required String id,
-    required String name,
-    required String blurb,
     bool dark = false,
     required Color paper,
     Color? card,
@@ -54,8 +55,6 @@ class ToolboxPalette {
     final tint = dark ? ink : primary;
     return ToolboxPalette(
       id: id,
-      name: name,
-      blurb: blurb,
       dark: dark,
       paper: paper,
       card: surface,
@@ -80,7 +79,50 @@ class ToolboxPalette {
     );
   }
 
-  final String id, name, blurb;
+  final String id;
+
+  /// Its name and what it looks like, for the theme picker.
+  String get label => switch (id) {
+    'lavender-haze' => tr.themeLavenderHaze,
+    'desert-rose' => tr.themeDesertRose,
+    'ocean-depths' => tr.themeOceanDepths,
+    'sunset-boulevard' => tr.themeSunsetBoulevard,
+    'forest-canopy' => tr.themeForestCanopy,
+    'modern-minimalist' => tr.themeModernMinimalist,
+    'golden-hour' => tr.themeGoldenHour,
+    'arctic-frost' => tr.themeArcticFrost,
+    'botanical-garden' => tr.themeBotanicalGarden,
+    'tech-innovation' => tr.themeTechInnovation,
+    'midnight-galaxy' => tr.themeMidnightGalaxy,
+    'pebble-paper' => tr.themePebblePaper,
+    'midnight-mocha' => tr.themeMidnightMocha,
+    'sage-notebook' => tr.themeSageNotebook,
+    'paper-ink' => tr.themePaperInk,
+    'citrus-grove' => tr.themeCitrusGrove,
+    'nordic-fjord' => tr.themeNordicFjord,
+    _ => id,
+  };
+
+  String get blurb => switch (id) {
+    'lavender-haze' => tr.themePaleLilacAndDeepVioletDreamy,
+    'desert-rose' => tr.themeDustyRoseAndBurgundySoftAnd,
+    'ocean-depths' => tr.themeCalmNavyAndTealSeriousFocused,
+    'sunset-boulevard' => tr.themeWarmOrangeAndSandEnergetic,
+    'forest-canopy' => tr.themeDeepGreensOnIvoryQuietEarthy,
+    'modern-minimalist' => tr.themeGreysOnlyVeryCleanLittlePersonality,
+    'golden-hour' => tr.themeMustardAndChocolateCosyAutumnal,
+    'arctic-frost' => tr.themeIcyBlueAndSteelCrispClinical,
+    'botanical-garden' => tr.themeFernMarigoldTerracottaLively,
+    'tech-innovation' => tr.themeDarkWithElectricBlueBoldTechy,
+    'midnight-galaxy' => tr.themeDeepPurpleDarkModeDramatic,
+    'pebble-paper' => tr.themeCreamInkAndAWarmClay,
+    'midnight-mocha' => tr.themeDesertRoseAfterDarkForNight,
+    'sage-notebook' => tr.themeSoftGreensLikeAPaperPlanner,
+    'paper-ink' => tr.themeBlackAndWhiteWithOneRed,
+    'citrus-grove' => tr.themeSunnyCreamAndOrangeCheerful,
+    'nordic-fjord' => tr.themeMistyBlueGreyAndSlateCool,
+    _ => '',
+  };
 
   /// Light text on dark surfaces.
   final bool dark;
@@ -159,8 +201,6 @@ class ToolboxPalette {
 /// The original Toolbox look, in pale lilac and deep violet. The default.
 const lavenderHaze = ToolboxPalette(
   id: 'lavender-haze',
-  name: 'Lavender Haze',
-  blurb: 'Pale lilac and deep violet. Dreamy, gentle.',
   paper: Color(0xfff8f6fc),
   card: Colors.white,
   sand: Color(0xffefeaf7),
@@ -184,8 +224,6 @@ const lavenderHaze = ToolboxPalette(
 
 const desertRose = ToolboxPalette(
   id: 'desert-rose',
-  name: 'Desert Rose',
-  blurb: 'Dusty rose and burgundy, soft and elegant.',
   paper: Color(0xfffdf8f6),
   card: Colors.white,
   sand: Color(0xfff6ece5),
@@ -213,8 +251,6 @@ final toolboxPalettes = <ToolboxPalette>[
   desertRose,
   ToolboxPalette.mix(
     id: 'ocean-depths',
-    name: 'Ocean Depths',
-    blurb: 'Calm navy and teal. Serious, focused.',
     paper: const Color(0xfff3f9f8),
     ink: const Color(0xff1a2332),
     primary: const Color(0xff1f3a4d),
@@ -223,8 +259,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'sunset-boulevard',
-    name: 'Sunset Boulevard',
-    blurb: 'Warm orange and sand. Energetic.',
     paper: const Color(0xfffff8f0),
     ink: const Color(0xff1f2f36),
     primary: const Color(0xff264653),
@@ -233,8 +267,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'forest-canopy',
-    name: 'Forest Canopy',
-    blurb: 'Deep greens on ivory. Quiet, earthy.',
     paper: const Color(0xfffaf9f6),
     ink: const Color(0xff1f2e1e),
     primary: const Color(0xff2d4a2b),
@@ -243,8 +275,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'modern-minimalist',
-    name: 'Modern Minimalist',
-    blurb: 'Greys only. Very clean, little personality.',
     paper: const Color(0xfffafafa),
     ink: const Color(0xff222b31),
     primary: const Color(0xff36454f),
@@ -253,8 +283,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'golden-hour',
-    name: 'Golden Hour',
-    blurb: 'Mustard and chocolate. Cosy, autumnal.',
     paper: const Color(0xfffbf6ee),
     ink: const Color(0xff33291f),
     primary: const Color(0xff4a403a),
@@ -263,8 +291,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'arctic-frost',
-    name: 'Arctic Frost',
-    blurb: 'Icy blue and steel. Crisp, clinical.',
     paper: const Color(0xfff6f8fb),
     ink: const Color(0xff1e2a3a),
     primary: const Color(0xff2f4b73),
@@ -273,8 +299,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'botanical-garden',
-    name: 'Botanical Garden',
-    blurb: 'Fern, marigold, terracotta. Lively.',
     paper: const Color(0xfff5f3ed),
     ink: const Color(0xff23362a),
     primary: const Color(0xff4a7c59),
@@ -283,8 +307,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'tech-innovation',
-    name: 'Tech Innovation',
-    blurb: 'Dark with electric blue. Bold, techy.',
     dark: true,
     paper: const Color(0xff141414),
     card: const Color(0xff1e1e1e),
@@ -295,8 +317,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'midnight-galaxy',
-    name: 'Midnight Galaxy',
-    blurb: 'Deep purple dark mode. Dramatic.',
     dark: true,
     paper: const Color(0xff1d1430),
     card: const Color(0xff2b1e3e),
@@ -307,8 +327,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'pebble-paper',
-    name: 'Pebble & Paper',
-    blurb: 'Cream, ink and a warm clay accent.',
     paper: const Color(0xfffffdf8),
     ink: const Color(0xff253530),
     primary: const Color(0xff29352f),
@@ -317,8 +335,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'midnight-mocha',
-    name: 'Midnight Mocha',
-    blurb: 'Desert Rose after dark, for night use.',
     dark: true,
     paper: const Color(0xff1a1618),
     card: const Color(0xff2a2427),
@@ -329,8 +345,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'sage-notebook',
-    name: 'Sage Notebook',
-    blurb: 'Soft greens, like a paper planner. Restful.',
     paper: const Color(0xfff7f8f3),
     ink: const Color(0xff2a3b2f),
     primary: const Color(0xff3e5a47),
@@ -339,8 +353,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'paper-ink',
-    name: 'Paper & Ink',
-    blurb: 'Black and white with one red accent.',
     paper: const Color(0xfffafaf7),
     ink: const Color(0xff1c1c1c),
     primary: const Color(0xff1c1c1c),
@@ -349,8 +361,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'citrus-grove',
-    name: 'Citrus Grove',
-    blurb: 'Sunny cream and orange. Cheerful.',
     paper: const Color(0xfffffbf2),
     ink: const Color(0xff2a3324),
     primary: const Color(0xff2f3b2a),
@@ -359,8 +369,6 @@ final toolboxPalettes = <ToolboxPalette>[
   ),
   ToolboxPalette.mix(
     id: 'nordic-fjord',
-    name: 'Nordic Fjord',
-    blurb: 'Misty blue-grey and slate. Cool, calm.',
     paper: const Color(0xfff4f7f8),
     ink: const Color(0xff1d2a30),
     primary: const Color(0xff22333b),
@@ -437,39 +445,6 @@ List<BoxShadow> get cardShadow => [
 
 const fontFamily = 'Nunito';
 
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-const longWeekdays = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
-
-/// "8 Dec", with the year when it is not [now]'s year.
-String shortDate(DateTime date, {DateTime? now}) {
-  final label = '${date.day} ${months[date.month - 1].substring(0, 3)}';
-  return date.year == (now ?? DateTime.now()).year
-      ? label
-      : '$label ${date.year}';
-}
-
 /// The one look shared by every app in the suite.
 ThemeData toolboxTheme({Color? primary}) {
   primary ??= burgundy;
@@ -511,6 +486,7 @@ ThemeData toolboxTheme({Color? primary}) {
     useMaterial3: true,
     colorScheme: scheme,
     fontFamily: fontFamily,
+    fontFamilyFallback: cjkFonts(),
   ).textTheme;
   TextStyle? weight(TextStyle? style, FontWeight w, {double? spacing}) =>
       style?.copyWith(
@@ -523,6 +499,7 @@ ThemeData toolboxTheme({Color? primary}) {
     colorScheme: scheme,
     scaffoldBackgroundColor: paper,
     fontFamily: fontFamily,
+    fontFamilyFallback: cjkFonts(),
     splashFactory: InkSparkle.splashFactory,
     textTheme: base.copyWith(
       displaySmall: weight(base.displaySmall, FontWeight.w800, spacing: -1),
@@ -554,6 +531,7 @@ ThemeData toolboxTheme({Color? primary}) {
       scrolledUnderElevation: 0,
       titleTextStyle: TextStyle(
         fontFamily: fontFamily,
+        fontFamilyFallback: cjkFonts(),
         fontSize: 24,
         fontWeight: FontWeight.w800,
         letterSpacing: -0.5,
@@ -566,6 +544,7 @@ ThemeData toolboxTheme({Color? primary}) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       titleTextStyle: TextStyle(
         fontFamily: fontFamily,
+        fontFamilyFallback: cjkFonts(),
         fontSize: 22,
         fontWeight: FontWeight.w800,
         letterSpacing: -0.4,
@@ -587,6 +566,7 @@ ThemeData toolboxTheme({Color? primary}) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       textStyle: TextStyle(
         fontFamily: fontFamily,
+        fontFamilyFallback: cjkFonts(),
         fontSize: 15,
         fontWeight: FontWeight.w600,
         color: ink,
@@ -603,8 +583,9 @@ ThemeData toolboxTheme({Color? primary}) {
         shape: pill,
         minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(horizontal: 22),
-        textStyle: const TextStyle(
+        textStyle: TextStyle(
           fontFamily: fontFamily,
+          fontFamilyFallback: cjkFonts(),
           fontSize: 15,
           fontWeight: FontWeight.w800,
         ),
@@ -616,8 +597,9 @@ ThemeData toolboxTheme({Color? primary}) {
         minimumSize: const Size(0, 44),
         side: BorderSide(color: sandDeep),
         foregroundColor: ink,
-        textStyle: const TextStyle(
+        textStyle: TextStyle(
           fontFamily: fontFamily,
+          fontFamilyFallback: cjkFonts(),
           fontSize: 14,
           fontWeight: FontWeight.w700,
         ),
@@ -627,8 +609,9 @@ ThemeData toolboxTheme({Color? primary}) {
       style: TextButton.styleFrom(
         shape: pill,
         foregroundColor: burgundy,
-        textStyle: const TextStyle(
+        textStyle: TextStyle(
           fontFamily: fontFamily,
+          fontFamilyFallback: cjkFonts(),
           fontSize: 14,
           fontWeight: FontWeight.w800,
         ),
@@ -645,6 +628,7 @@ ThemeData toolboxTheme({Color? primary}) {
       shape: StadiumBorder(),
       extendedTextStyle: TextStyle(
         fontFamily: fontFamily,
+        fontFamilyFallback: cjkFonts(),
         fontSize: 15,
         fontWeight: FontWeight.w800,
       ),
@@ -656,6 +640,7 @@ ThemeData toolboxTheme({Color? primary}) {
       selectedColor: roseWash,
       labelStyle: TextStyle(
         fontFamily: fontFamily,
+        fontFamilyFallback: cjkFonts(),
         fontSize: 13,
         fontWeight: FontWeight.w700,
         color: ink,
@@ -679,6 +664,7 @@ ThemeData toolboxTheme({Color? primary}) {
       actionTextColor: rose,
       contentTextStyle: TextStyle(
         fontFamily: fontFamily,
+        fontFamilyFallback: cjkFonts(),
         fontSize: 14,
         fontWeight: FontWeight.w600,
         color: onPrimary,
@@ -726,29 +712,6 @@ ThemeData toolboxTheme({Color? primary}) {
 }
 
 ThemeData get appTheme => toolboxTheme();
-
-/// The app counts weeks from Monday everywhere, so its calendars do too.
-class _MondayFirst extends DefaultMaterialLocalizations {
-  const _MondayFirst();
-  @override
-  int get firstDayOfWeekIndex => 1;
-}
-
-class _MondayFirstDelegate
-    extends LocalizationsDelegate<MaterialLocalizations> {
-  const _MondayFirstDelegate();
-  @override
-  bool isSupported(Locale locale) => true;
-  @override
-  Future<MaterialLocalizations> load(Locale locale) =>
-      SynchronousFuture<MaterialLocalizations>(const _MondayFirst());
-  @override
-  bool shouldReload(_MondayFirstDelegate old) => false;
-}
-
-const List<LocalizationsDelegate<dynamic>> toolboxLocalizations = [
-  _MondayFirstDelegate(),
-];
 
 // ── Shared pieces ───────────────────────────────────────────────────────────
 
@@ -821,7 +784,7 @@ class HomeButton extends StatelessWidget {
   final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) => PebbleButton(
-    tooltip: 'Home',
+    tooltip: tr.homeHome,
     onPressed: onPressed,
     icon: Icons.home_rounded,
   );
@@ -1072,7 +1035,7 @@ class _SearchFieldState extends State<SearchField> {
       suffixIcon: text.text.isEmpty
           ? null
           : IconButton(
-              tooltip: 'Clear search',
+              tooltip: tr.sharedClearSearch,
               icon: const Icon(Icons.close_rounded, size: 18),
               onPressed: () {
                 text.clear();
@@ -1167,7 +1130,10 @@ class ErrorBanner extends StatelessWidget {
           ),
         ),
         if (onAction != null)
-          TextButton(onPressed: onAction, child: Text(actionLabel ?? 'Retry')),
+          TextButton(
+            onPressed: onAction,
+            child: Text(actionLabel ?? tr.sharedRetry),
+          ),
       ],
     ),
   );

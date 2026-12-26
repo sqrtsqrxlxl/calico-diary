@@ -41,12 +41,13 @@ class DaymarkPickActivity : Activity() {
         val entries = try { DaymarkChoice.entries(this)?.let { DaymarkFile.active(it, today, zone) } ?: emptyList() }
             catch (_: Exception) { null }
         if (entries.isNullOrEmpty()) {
-            showNone(if (entries == null) CANNOT_READ else "No daymarks yet")
+            showNone(Words.text(this, if (entries == null) R.string.widgetCannotReadTheFileOpenCalico
+                else R.string.widgetNoDaymarksYet))
             return
         }
         val before = savedInstanceState?.getStringArrayList("chosen") ?: DaymarkChoice.get(this, widgetId)
         chosen.addAll(before.filter { id -> entries.any { it.id == id } })
-        showEntries(entries.map { it to it.count(today, zone, DaymarkChoice.unit(this)).text })
+        showEntries(entries.map { it to it.count(this, today, zone, DaymarkChoice.unit(this)).text })
     }
 
     override fun onSaveInstanceState(state: Bundle) {
@@ -106,17 +107,17 @@ class DaymarkPickActivity : Activity() {
     }
 
     private fun showNone(message: String) = actions(card(message),
-        button("Cancel", false) { finish() },
-        button("Open Daymark", true) {
+        button(Words.text(this, R.string.commonCancel), false) { finish() },
+        button(Words.text(this, R.string.widgetOpenDaymark), true) {
             startActivity(Widgets.openIntent(this, "choose").putExtra(ChronoReminder.EXTRA_OPEN, "daymark"))
             finish()
         })
 
     private fun showEntries(entries: List<Pair<DaymarkEntry, String>>) {
-        val card = card(if (several) "Choose daymarks" else "Choose a daymark")
+        val card = card(Words.text(this, if (several) R.string.widgetChooseDaymarks else R.string.widgetChooseADaymark))
         val options = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val redraw = mutableListOf<() -> Unit>()
-        val done = button(if (several) "Save" else "", true) { if (chosen.isNotEmpty()) save() }
+        val done = button(if (several) Words.text(this, R.string.commonSave) else "", true) { if (chosen.isNotEmpty()) save() }
         for ((entry, count) in entries) {
             val number = label("", 13f, 0xFFFFFFFF.toInt(), bold = true).apply { gravity = Gravity.CENTER }
             val row = LinearLayout(this).apply {
@@ -153,8 +154,8 @@ class DaymarkPickActivity : Activity() {
                     at >= 0 -> R.drawable.widget_check_on
                     else -> 0
                 })
-                row.contentDescription = listOfNotNull(entry.title, count, if (at < 0) null
-                    else if (several) "chosen, number ${at + 1}" else "chosen").joinToString(", ")
+                row.contentDescription = listOfNotNull(entry.title, count, if (several && at >= 0)
+                    Words.text(this, R.string.widgetSelectedPosition, "n" to at + 1) else null).joinToString(", ")
                 done.alpha = if (chosen.isEmpty()) .4f else 1f
                 done.isEnabled = chosen.isNotEmpty()
             }
@@ -169,7 +170,7 @@ class DaymarkPickActivity : Activity() {
         }
         scroll.addView(options)
         card.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
-        val cancel = button("Cancel", false) { finish() }
+        val cancel = button(Words.text(this, R.string.commonCancel), false) { finish() }
         if (several) actions(card, cancel, done) else actions(card, cancel)
     }
 }

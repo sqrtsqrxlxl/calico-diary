@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/make_android_strings.py from lib/l10n. Change the text there. -->
+<resources>
+    <string name="language" formatted="false">zh</string>
+    <string name="widget_description" formatted="false">在「我的一天」或 Plain Tasks 文件夹里勾选、添加任务，或查看 MochaList。</string>
+    <string name="daymark_widget_description" formatted="false">显示指定日期与今天相差的天数。</string>
+    <string name="daymark_list_widget_description" formatted="false">按选定顺序显示多条记录。</string>
+    <string name="meigen_widget_description" formatted="false">随机显示一条名言。</string>
+    <string name="commonAdd" formatted="false">添加</string>
+    <string name="commonCancel" formatted="false">取消</string>
+    <string name="commonClose" formatted="false">关闭</string>
+    <string name="commonSave" formatted="false">保存</string>
+    <string name="commonToday" formatted="false">今天</string>
+    <string name="daymarkDay1" formatted="false">第 1 天</string>
+    <string name="daymarkDaysAgo" formatted="false">{n} 天前</string>
+    <string name="daymarkDaysLeft" formatted="false">还有 {n} 天</string>
+    <string name="daymarkIncludingToday" formatted="false">含今天共 {n} 天</string>
+    <string name="daymarkNoRecordYet" formatted="false">尚未记录</string>
+    <string name="daymarkOrdinal" formatted="false">第 {n} 天</string>
+    <string name="daymarkTodayOne" formatted="false">今天 · 第 1 天</string>
+    <string name="daymarkWidgetList" formatted="false">Daymark 列表</string>
+    <string name="reminderChannel" formatted="false">Kronoblok 提醒</string>
+    <string name="mediaInProgress" formatted="false">进行中</string>
+    <string name="mediaWishList" formatted="false">心愿单</string>
+    <string name="reminderBody" formatted="false">请补记 {time} 以来的活动。</string>
+    <string name="reminderChannelBody" formatted="false">定时提醒你记录日程。</string>
+    <string name="reminderTitle" formatted="false">Kronoblok 记录提醒</string>
+    <string name="tasksMarkDone" formatted="false">标为完成</string>
+    <string name="tasksMyDay" formatted="false">我的一天</string>
+    <string name="widgetAListOrAFolderInside" formatted="false">清单或其中的文件夹</string>
+    <string name="widgetAddATask" formatted="false">添加任务</string>
+    <string name="widgetAddTo" formatted="false">添加到「{folder}」</string>
+    <string name="widgetAllDone" formatted="false">全部完成 ✓</string>
+    <string name="widgetCannotReadTheFileOpenCalico" formatted="false">无法读取文件。请打开 calico 检查。</string>
+    <string name="widgetChooseADaymark" formatted="false">选择一条记录</string>
+    <string name="widgetChooseAnotherDaymark" formatted="false">改选其他记录</string>
+    <string name="widgetChooseDaymarks" formatted="false">选择记录</string>
+    <string name="widgetChooseFolder" formatted="false">选择清单或文件夹</string>
+    <string name="widgetChooseOtherDaymarks" formatted="false">重新选择记录</string>
+    <string name="widgetCouldNotAddTheTaskOpen" formatted="false">未能添加任务。请打开 calico 检查文件。</string>
+    <string name="widgetCouldNotRemove" formatted="false">无法移除「{name}」</string>
+    <string name="widgetDataFolderUnavailable" formatted="false">数据文件夹不可用</string>
+    <string name="widgetDayAgo" formatted="false">天前</string>
+    <string name="widgetDayLeft" formatted="false">天后</string>
+    <string name="widgetDaysAgo" formatted="false">天前</string>
+    <string name="widgetDaysLeft" formatted="false">天后</string>
+    <string name="widgetFolderIsNotEmpty" formatted="false">文件夹不为空</string>
+    <string name="widgetFolderPickerAlreadyOpen" formatted="false">文件夹选择窗口已打开</string>
+    <string name="widgetInternalStorage" formatted="false">内部存储/</string>
+    <string name="widgetMochaListFileNotFound" formatted="false">找不到 MochaList 文件。</string>
+    <string name="widgetNewTask" formatted="false">新任务</string>
+    <string name="widgetNoDaymarksYet" formatted="false">还没有记录</string>
+    <string name="widgetNoQuotesYetTheFirstLine" formatted="false">暂无名言</string>
+    <string name="widgetNoTasksYet" formatted="false">暂无任务</string>
+    <string name="widgetNothingInProgressOrOnThe" formatted="false">暂无进行中或想看的作品</string>
+    <string name="widgetNothingInYetTapToAdd" formatted="false">「{name}」中暂无任务。点 + 添加。</string>
+    <string name="widgetOpenCalico" formatted="false">打开 calico</string>
+    <string name="widgetOpenDaymark" formatted="false">打开 Daymark</string>
+    <string name="widgetOpenMochaListInCalicoOnceTo" formatted="false">请先打开一次 MochaList。</string>
+    <string name="widgetOpenPlainTasksInCalicoOnce" formatted="false">请先打开一次 Plain Tasks。</string>
+    <string name="widgetOutOf5Stars" formatted="false">评分 {rating} 星，满分 5 星</string>
+    <string name="widgetPicturePickerAlreadyOpen" formatted="false">图片选择窗口已打开</string>
+    <string name="widgetSelectedPosition" formatted="false">已选，第 {n} 项</string>
+    <string name="widgetSetup" formatted="false">请在 calico 中选择数据文件夹。</string>
+    <string name="widgetShowOnTheWidget" formatted="false">在小组件中显示</string>
+    <string name="widgetTasksFileNotFound" formatted="false">找不到任务文件。</string>
+    <string name="widgetTasksFirstOpen" formatted="false">请先在 calico 里打开一次 Plain Tasks。</string>
+    <string name="widgetThatPictureCouldNotBeRead" formatted="false">无法读取这张图片。</string>
+    <string name="widgetThatPictureIsTooLarge" formatted="false">图片过大。</string>
+    <string name="widgetTheTasksFileCouldNotBe" formatted="false">无法读取任务文件。请打开 calico 检查。</string>
+    <string name="widgetThisFileHasNoListsYet" formatted="false">此文件中没有清单。</string>
+    <string name="widgetWhatNeedsDoing" formatted="false">任务名称</string>
+    <string name="widgetYourListIsEmpty" formatted="false">空清单</string>
+</resources>

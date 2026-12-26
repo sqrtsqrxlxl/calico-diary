@@ -107,7 +107,7 @@ class _MeigenHomeState extends State<MeigenHome>
       refusal = e.message;
     } catch (e) {
       // The words stay in the field and no wait has started.
-      refusal = '${describeError(e)} Your line was not saved.';
+      refusal = tr.meigenYourLineWasnTSaved(error: describeError(e));
     } finally {
       saving = false;
       _repaint();
@@ -128,7 +128,10 @@ class _MeigenHomeState extends State<MeigenHome>
       onRetry: refresh,
       actions: [
         MoreButton(
-          items: [('Data folder', widget.onDataFolder), ('Reload', refresh)],
+          items: [
+            (tr.commonDataFolder, widget.onDataFolder),
+            (tr.commonReload, refresh),
+          ],
         ),
       ],
       child: ListView(
@@ -155,7 +158,7 @@ class _MeigenHomeState extends State<MeigenHome>
                   Row(
                     children: [
                       IconButton(
-                        tooltip: 'Emoji, colour and pattern',
+                        tooltip: tr.meigenLook,
                         isSelected: styling,
                         style: IconButton.styleFrom(
                           backgroundColor: colours.wash,
@@ -167,7 +170,7 @@ class _MeigenHomeState extends State<MeigenHome>
                       const Spacer(),
                       FilledButton(
                         onPressed: saving || !eligible ? null : _submit,
-                        child: const Text('Publish quote'),
+                        child: Text(tr.meigenPublish),
                       ),
                     ],
                   ),
@@ -191,7 +194,7 @@ class _MeigenHomeState extends State<MeigenHome>
               color: roseWash,
               shadow: false,
               child: Text(
-                'Open Meigen again to write another line.',
+                tr.meigenReopenMeigenToWriteYourNext,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -214,6 +217,7 @@ class _MeigenHomeState extends State<MeigenHome>
                     Text(
                       line.text,
                       style: TextStyle(
+                        fontFamilyFallback: cjkFonts(line.text),
                         fontSize: 23,
                         height: 1.35,
                         fontWeight: FontWeight.w700,
@@ -223,7 +227,10 @@ class _MeigenHomeState extends State<MeigenHome>
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '${plainDate(line.day)}, ${line.time}',
+                      tr.daymarkTime(
+                        date: plainDate(line.day),
+                        time: line.time,
+                      ),
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
@@ -307,14 +314,14 @@ class StyleFields extends StatelessWidget {
               onChanged(LineStyle(emoji: next, color: color, pattern: pattern)),
         ),
         const SizedBox(height: 24),
-        const FieldLabel('Colour'),
+        FieldLabel(tr.commonColour),
         ColorField(
           value: color,
           onChanged: (next) =>
               onChanged(LineStyle(emoji: emoji, color: next, pattern: pattern)),
         ),
         const SizedBox(height: 24),
-        const FieldLabel('Pattern'),
+        FieldLabel(tr.meigenPattern),
         PatternField(
           value: pattern,
           color: color,
@@ -339,10 +346,11 @@ class _Waiting extends StatelessWidget {
     final seconds = (unlocks.difference(now).inMilliseconds / 1000).ceil();
     final wall = controller.clock.local(unlocks);
     final days = daysBetween(controller.clock.today(), dayOf(wall));
-    final day = switch (days) {
-      0 => '',
-      1 => 'tomorrow ',
-      _ => '${plainDate(dayOf(wall))} ',
+    final time = clockLabel(wall);
+    final next = switch (days) {
+      0 => tr.nextLineToday(time: time),
+      1 => tr.nextLineTomorrow(time: time),
+      _ => tr.meigenNextDated(date: plainDate(dayOf(wall)), time: time),
     };
     return Padding(
       padding: EdgeInsets.only(top: spaced ? 12 : 0),
@@ -371,8 +379,7 @@ class _Waiting extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Next line $day'
-                    'at ${clockLabel(wall)}',
+                    next,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -430,7 +437,7 @@ class LineField extends StatelessWidget {
     }
     final text = next.text.trim();
     if (text.contains(_break)) {
-      onRefused('Keep it to one line. The paste had several.');
+      onRefused(tr.meigenKeepItToOneLineThe);
       return old;
     }
     if (error != null) onRefused(null);
@@ -451,13 +458,14 @@ class LineField extends StatelessWidget {
     textCapitalization: TextCapitalization.sentences,
     inputFormatters: [TextInputFormatter.withFunction(_format)],
     onEditingComplete: onSubmitted,
-    style: const TextStyle(
+    style: TextStyle(
+      fontFamilyFallback: cjkFonts(controller.text),
       fontSize: 22,
       height: 1.35,
       fontWeight: FontWeight.w700,
     ),
     decoration: InputDecoration(
-      hintText: 'One line',
+      hintText: tr.meigenOneLine,
       errorText: error,
       errorMaxLines: 4,
     ),
@@ -509,8 +517,8 @@ class _LineEditorState extends State<_LineEditor> {
   Future<void> _delete() async {
     if (await confirmDelete(
           context,
-          title: 'Delete line?',
-          detail: 'This cannot be undone.',
+          title: tr.meigenDeleteLine,
+          detail: tr.commonThisCannotBeUndone,
         ) &&
         mounted) {
       await _run(() => widget.controller.remove(widget.line.id));
@@ -520,7 +528,7 @@ class _LineEditorState extends State<_LineEditor> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(
-      '${plainDate(widget.line.day)}, ${widget.line.time}',
+      tr.daymarkTime(date: plainDate(widget.line.day), time: widget.line.time),
       style: const TextStyle(fontSize: 18),
     ),
     content: SizedBox(
@@ -560,19 +568,19 @@ class _LineEditorState extends State<_LineEditor> {
     actions: [
       TextButton(
         onPressed: saving ? null : _delete,
-        child: Text('Delete', style: TextStyle(color: danger)),
+        child: Text(tr.commonDelete, style: TextStyle(color: danger)),
       ),
       Wrap(
         alignment: WrapAlignment.end,
         children: [
           TextButton(
             onPressed: saving ? null : () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(tr.commonCancel),
           ),
           const SizedBox(width: 8),
           FilledButton(
             onPressed: saving ? null : _save,
-            child: const Text('Save'),
+            child: Text(tr.commonSave),
           ),
         ],
       ),

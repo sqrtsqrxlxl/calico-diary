@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'model.dart';
 import 'portable.dart';
+import 'l10n/l10n.dart';
 export 'portable.dart'
     show DataChanged, DataFile, DataDirectory, DiskDirectory, storageChannel;
 
@@ -70,9 +71,7 @@ class Journal extends ChangeNotifier {
         JournalEvent.decode(event.encode(), event.filename),
       ]);
     } catch (_) {
-      throw const FormatException(
-        'Cannot read the Kronoblok database. The file has been preserved.',
-      );
+      throw FormatException(tr.fileCannotReadTheKronoblokDatabaseThe);
     }
   }
 
@@ -95,9 +94,7 @@ class Journal extends ChangeNotifier {
     if (value['schema'] != 2 ||
         value['app'] != 'kronoblok' ||
         value['storage'] != 'monthly') {
-      throw const FormatException(
-        'Unsupported Kronoblok format. The files have been preserved.',
-      );
+      throw FormatException(tr.fileUnsupportedKronoblokFormatTheFilesHave);
     }
     return decode(
       jsonEncode({...value, 'schema': 1, 'slots': <String, String>{}}),
@@ -125,9 +122,7 @@ class Journal extends ChangeNotifier {
         jsonEncode({...value, 'app': 'kronoblok', 'tags': <Object>[]}),
       );
     } catch (_) {
-      throw FormatException(
-        'Cannot read Kronoblok month $month. The file has been preserved.',
-      );
+      throw FormatException(tr.fileCannotReadKronoblokDataForThe(month: month));
     }
   }
 
@@ -138,9 +133,7 @@ class Journal extends ChangeNotifier {
       final folder = entries.where((entry) => entry.name == part).firstOrNull;
       if (folder == null) return [];
       if (!folder.isDirectory) {
-        throw const FileSystemException(
-          'The monthly data path is not a folder.',
-        );
+        throw FileSystemException(tr.fileTheMonthlyDataPathIsNot);
       }
       parentPath = folder.path;
     }
@@ -177,9 +170,7 @@ class Journal extends ChangeNotifier {
         throw const DataChanged();
       }
     } else if ((await _months()).isNotEmpty) {
-      throw const FileSystemException(
-        'Monthly history exists but its settings file is missing. Restore the settings file first.',
-      );
+      throw FileSystemException(tr.fileMonthlyHistoryExistsButItsSettings);
     }
     final grouped = <String, Map<String, String>>{};
     for (final entry in original.slots.entries) {
@@ -223,9 +214,7 @@ class Journal extends ChangeNotifier {
     _metadataState(metadata);
     final months = await _months();
     if (_monthSources.keys.any((month) => !months.contains(month))) {
-      throw const FileSystemException(
-        'A monthly history file is missing. Restore it before continuing.',
-      );
+      throw FileSystemException(tr.fileAMonthlyHistoryFileIsMissing);
     }
     final sources = <String, String>{};
     for (final month in months) {
@@ -266,13 +255,11 @@ class Journal extends ChangeNotifier {
       return;
     }
     if (!createIfMissing) {
-      throw const FileSystemException(
-        'Your data file is missing. Choose its folder again.',
-      );
+      throw FileSystemException(tr.fileYourDataFileIsMissingChoose);
     }
     final seeded = initial ?? JournalState([]);
     if (initial == null) {
-      for (final tag in presets['Everyday']!) {
+      for (final tag in presetTags('Everyday')) {
         seeded.tags[tag.id] = tag;
       }
     }
@@ -283,14 +270,14 @@ class Journal extends ChangeNotifier {
   Future<void> refresh() => _serial(() async {
     final next = await file.read();
     if (next == null) {
-      throw const FileSystemException('Your data file is missing.');
+      throw FileSystemException(tr.fileYourDataFileIsMissing);
     }
     await _loadMonthly(next);
   });
 
   Future<void> _commit(List<Change> changes) async {
     if (changes.isEmpty) return;
-    if (_source == null) throw StateError('Open a database first.');
+    if (_source == null) throw StateError(tr.fileOpenADataFileFirst);
     if (await file.read() != _source) throw const DataChanged();
     final clock = max(
       DateTime.now().toUtc().microsecondsSinceEpoch,
@@ -320,7 +307,7 @@ class Journal extends ChangeNotifier {
     if (changes.any(
       (change) => change.kind != 'slot' || !change.key.startsWith('$month-'),
     )) {
-      throw StateError('An activity edit must stay within one month.');
+      throw StateError(tr.fileAnActivityEditMustStayWithin);
     }
     final previous = _monthSources[month];
     final slots = previous == null
@@ -376,7 +363,7 @@ class Journal extends ChangeNotifier {
       _serial(() => _commit([Change('tag', tag.id, tag.toJson())]));
   Future<void> addPreset(String name) => _serial(
     () => _commit(
-      presets[name]!
+      presetTags(name)
           .where((tag) => !state.tags.containsKey(tag.id))
           .map((tag) => Change('tag', tag.id, tag.toJson()))
           .toList(),

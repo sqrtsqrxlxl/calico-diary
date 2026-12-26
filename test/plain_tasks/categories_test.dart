@@ -26,7 +26,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('task-section')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Add folder in Home').last);
+      await tester.tap(find.byTooltip('Add folder in “Home”').last);
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('category-name')),
@@ -103,7 +103,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Your lists'), findsOneWidget);
       expect(find.text('YOUR LISTS'), findsNothing);
-      await tester.tap(find.byTooltip('Add folder in Home'));
+      await tester.tap(find.byTooltip('Add folder in “Home”'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('category-name')),
@@ -111,7 +111,7 @@ void main() {
       );
       await tester.tap(find.text('Create'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Add subfolder in Errands'));
+      await tester.tap(find.byTooltip('Add subfolder in “Errands”'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('category-name')),

@@ -53,7 +53,7 @@
             android:layout_height="36dp"
             android:layout_marginEnd="4dp"
             android:background="@drawable/widget_round_button"
-            android:contentDescription="Add a task"
+            android:contentDescription="@string/widgetAddATask"
             android:padding="7dp"
             android:src="@drawable/widget_add" />
 
@@ -61,7 +61,7 @@
             android:id="@+id/widget_open"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:contentDescription="Open calico"
+            android:contentDescription="@string/widgetOpenCalico"
             android:padding="8dp"
             android:src="@drawable/widget_home" />
     </LinearLayout>
@@ -84,16 +84,17 @@
             android:ellipsize="end"
             android:maxWidth="230dp"
             android:maxLines="1"
-            android:text="My Day"
+            android:text="@string/tasksMyDay"
             android:textColor="#FF3B2F5C"
             android:textSize="20sp"
             android:textStyle="bold" />
 
         <ImageView
+            android:id="@+id/widget_folder_chevron"
             android:layout_width="18dp"
             android:layout_height="18dp"
             android:layout_marginStart="4dp"
-            android:contentDescription="Choose a list or folder"
+            android:contentDescription="@string/widgetChooseFolder"
             android:src="@drawable/widget_chevron" />
     </LinearLayout>
 
@@ -117,7 +118,7 @@
             android:layout_height="match_parent"
             android:gravity="center"
             android:padding="16dp"
-            android:text="Open calico and choose your data folder to see your lists here."
+            android:text="@string/widgetSetup"
             android:textColor="#FF7D7491"
             android:textSize="13sp" />
     </FrameLayout>

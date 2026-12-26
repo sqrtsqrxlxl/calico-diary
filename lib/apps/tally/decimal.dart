@@ -1,3 +1,5 @@
+import '../../l10n/l10n.dart';
+
 /// An exact decimal number, so that adding 0.1 ten times makes 1.
 class Decimal implements Comparable<Decimal> {
   factory Decimal(BigInt units, int places) {
@@ -23,7 +25,7 @@ class Decimal implements Comparable<Decimal> {
     ).firstMatch(text.trim());
     final whole = match?[2] ?? '', part = match?[3] ?? '';
     if (match == null || (whole.isEmpty && part.isEmpty)) {
-      throw const FormatException('Enter a number, such as 2 or 0.5.');
+      throw FormatException(tr.tallyEnterANumberSuchAs2);
     }
     final units = BigInt.parse('$whole$part');
     return Decimal(

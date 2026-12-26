@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
+import '../../l10n/l10n.dart';
 
 class FileChanged implements Exception {
   const FileChanged();
   @override
-  String toString() =>
-      'The file changed outside the app. Reload it before making this change.';
+  String toString() => tr.tasksTheFileChangedOutsideTheApp;
 }
 
 abstract class TextStore {

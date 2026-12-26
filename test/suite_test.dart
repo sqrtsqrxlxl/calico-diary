@@ -118,7 +118,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Kronoblok'));
     await tester.pumpAndSettle();
-    expect(find.text('4h'), findsOneWidget);
+    expect(find.text('4 h'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 400));
