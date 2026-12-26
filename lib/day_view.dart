@@ -142,7 +142,10 @@ class _DayViewState extends State<DayView> {
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, timelineBounds) {
-                        rowHeight = wide
+                        // A phone on its side is wide too, but too low for the
+                        // whole day at a size that can be read and tapped.
+                        rowHeight =
+                            wide && MediaQuery.sizeOf(context).height >= 600
                             ? (timelineBounds.maxHeight / 24).clamp(18.0, 36.0)
                             : (timelineBounds.maxHeight / 24).clamp(40.0, 48.0);
                         return Scrollbar(
@@ -163,13 +166,16 @@ class _DayViewState extends State<DayView> {
                                         children: [
                                           SizedBox(
                                             width: 22,
-                                            child: Text(
-                                              '$hour',
-                                              textAlign: TextAlign.right,
-                                              style: TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: muted,
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerRight,
+                                              child: Text(
+                                                '$hour',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: muted,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -438,6 +444,8 @@ class _DayViewState extends State<DayView> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11.5,
+                        // Fits the lowest rows without being cut off.
+                        height: 1.1,
                         color: foreground,
                         fontWeight: FontWeight.w700,
                       ),

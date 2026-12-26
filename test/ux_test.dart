@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:calico/app.dart';
@@ -83,6 +84,72 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     workspace.dispose();
+  });
+
+  testWidgets('hours and filters stay whole at the largest text size', (
+    tester,
+  ) async {
+    phone(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final journal = Journal(
+      file: DataFile(MemoryDirectory(), 'kronoblok.json'),
+    );
+    await journal.initialize();
+    await tester.pumpWidget(KronoblokApp(journal: journal));
+    await tester.pumpAndSettle();
+    final hour = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.byKey(const ValueKey('hour-row-23')),
+        matching: find.text('23', findRichText: true),
+      ),
+    );
+    // On one line, not broken into "2" and "3".
+    expect(hour.size.width, greaterThan(hour.size.height / 2));
+    await tester.pumpWidget(const SizedBox());
+    journal.dispose();
+
+    final root = MemoryDirectory();
+    root.files['tasks.txt'] = '<Todo-List>\n\nA\n\n[] x\n\n---\n\nB\n\n[] y\n';
+    final workspace = AppWorkspace();
+    await workspace.use(root);
+    await tester.pumpWidget(ToolboxApp(workspace: workspace));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Plain Tasks'));
+    await tester.pumpAndSettle();
+    final row = find.byKey(const ValueKey('list-filter'));
+    final label = find.descendant(of: row, matching: find.text('All lists'));
+    expect(
+      tester.getSize(row).height,
+      greaterThan(tester.getSize(label).height + 8),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Home'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpWidget(const SizedBox());
+    workspace.dispose();
+  });
+
+  testWidgets('a phone on its side keeps rows that can be read and tapped', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(914, 411);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final journal = Journal(
+      file: DataFile(MemoryDirectory(), 'kronoblok.json'),
+    );
+    await journal.initialize();
+    await tester.pumpWidget(KronoblokApp(journal: journal));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(find.byKey(const ValueKey('hour-row-9'))).height,
+      greaterThanOrEqualTo(40),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    journal.dispose();
   });
 
   testWidgets(

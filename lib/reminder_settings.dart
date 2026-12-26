@@ -122,7 +122,10 @@ class _KronoblokSettingsState extends State<KronoblokSettings>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  MergeSemantics(
+                  SwitchRow(
+                    onTap: current == null
+                        ? null
+                        : () => _run(() => reminders.set(on ? 0 : minutes)),
                     child: Row(
                       children: [
                         Expanded(

@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:calico/portable.dart';
 import 'package:calico/model.dart';
 import 'package:calico/storage.dart';
 import 'package:calico/workspace.dart';
@@ -280,5 +282,32 @@ void scanTests() {
       contains('Time/kronoblok.months/2026-12.json'),
     );
     workspace.dispose();
+  });
+
+  test('Android reads every month in one request', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(storageChannel, (call) async {
+      calls.add(call);
+      final names = (call.arguments as Map)['names'] as List;
+      if (names.contains('bad.json')) throw PlatformException(code: 'ENCODING');
+      return [for (final name in names) name == 'gone.json' ? null : '<$name>'];
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(storageChannel, null));
+    final folder = AndroidDirectory('content://tree', 'Test');
+    expect(await folder.readAll('K/k.months', ['a.json', 'gone.json']), [
+      '<a.json>',
+      null,
+    ]);
+    expect(calls.single.method, 'readFiles');
+    expect(await folder.readAll('K/k.months', []), isEmpty);
+    expect(calls, hasLength(1));
+    await expectLater(
+      folder.readAll('K/k.months', ['bad.json']),
+      throwsFormatException,
+    );
+    await expectLater(folder.readAll('K', ['../x']), throwsA(anything));
   });
 }

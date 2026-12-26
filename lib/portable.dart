@@ -93,6 +93,12 @@ abstract class DataDirectory {
   String get label;
   Future<List<DataEntry>> list([String path = '']);
   Future<String?> read(String path);
+
+  /// The files called [names] in [folder], in the same order, with null for
+  /// one that is missing.
+  Future<List<String?>> readAll(String folder, List<String> names) async => [
+    for (final name in names) await read('$folder/$name'),
+  ];
   Future<void> write(String path, String contents, {required String? expected});
 
   /// A picture's bytes, or null when it is missing.
@@ -272,6 +278,26 @@ class AndroidDirectory extends DataDirectory {
         'uri': location,
         'path': path,
       });
+    } on PlatformException catch (error) {
+      if (error.code != 'ENCODING') rethrow;
+      throw FormatException(tr.fileTheFileIsNotInA);
+    }
+  }
+
+  /// Looks through the folder once for all of them. Finding each file anew
+  /// makes a long history take many seconds to open.
+  @override
+  Future<List<String?>> readAll(String folder, List<String> names) async {
+    if (names.isEmpty) return [];
+    for (final name in names) {
+      validateDataPath('$folder/$name');
+    }
+    try {
+      final contents = await storageChannel.invokeListMethod<String?>(
+        'readFiles',
+        {'uri': location, 'path': folder, 'names': names},
+      );
+      return contents!;
     } on PlatformException catch (error) {
       if (error.code != 'ENCODING') rethrow;
       throw FormatException(tr.fileTheFileIsNotInA);

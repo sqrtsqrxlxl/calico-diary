@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import 'l10n/l10n.dart';
@@ -1135,6 +1137,27 @@ class ErrorBanner extends StatelessWidget {
             child: Text(actionLabel ?? tr.sharedRetry),
           ),
       ],
+    ),
+  );
+}
+
+/// The height of a row of filter chips: enough for large text too.
+double chipRowHeight(BuildContext context) =>
+    max(40, MediaQuery.textScalerOf(context).scale(13.5) * 1.4 + 18);
+
+/// A switch with its label: a tap anywhere on the row turns it on or off, and
+/// a screen reader takes the two as one control.
+class SwitchRow extends StatelessWidget {
+  const SwitchRow({super.key, required this.onTap, required this.child});
+  final VoidCallback? onTap;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: onTap,
+      child: child,
     ),
   );
 }
