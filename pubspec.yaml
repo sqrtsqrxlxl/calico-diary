@@ -1,7 +1,7 @@
 name: calico
 description: calico, a local-first personal app with time tracking, tasks, and MochaList.
 publish_to: none
-version: 0.5.0+21
+version: 0.5.1+22
 
 environment:
   sdk: ^3.12.2
@@ -25,7 +25,9 @@ flutter:
   assets:
     - assets/fonts/Calico-Rounded-OFL.txt
     - assets/plain_tasks/scratchpad.txt
+    - assets/fonts/Montserrat-OFL.txt
     - assets/weekend/weekend-update.en-GB.json
+    - assets/weekend/look/
   fonts:
     - family: Nunito
       fonts:
@@ -38,6 +40,16 @@ flutter:
         - asset: assets/fonts/Nunito-700.ttf
           weight: 700
         - asset: assets/fonts/Nunito-800.ttf
+          weight: 800
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat-500.ttf
+          weight: 500
+        - asset: assets/fonts/Montserrat-600.ttf
+          weight: 600
+        - asset: assets/fonts/Montserrat-700.ttf
+          weight: 700
+        - asset: assets/fonts/Montserrat-800.ttf
           weight: 800
     - family: Calico Rounded SC
       fonts:

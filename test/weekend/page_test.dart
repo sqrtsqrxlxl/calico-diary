@@ -7,6 +7,7 @@ import 'package:calico/suite.dart';
 import 'package:calico/theme.dart';
 import 'package:calico/weekend/desk.dart';
 import 'package:calico/weekend/issue.dart';
+import 'package:calico/weekend/pack.dart';
 import 'package:calico/weekend/view.dart';
 import 'package:calico/workspace.dart';
 import 'package:flutter/material.dart';
@@ -33,6 +34,18 @@ Future<void> loadFonts() async {
     for (final file in Directory('assets/fonts').listSync().whereType<File>())
       if (file.uri.pathSegments.last.startsWith('Nunito-')) file,
   ]);
+  await load('Montserrat', [
+    for (final file in Directory('assets/fonts').listSync().whereType<File>())
+      if (file.path.contains('Montserrat-') && file.path.endsWith('.ttf')) file,
+  ]);
+  // Not in the app: these are on the computer or phone.
+  for (final (name, file) in const [
+    ('Yu Gothic UI', 'YuGothB.ttc'),
+    ('Microsoft YaHei UI', 'msyhbd.ttc'),
+  ]) {
+    final font = File('C:/Windows/Fonts/$file');
+    if (shots != null && font.existsSync()) await load(name, [font]);
+  }
   final icons = File(
     '${Platform.environment['FLUTTER_ROOT']}'
     '/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
@@ -106,6 +119,14 @@ List<Issue> sample(DateTime now) {
         'meigen_last',
         'On 1 December, “Last one” returned for two encores.',
       ),
+      told(
+        'meigen_repeat',
+        '“何事も、なるようになる。” ran on 3 separate days. It has been picked up for syndication.',
+      ),
+      told(
+        'task_moves',
+        'This week “打扫房间 No. 2” made 5 moves. None was the finishing move.',
+      ),
     ]),
     issue(week(4), [
       told(
@@ -129,12 +150,81 @@ void main() {
     );
   });
 
-  test('the headline is the first sentence, whatever it quotes', () {
-    expect(splitLead('“Ask Dr. Who” moved. Twice.'), (
+  test('the hook is the first sentence, whatever it quotes', () {
+    expect(splitHook('“Ask Dr. Who” moved. Twice.'), (
       '“Ask Dr. Who” moved.',
       'Twice.',
     ));
-    expect(splitLead('Only 4.5 stars'), ('Only 4.5 stars', ''));
+    expect(splitHook('Only 4.5 stars'), ('Only 4.5 stars', ''));
+    expect(splitHook('Correction. “A. B.” is back. Again.'), (
+      'Correction. “A. B.” is back.',
+      'Again.',
+    ));
+    // A saved line is printed word for word, stray quotation marks and all.
+    expect(splitHook('“Well. “No. Why” ran on 3 days. Twice.'), (
+      '“Well. “No. Why” ran on 3 days.',
+      'Twice.',
+    ));
+    expect(splitHook('“So.” Yes. No” ran on 3 days. Twice.'), (
+      '“So.” Yes. No” ran on 3 days.',
+      'Twice.',
+    ));
+  });
+
+  test('figures stand out, but not those in names, dates and times', () {
+    List<String> figures(String hook) => [
+      for (final (part, strong) in emphasise(hook))
+        if (strong) part,
+    ];
+    expect(figures('“Read 12 books” has moved 6 times.'), ['6']);
+    expect(figures('12 December has 4 occasions booked.'), ['4']);
+    expect(figures('At 22:30 on 6 days, the diary says “x”.'), ['6']);
+    expect(figures('Dropped, 4.25 to 3.5.'), ['4.25', '3.5']);
+    expect(figures('The delivery was -3.'), ['-3']);
+    expect(figures('“Tea” rose twelve times in succession.'), ['twelve times']);
+  });
+
+  test('every line of the pack is only split, never reworded', () {
+    final pack = CopyPack.decode(
+      File('assets/weekend/weekend-update.en-GB.json').readAsStringSync(),
+    );
+    const names = {'title', 'tag', 'counter', 'quote'};
+    const words = {
+      'date': '3 December',
+      'weekday': 'Wednesday',
+      'time': '22:30',
+    };
+    var lines = 0;
+    for (final MapEntry(key: set, value: variants) in pack.sets.entries) {
+      for (final variant in variants) {
+        final fields = {
+          for (final field in names) field: '“Dr. 7? No. 8! 日本。”',
+          ...words,
+          for (final m in RegExp(r'\{(\w+)\}').allMatches(variant.text))
+            if (!names.contains(m[1]) && !words.containsKey(m[1])) m[1]!: '42',
+        };
+        final text = fill(variant.text, fields)!;
+        final (hook, punch) = splitHook(text);
+        expect(punch.isEmpty ? hook : '$hook $punch', text);
+        expect(emphasise(hook).map((part) => part.$1).join(), hook);
+        for (final (part, strong) in emphasise(hook)) {
+          if (strong) {
+            expect(
+              ['42', '24', '100', '99', 'twelve times', 'three times'],
+              contains(part),
+              reason: '$set: $text',
+            );
+          }
+        }
+        expect(
+          RegExp('“').allMatches(hook).length,
+          RegExp('”').allMatches(hook).length,
+          reason: text,
+        );
+        lines++;
+      }
+    }
+    expect(lines, greaterThan(150));
   });
 
   testWidgets('nothing begins until the newspaper is opened', (tester) async {
@@ -147,7 +237,8 @@ void main() {
     expect(root.files, hasLength(1));
     await tester.tap(find.byTooltip(weekendTitle));
     await tester.pumpAndSettle();
-    expect(find.textContaining('The first issue comes out on'), findsOne);
+    expect(find.textContaining('First issue on Monday'), findsOne);
+    expect(find.text('Issues'), findsNothing);
     expect(root.files, contains('$weekendFolder/weekend-update.json'));
     await tester.pumpWidget(const SizedBox());
   });
@@ -210,43 +301,101 @@ void main() {
         await shoot('home');
         await tester.tap(find.byTooltip(weekendTitle));
         await tester.pumpAndSettle();
-        expect(find.text(issueDates(issues.first)), findsOne);
+        await tester.runAsync(() async {
+          for (final element in find.byType(Image).evaluate()) {
+            await precacheImage((element.widget as Image).image, element);
+          }
+          await precacheImage(
+            const AssetImage('assets/weekend/look/title-background.jpg'),
+            tester.element(find.byType(WeekendPage)),
+          );
+        });
+        await tester.pumpAndSettle();
+        final wide = size.width >= 720;
+        expect(find.text('Issues'), findsOne);
         expect(find.textContaining('Biscuits left'), findsOne);
         await shoot('latest');
 
-        final list = find.byType(Scrollable).first;
-        await tester.scrollUntilVisible(
-          find.byKey(ValueKey('issue-${issues.last.key}')),
-          120,
-          scrollable: list,
-        );
-        await tester.pumpAndSettle();
-        await shoot('archive');
+        Future<void> choose(Issue issue) async {
+          if (!wide) {
+            await tester.tap(find.byKey(const ValueKey('issue-bar')));
+            await tester.pumpAndSettle();
+          }
+          if (issue == issues[1]) await shoot('choosing');
+          await tester.tap(find.byKey(ValueKey('issue-${issue.key}')));
+          await tester.pumpAndSettle();
+          expect(find.byType(Drawer), findsNothing);
+        }
 
-        await tester.ensureVisible(
-          find.byKey(ValueKey('issue-${issues[1].key}')),
-        );
+        final report = find.textContaining('Our earlier report');
+        await tester.ensureVisible(report);
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(ValueKey('issue-${issues[1].key}')));
+        await shoot('scrolled');
+        await tester.tap(report);
         await tester.pumpAndSettle();
         expect(find.textContaining('A quiet week'), findsOne);
+        expect(find.textContaining('Biscuits left'), findsNothing);
+        await choose(issues[1]);
+        expect(find.textContaining('A quiet week'), findsOne);
         await shoot('quiet');
-        await tester.tap(find.byTooltip('Back'));
-        await tester.pumpAndSettle();
-
-        await tester.ensureVisible(
-          find.byKey(ValueKey('issue-${issues.last.key}')),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(ValueKey('issue-${issues.last.key}')));
-        await tester.pumpAndSettle();
-        expect(find.textContaining('onwards'), findsOne);
+        await choose(issues[2]);
+        await shoot('names');
+        await choose(issues.last);
+        expect(find.textContaining('Covers from Wednesday'), findsOne);
         await shoot('partial');
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pumpAndSettle();
+        expect(find.text('Print lines from Meigen'), findsOne);
+        await shoot('settings');
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Home'));
         await tester.pumpAndSettle();
         expect(find.text('Kronoblok'), findsOne);
         await tester.pumpWidget(const SizedBox());
       });
     }
+  }
+
+  for (final (width, scale) in const [
+    (320.0, 2.0),
+    (740.0, 1.0),
+    (740.0, 2.0),
+  ]) {
+    testWidgets('fits a width of $width at $scale times the type', (
+      tester,
+    ) async {
+      await tester.runAsync(loadFonts);
+      tester.view.physicalSize = Size(width, 600);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final root = MemoryDirectory();
+      final old = issue(DateTime.utc(2026, 11, 30), [
+        told('task_moves', '“${'W' * 79}…” moved 12 times. ${'So. ' * 40}'),
+      ]);
+      root.files['$weekendFolder/Issues/${old.key}.json'] = old.encode();
+      root.files['$weekendFolder/Issues/2026-11-23.json'] = 'cut off';
+      root.files['$weekendFolder/weekend-update.json'] = WeekendSettings(
+        startedAt: DateTime.now(),
+        zone: 'UTC',
+      ).encode();
+      final workspace = AppWorkspace();
+      await workspace.use(root);
+      await tester.pumpWidget(ToolboxApp(workspace: workspace));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(weekendTitle));
+      await tester.pumpAndSettle();
+      if (width < 720) {
+        await tester.tap(find.byKey(const ValueKey('issue-bar')));
+        await tester.pumpAndSettle();
+      }
+      expect(find.textContaining('2026-11-23 cannot be read'), findsOne);
+      await tester.tap(find.byKey(ValueKey('issue-${old.key}')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
   }
 }

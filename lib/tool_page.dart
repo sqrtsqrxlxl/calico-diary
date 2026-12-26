@@ -178,7 +178,6 @@ class ToolScaffold extends StatelessWidget {
     this.error,
     this.onRetry,
     this.maxWidth = 720,
-    this.fitTitle,
   });
   final String title;
   final VoidCallback onHome;
@@ -189,10 +188,6 @@ class ToolScaffold extends StatelessWidget {
   final String? error;
   final VoidCallback? onRetry;
   final double maxWidth;
-
-  /// Whether a long title shrinks rather than being cut short. It does unless
-  /// there is a back button beside it.
-  final bool? fitTitle;
   final Widget child;
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -206,7 +201,7 @@ class ToolScaffold extends StatelessWidget {
               children: [
                 AppHeader(
                   title: title,
-                  fitTitle: fitTitle ?? onBack == null,
+                  fitTitle: onBack == null,
                   padding: const EdgeInsets.fromLTRB(4, 2, 0, 14),
                   leading: onBack == null
                       ? null
