@@ -101,7 +101,7 @@ class WidgetsTest {
         .let { if (it.visibility == View.VISIBLE) it.text.toString() else null }
     private fun rows(id: Int): List<View> = DaymarkListFactory(context, id).run {
         onDataSetChanged()
-        List(count) { show(getViewAt(it), 320, 56) }
+        List(count) { show(getViewAt(it), 320, 84) }
     }
     private fun listed(id: Int) = rows(id).map {
         listOf(it.text(R.id.widget_row_text), it.text(R.id.widget_day_big), it.text(R.id.widget_day_small)).joinToString(" ")
@@ -137,8 +137,8 @@ class WidgetsTest {
             assertEquals(Activity.RESULT_OK, shadowOf(it).resultCode)
         }
         picker(2).get().choose("Kobe live day 1")
-        assertEquals("Nanomedicine exam 9 days left", count(1))
-        assertEquals("Kobe live day 1 105 days left", count(2))
+        assertEquals("Nanomedicine exam 9 days until", count(1))
+        assertEquals("Kobe live day 1 105 days until", count(2))
         val first = show(DaymarkWidget.views(context, 1))
         assertEquals("daymark/exam", tap(first).getStringExtra(ChronoReminder.EXTRA_OPEN))
         assertEquals("daymark/kobe", tap(show(DaymarkWidget.views(context, 2))).getStringExtra(ChronoReminder.EXTRA_OPEN))
@@ -159,10 +159,10 @@ class WidgetsTest {
             choose("Save")
         }
         picker(4).get().run { choose("Ariake live day 1"); choose("Save") }
-        assertEquals(listOf("Kobe live day 1 105 days left", "Nanomedicine exam 9 days left"), listed(3))
-        assertEquals(listOf("Ariake live day 1 91 days left"), listed(4))
+        assertEquals(listOf("Kobe live day 1 105 days until", "Nanomedicine exam 9 days until"), listed(3))
+        assertEquals(listOf("Ariake live day 1 91 days until"), listed(4))
         save(date("kobe", "Kobe live day 1", "2027-04-10").put("archived", true), date("exam", "Exam moved", "2027-01-05"))
-        assertEquals(listOf("Exam moved 10 days left"), listed(3))
+        assertEquals(listOf("Exam moved 10 days until"), listed(3))
         assertEquals(emptyList<String>(), listed(4))
         val view = show(DaymarkListWidget.views(context, 4), 320, 180)
         assertEquals("Choose other daymarks", view.text(R.id.widget_empty))
@@ -186,17 +186,17 @@ class WidgetsTest {
         widget(7, DaymarkWidget::class.java)
         DaymarkChoice.set(context, 7, listOf("exam"))
         at("2026-12-26T23:59:59.000Z")
-        assertEquals("Nanomedicine exam 9 days left", count(7))
+        assertEquals("Nanomedicine exam 9 days until", count(7))
         at("2026-12-27T00:00:00.000Z")
-        assertEquals("Nanomedicine exam 8 days left", count(7))
+        assertEquals("Nanomedicine exam 8 days until", count(7))
         TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"))
-        assertEquals("Nanomedicine exam 9 days left", count(7))
+        assertEquals("Nanomedicine exam 9 days until", count(7))
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"))
         at("2026-12-26T15:00:00.000Z")
-        assertEquals("Nanomedicine exam 8 days left", count(7))
+        assertEquals("Nanomedicine exam 8 days until", count(7))
         // However long the phone was off, the count comes from the date, not from the updates missed.
         at("2027-01-14T03:00:00.000Z")
-        assertEquals("Nanomedicine exam 10 days ago", count(7))
+        assertEquals("Nanomedicine exam 10 days since", count(7))
     }
 
     @Test fun oneAlarmWaitsForMidnightWhileAWidgetNeedsIt() {
@@ -257,7 +257,7 @@ class WidgetsTest {
     }
 
     @Test fun meigenShowsALineAndForgetsADeletedOne() {
-        widget(10, MeigenWidget::class.java)
+        widget(10, MeigenWidget::class.java, 250, 80)
         val one = "1".repeat(32); val two = "2".repeat(32)
         fun lines(vararg text: String) = File(folder, "Meigen/meigen.md").apply { parentFile!!.mkdirs() }.writeText(text.joinToString("\n"))
         fun meigen(next: Boolean = false) = show(MeigenWidget.views(context, 10, next), 250, 80)
@@ -271,6 +271,15 @@ class WidgetsTest {
             assertEquals("20 December 2026", it.text(R.id.widget_meigen_date))
             assertEquals("meigen/$one", tap(it).getStringExtra(ChronoReminder.EXTRA_OPEN))
             shot("meigen", it)
+        }
+        for ((i, pattern) in listOf("dots", "stripes", "grid", "waves", "confetti").withIndex()) {
+            lines(first.replace(" -->", " emoji=🌧 " + (if (i == 1) "" else "color=#4a3b66 ") + "pattern=$pattern -->"))
+            meigen().let {
+                assertEquals("🌧", it.text(R.id.widget_meigen_emoji))
+                assertEquals(if (i == 1) Widgets.INK else android.graphics.Color.WHITE,
+                    it.findViewById<TextView>(R.id.widget_meigen_text).currentTextColor)
+                shot("look-$i", it)
+            }
         }
         lines(first, second)
         assertEquals("The sea does not mind being looked at.", meigen().text(R.id.widget_meigen_text))
@@ -307,9 +316,9 @@ class WidgetsTest {
         }
         File(folder, "Daymark/images").mkdirs()
         File(folder, "Daymark/images/p.jpg").outputStream().use { photo.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-        save(date("plain", "Nanomedicine exam", "2027-01-04").put("emoji", "🧪"),
+        save(date("plain", "Nanomedicine exam", "2027-01-04").put("emoji", "🧪").put("style", "blocks"),
             date("pink", "Ariake live day 1", "2027-03-27").put("color", 0xFFD4A5A5L),
-            date("photo", "Kobe live day 1", "2027-04-10").put("image", "images/p.jpg").put("countFirstDay", true),
+            date("photo", "Kobe live day 1", "2027-04-10").put("image", "images/p.jpg").put("countFirstDay", true).put("style", "bar"),
             date("gone", "Kobe live day 2", "2027-04-11").put("image", "images/missing.jpg"),
             date("long", "The very long name of a conference that somebody has to go to in spring", "2026-12-26"),
             JSONObject().put("id", "last").put("title", "Change the sheets").put("kind", "last").put("records",
@@ -337,5 +346,16 @@ class WidgetsTest {
         shot("list-frame", show(DaymarkListWidget.views(context, 30), 320, 180))
         widget(31, DaymarkWidget::class.java)
         shot("empty", show(DaymarkWidget.views(context, 31)))
+    }
+
+    @Test fun theUnitChosenInTheAppIsUsedWhereAWidgetCanKeepUp() {
+        widget(40, DaymarkWidget::class.java)
+        DaymarkChoice.set(context, 40, listOf("kobe"))
+        val file = File(folder, "Daymark/daymark.json")
+        val json = JSONObject(file.readText()).put("schema", 2)
+        file.writeText(json.put("unit", "weeks").toString())
+        assertEquals("Kobe live day 1 15 weeks until", count(40))
+        file.writeText(json.put("unit", "seconds").toString())
+        assertEquals("Kobe live day 1 105 days until", count(40))
     }
 }

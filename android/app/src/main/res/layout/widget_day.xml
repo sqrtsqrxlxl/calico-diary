@@ -63,7 +63,7 @@
         android:id="@+id/widget_day_small"
         android:layout_width="match_parent"
         android:layout_height="18dp"
-        android:text="days left"
+        android:text="days until"
         android:textColor="#FF7D7491"
         android:textSize="13sp"
         android:textStyle="bold"
@@ -74,6 +74,18 @@
         android:includeFontPadding="false"
         android:maxLines="1" />
     </LinearLayout>
+
+    <ImageView
+        android:id="@+id/widget_day_bar"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="8dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/widget_day_empty"

@@ -283,16 +283,20 @@ class DateButton extends StatelessWidget {
     required this.day,
     required this.onChanged,
     this.last,
+    this.label,
   });
   final DateTime day;
   final ValueChanged<DateTime> onChanged;
 
   /// The latest day that can be picked.
   final DateTime? last;
+
+  /// Shown instead of [day], while there is none yet.
+  final String? label;
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(
     icon: const Icon(Icons.calendar_today_rounded, size: 17),
-    label: Text(plainDate(day)),
+    label: Text(label ?? plainDate(day)),
     onPressed: () async {
       final limit = last ?? DateTime.utc(2200, 12, 31);
       final initial = day.isAfter(limit) ? limit : day;

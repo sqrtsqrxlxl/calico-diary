@@ -10,6 +10,26 @@ class LocalClock {
   /// The local wall-clock time of an instant.
   DateTime local(DateTime instant) => instant.toLocal();
   DateTime today() => dayOf(local(now()));
+
+  /// The instant a calendar [day] begins here, [hour] hours into it.
+  DateTime startOf(DateTime day, [int hour = 0]) {
+    final wall = DateTime.utc(day.year, day.month, day.day, hour);
+    var instant = wall;
+    // The second pass is for a change of clocks in between.
+    for (var i = 0; i < 2; i++) {
+      final here = local(instant);
+      final shown = DateTime.utc(
+        here.year,
+        here.month,
+        here.day,
+        here.hour,
+        here.minute,
+        here.second,
+      );
+      instant = instant.add(wall.difference(shown));
+    }
+    return instant;
+  }
 }
 
 /// A calendar date with no time or zone, held as midnight UTC so that the

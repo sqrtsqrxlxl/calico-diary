@@ -1,41 +1,11 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../calendar.dart';
+import '../../card_style.dart';
 import '../../theme.dart';
 import 'controller.dart';
 import 'model.dart';
-
-/// The text colours that stay readable on a daymark's background.
-class DaymarkInk {
-  const DaymarkInk(this.main, this.quiet, this.count, this.wash);
-  final Color main, quiet, count;
-
-  /// A tint for a button sitting on the background.
-  final Color wash;
-
-  static DaymarkInk get plain => DaymarkInk(ink, muted, burgundy, roseWash);
-
-  static DaymarkInk on(Color fill) {
-    const dark = Color(0xff1c1820);
-    final l = fill.computeLuminance();
-    final useWhite =
-        1.05 / (l + .05) >= (l + .05) / (dark.computeLuminance() + .05);
-    final base = useWhite ? Colors.white : dark;
-    return DaymarkInk(
-      base,
-      base.withValues(alpha: .86),
-      base,
-      base.withValues(alpha: .16),
-    );
-  }
-
-  static const photo = DaymarkInk(
-    Colors.white,
-    Color(0xf2ffffff),
-    Colors.white,
-    Color(0x38ffffff),
-  );
-}
 
 /// A card filled with a daymark's picture or colour. A picture that is missing
 /// or unreadable leaves the colour, and no colour leaves a plain card.
@@ -51,7 +21,7 @@ class DaymarkSurface extends StatelessWidget {
   });
   final Daymark entry;
   final DaymarkController controller;
-  final Widget Function(BuildContext context, DaymarkInk ink) builder;
+  final Widget Function(BuildContext context, CardInk ink) builder;
   final VoidCallback? onTap;
   final double radius;
   final bool highlight;
@@ -59,10 +29,10 @@ class DaymarkSurface extends StatelessWidget {
   Widget _surface(BuildContext context, ImageProvider? picture) {
     final fill = entry.color == null ? null : Color(entry.color!);
     final colours = picture != null
-        ? DaymarkInk.photo
+        ? CardInk.photo
         : fill != null
-        ? DaymarkInk.on(fill)
-        : DaymarkInk.plain;
+        ? CardInk.on(fill)
+        : CardInk.plain;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
@@ -161,6 +131,107 @@ class _PictureState extends State<_Picture> {
   Widget build(BuildContext context) => widget.builder(context, picture);
 }
 
+/// Rebuilds every second while counts are shown in something shorter than a
+/// day.
+class Ticking extends StatefulWidget {
+  const Ticking({super.key, required this.controller, required this.builder});
+  final DaymarkController controller;
+  final WidgetBuilder builder;
+  @override
+  State<Ticking> createState() => _TickingState();
+}
+
+class _TickingState extends State<Ticking> {
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final live = widget.controller.document.unit.index < CountUnit.days.index;
+    if (live) {
+      _timer ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
+    return widget.builder(context);
+  }
+}
+
+/// How far along a daymark is, as a bar or as blocks that fill up.
+class CountBar extends StatelessWidget {
+  const CountBar({
+    super.key,
+    required this.entry,
+    required this.controller,
+    required this.colours,
+    this.height = 10,
+  });
+  final Daymark entry;
+  final DaymarkController controller;
+  final CardInk colours;
+  final double height;
+  @override
+  Widget build(BuildContext context) {
+    final clock = controller.clock;
+    final progress = entry.progress(clock);
+    final track = colours.wash, fill = colours.count;
+    return Semantics(
+      label: '${(progress * 100).floor()}%',
+      excludeSemantics: true,
+      child: SizedBox(
+        height: height,
+        child: entry.style == CountStyle.bar
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(height / 2),
+                child: ColoredBox(
+                  color: track,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: progress,
+                      heightFactor: 1,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: fill,
+                          borderRadius: BorderRadius.circular(height / 2),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : _blocks(entry.blocks(clock), track, fill),
+      ),
+    );
+  }
+
+  Widget _blocks(({int filled, int total}) blocks, Color track, Color fill) =>
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < blocks.total; i++) ...[
+            if (i > 0) const SizedBox(width: 3),
+            Expanded(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: i < blocks.filled ? fill : track,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+}
+
 /// The count as a big number over its words.
 class CountText extends StatelessWidget {
   const CountText({
@@ -171,7 +242,7 @@ class CountText extends StatelessWidget {
     this.align = CrossAxisAlignment.end,
   });
   final DayCount count;
-  final DaymarkInk colours;
+  final CardInk colours;
   final double size;
   final CrossAxisAlignment align;
   @override
@@ -182,14 +253,19 @@ class CountText extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: align,
       children: [
-        Text(
-          count.big,
-          style: TextStyle(
-            fontSize: RegExp(r'^\d').hasMatch(count.big) ? size : size * .75,
-            height: 1.1,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.6,
-            color: colours.count,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            count.big,
+            maxLines: 1,
+            style: TextStyle(
+              fontFeatures: const [FontFeature.tabularFigures()],
+              fontSize: RegExp(r'^\d').hasMatch(count.big) ? size : size * .75,
+              height: 1.1,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.6,
+              color: colours.count,
+            ),
           ),
         ),
         if (count.small.isNotEmpty)
@@ -217,28 +293,27 @@ class DaymarkCard extends StatelessWidget {
     required this.entry,
     required this.controller,
     this.onTap,
-    this.onRecord,
+    this.onReset,
     this.trailing,
   });
   final Daymark entry;
   final DaymarkController controller;
-  final VoidCallback? onTap, onRecord;
+  final VoidCallback? onTap, onReset;
 
   /// Shown last on the row, such as a Restore button.
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      Ticking(controller: controller, builder: _build);
+
+  Widget _build(BuildContext context) {
     final clock = controller.clock;
     final today = clock.today();
     final milestone = entry.milestoneToday(today);
-    final when = entry.isDate
-        ? entry.occurrence(today)
-        : entry.latest == null
-        ? null
-        : dayOf(clock.local(entry.latest!.at));
-    final count = entry.count(clock);
-    final never = !entry.isDate && when == null;
+    final when = entry.day(clock);
+    final count = entry.count(clock, controller.document.unit);
+    final never = when == null;
     return DaymarkSurface(
       entry: entry,
       controller: controller,
@@ -268,11 +343,25 @@ class DaymarkCard extends StatelessWidget {
                       color: colours.main,
                     ),
                   ),
+                  if (entry.note.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      entry.note,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.3,
+                        fontWeight: FontWeight.w600,
+                        color: colours.main,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 3),
                   Text(
                     milestone != null
                         ? '$milestone days since ${plainDate(when!)}'
-                        : when == null
+                        : never
                         ? 'Not yet'
                         : plainDate(when),
                     style: TextStyle(
@@ -286,26 +375,18 @@ class DaymarkCard extends StatelessWidget {
             ),
           ],
         );
-        final action = onRecord == null
+        final action = onReset == null
             ? trailing
-            : never
-            ? FilledButton(
-                onPressed: onRecord,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 42),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                ),
-                child: const Text('Record now'),
-              )
-            : IconButton(
-                tooltip: 'Record now',
-                onPressed: onRecord,
-                style: IconButton.styleFrom(
+            : TextButton(
+                onPressed: onReset,
+                style: TextButton.styleFrom(
                   backgroundColor: colours.wash,
                   foregroundColor: colours.count,
-                  fixedSize: const Size(44, 44),
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: const StadiumBorder(),
                 ),
-                icon: const Icon(Icons.check_rounded, size: 23),
+                child: const Text('Reset'),
               );
         // Large text needs the whole width for the title.
         final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
@@ -316,28 +397,26 @@ class DaymarkCard extends StatelessWidget {
         );
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-          child: stacked
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (stacked) ...[
+                name,
+                const SizedBox(height: 10),
+                Row(
                   children: [
-                    name,
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        if (!never) Expanded(child: figure),
-                        if (action != null)
-                          never ? Flexible(child: action) : action,
-                      ],
-                    ),
+                    Expanded(child: never ? const SizedBox() : figure),
+                    ?action,
                   ],
-                )
-              : Row(
+                ),
+              ] else
+                Row(
                   children: [
                     Expanded(child: name),
                     const SizedBox(width: 12),
                     if (!never)
                       ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 104),
+                        constraints: const BoxConstraints(maxWidth: 112),
                         child: figure,
                       ),
                     if (action != null) ...[
@@ -346,6 +425,16 @@ class DaymarkCard extends StatelessWidget {
                     ],
                   ],
                 ),
+              if (entry.style != CountStyle.number) ...[
+                const SizedBox(height: 12),
+                CountBar(
+                  entry: entry,
+                  controller: controller,
+                  colours: colours,
+                ),
+              ],
+            ],
+          ),
         );
       },
     );

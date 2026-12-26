@@ -24,14 +24,22 @@ class DaymarkFileTest {
         val cases = JSONObject(File("../../test/fixtures/daymark_counts.json").readText()).getJSONArray("cases")
         for (i in 0 until cases.length()) {
             val row = cases.getJSONObject(i)
-            val fields = row.getJSONObject("entry").put("id", "x").put("title", "x").put("createdAt", "2026-01-01T00:00:00.000Z")
+            val fields = row.getJSONObject("entry").put("id", "x").put("title", "x")
+            if (!fields.has("createdAt")) fields.put("createdAt", "2026-01-01T00:00:00.000Z")
             fields.optJSONArray("records")?.let { list ->
                 fields.put("records", JSONArray(List(list.length()) { JSONObject().put("id", "$it").put("at", list.getString(it)) }))
             }
             val entry = DaymarkEntry.parse(fields)
             val today = Civil.parse(row.getString("today"))
             assertEquals("$row", row.optBoolean("archived"), entry.isArchived(today))
-            if (row.has("text")) assertEquals("$row", row.getString("text"), entry.count(today, utc).text)
+            if (row.has("text")) assertEquals("$row", row.getString("text"),
+                entry.count(today, utc, row.optString("unit", "days")).text)
+            row.optJSONArray("span")?.let {
+                assertEquals("$row", Civil.parse(it.getString(0)) to Civil.parse(it.getString(1)), entry.span(today, utc))
+            }
+            row.optJSONArray("blocks")?.let {
+                assertEquals("$row", it.getInt(0) to it.getInt(1), entry.blocks(today, utc))
+            }
         }
     }
 
@@ -79,5 +87,12 @@ class DaymarkFileTest {
         assertEquals(two, MeigenFile.pick(lines.drop(1), one, false)!!.id)
         assertEquals(one, MeigenFile.pick(lines.take(1), one, true)!!.id)
         assertNull(MeigenFile.pick(emptyList(), one, false))
+    }
+
+    @Test fun aLineKeepsItsLook() {
+        val id = "4".repeat(32)
+        val line = MeigenFile.parse("- 2026-12-26T00:30:00.000+09:00 · Rain <!-- $id edited 2026-12-26T00:00:00.000Z " +
+            "emoji=👩‍🔬 color=#d4a5a5 pattern=dots -->").single()
+        assertEquals(MeigenQuote(id, "Rain", Civil.parse("2026-12-26"), "👩‍🔬", 0xFFD4A5A5.toInt(), "dots"), line)
     }
 }

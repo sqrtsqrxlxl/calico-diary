@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../calendar.dart';
-import '../../color_picker.dart';
-import '../../model.dart' show newId, tagColors;
+import '../../card_style.dart';
+import '../../model.dart' show newId;
 import '../../portable.dart';
 import '../../theme.dart';
 import '../../tool_page.dart';
@@ -30,33 +30,48 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
   late final Daymark? original = widget.entry;
   late final title = TextEditingController(text: original?.title ?? '');
   late final emoji = TextEditingController(text: original?.emoji ?? '');
-  late DaymarkKind kind = original?.kind ?? DaymarkKind.date;
-  late DateTime date = original?.date ?? widget.controller.clock.today();
+  late final note = TextEditingController(text: original?.note ?? '');
+  late bool resettable = original?.resettable ?? false;
+
+  /// Null only for something resettable that was never done.
+  late DateTime? date = original == null
+      ? widget.controller.clock.today()
+      : original!.resettable
+      ? original!.day(widget.controller.clock)
+      : original!.date;
   late bool countFirstDay = original?.countFirstDay ?? false;
   late Repeat repeat = original?.repeat ?? Repeat.none;
+  late int every = original?.every ?? 1;
+  late Set<int> weekdays = original?.weekdays ?? const {};
+  late CountStyle style = original?.style ?? CountStyle.number;
   late Afterwards afterwards = original?.afterwards ?? Afterwards.count;
   late int? color = original?.color;
   late String? image = original?.image;
 
-  /// Kept apart from [color], which loses the hue of a grey.
-  late HSLColor hsl = HSLColor.fromColor(Color(color ?? tagColors.first));
-  bool mixing = false, saving = false;
+  bool saving = false;
   String? error;
 
   @override
   void dispose() {
     title.dispose();
+    note.dispose();
     emoji.dispose();
     super.dispose();
   }
+
+  DateTime get _today => widget.controller.clock.today();
 
   /// The entry as it stands in the form.
   Daymark _draft() => Daymark(
     id: original?.id ?? newId(),
     title: title.text.trim(),
     createdAt: original?.createdAt ?? stamp(widget.controller.clock.now()),
-    kind: kind,
-    date: kind == DaymarkKind.date ? date : null,
+    note: note.text.trim(),
+    resettable: resettable,
+    date: resettable ? date : date ?? _today,
+    every: repeat == Repeat.none ? 1 : every,
+    weekdays: repeat == Repeat.weekly ? weekdays : const {},
+    style: style,
     countFirstDay: countFirstDay,
     repeat: repeat,
     afterwards: afterwards,
@@ -100,23 +115,18 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
     if (mounted) setState(() => image = path);
   });
 
-  /// Keeps only the last thing typed: one emoji, however many code points.
-  void _emojiChanged(String value) {
-    final characters = value.trim().characters;
-    final last = characters.isEmpty ? '' : characters.last;
-    if (last != value) {
-      emoji.value = TextEditingValue(
-        text: last,
-        selection: TextSelection.collapsed(offset: last.length),
-      );
-    }
-    setState(() {});
-  }
+  /// The date's own weekday is only a starting point: the first one tapped
+  /// takes its place.
+  void _toggleWeekday(int day) => setState(() {
+    weekdays = weekdays.contains(day)
+        ? weekdays.difference({day})
+        : {...weekdays, day};
+  });
 
   @override
   Widget build(BuildContext context) {
-    final isDate = kind == DaymarkKind.date;
     final draft = _draft();
+    final shown = weekdays.isEmpty ? {(date ?? _today).weekday} : weekdays;
     return AlertDialog(
       title: Text(original == null ? 'Add daymark' : 'Edit daymark'),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -128,18 +138,6 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (original == null) ...[
-                const FieldLabel('Count days'),
-                ChoiceRow<DaymarkKind>(
-                  options: const {
-                    DaymarkKind.date: 'To or from a date',
-                    DaymarkKind.last: 'Since I last did it',
-                  },
-                  value: kind,
-                  onChanged: (value) => setState(() => kind = value),
-                ),
-                const SizedBox(height: 16),
-              ],
               TextField(
                 key: const ValueKey('daymark-title'),
                 controller: title,
@@ -152,23 +150,97 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                 ),
                 onChanged: (_) => setState(() {}),
               ),
-              if (isDate) ...[
-                const SizedBox(height: 14),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: DateButton(
-                    key: const ValueKey('daymark-date'),
-                    day: date,
-                    onChanged: (day) => setState(() => date = day),
-                  ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('daymark-note'),
+                controller: note,
+                maxLength: 300,
+                minLines: 1,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Description',
+                  counterText: '',
                 ),
-                const SizedBox(height: 16),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: DateButton(
+                  key: const ValueKey('daymark-date'),
+                  day: date ?? _today,
+                  label: date == null ? 'Not yet' : null,
+                  onChanged: (day) => setState(() => date = day),
+                ),
+              ),
+              const SizedBox(height: 10),
+              _SwitchRow(
+                key: const ValueKey('daymark-resettable'),
+                label: 'Resettable',
+                value: resettable,
+                onChanged: (value) => setState(() => resettable = value),
+              ),
+              if (!resettable) ...[
+                const SizedBox(height: 14),
                 const FieldLabel('Repeat'),
                 ChoiceRow<Repeat>(
                   options: {for (final r in Repeat.values) r: r.label},
                   value: repeat,
-                  onChanged: (value) => setState(() => repeat = value),
+                  onChanged: (value) => setState(() {
+                    if (value != repeat) every = 1;
+                    repeat = value;
+                  }),
                 ),
+                if (repeat != Repeat.none) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      IconButton.filledTonal(
+                        tooltip: 'More often',
+                        onPressed: every > 1
+                            ? () => setState(() => every--)
+                            : null,
+                        icon: const Icon(Icons.remove_rounded, size: 20),
+                      ),
+                      Expanded(
+                        child: Text(
+                          every == 1
+                              ? 'Every ${repeat.unit}'
+                              : 'Every $every ${repeat.unit}s',
+                          key: const ValueKey('daymark-every'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      IconButton.filledTonal(
+                        tooltip: 'Less often',
+                        onPressed: every < 999
+                            ? () => setState(() => every++)
+                            : null,
+                        icon: const Icon(Icons.add_rounded, size: 20),
+                      ),
+                    ],
+                  ),
+                ],
+                if (repeat == Repeat.weekly) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (var day = 1; day <= 7; day++)
+                        _Weekday(
+                          day: day,
+                          selected: shown.contains(day),
+                          onTap: () => _toggleWeekday(day),
+                        ),
+                    ],
+                  ),
+                ],
                 if (repeat == Repeat.none) ...[
                   const SizedBox(height: 16),
                   const FieldLabel('When the day is over'),
@@ -179,64 +251,41 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
                   ),
                 ],
                 const SizedBox(height: 12),
-                MergeSemantics(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Count the first day',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              // What the switch does to this very date.
-                              Text(
-                                draft.count(widget.controller.clock).text,
-                                key: const ValueKey('count-preview'),
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: accent,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      Switch(
-                        value: countFirstDay,
-                        onChanged: (value) =>
-                            setState(() => countFirstDay = value),
-                      ),
-                    ],
-                  ),
+                _SwitchRow(
+                  key: const ValueKey('daymark-first'),
+                  label: 'Count the first day',
+                  // What the switch does to this very date.
+                  detail: draft.count(widget.controller.clock).text,
+                  detailKey: const ValueKey('count-preview'),
+                  value: countFirstDay,
+                  onChanged: (value) => setState(() => countFirstDay = value),
                 ),
               ],
+              const SizedBox(height: 16),
+              const FieldLabel('Show as'),
+              ChoiceRow<CountStyle>(
+                options: {for (final s in CountStyle.values) s: s.label},
+                value: style,
+                onChanged: (value) => setState(() => style = value),
+              ),
               const SizedBox(height: 18),
-              DaymarkCard(
-                entry: title.text.trim().isEmpty
-                    ? Daymark.fromJson({...draft.toJson(), 'title': 'Title'})
-                    : draft,
-                controller: widget.controller,
+              // Shows what each choice above does, without doing it.
+              IgnorePointer(
+                child: DaymarkCard(
+                  entry: title.text.trim().isEmpty
+                      ? Daymark.fromJson({...draft.toJson(), 'title': 'Title'})
+                      : draft,
+                  controller: widget.controller,
+                  onReset: resettable ? () {} : null,
+                ),
               ),
               const SizedBox(height: 14),
               Row(
                 children: [
-                  SizedBox(
-                    width: 104,
-                    child: TextField(
-                      key: const ValueKey('daymark-emoji'),
-                      controller: emoji,
-                      onChanged: _emojiChanged,
-                      style: const TextStyle(fontSize: 20),
-                      decoration: const InputDecoration(labelText: 'Emoji'),
-                    ),
+                  EmojiField(
+                    key: const ValueKey('daymark-emoji'),
+                    controller: emoji,
+                    onChanged: () => setState(() {}),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -256,54 +305,10 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
               ),
               const SizedBox(height: 14),
               const FieldLabel('Colour'),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _Swatch(
-                    label: 'No colour',
-                    selected: color == null,
-                    onTap: () => setState(() {
-                      color = null;
-                      mixing = false;
-                    }),
-                  ),
-                  for (final swatch in tagColors.take(12))
-                    _Swatch(
-                      label: 'Colour ${swatch.toRadixString(16).substring(2)}',
-                      color: Color(swatch),
-                      selected: color == swatch,
-                      onTap: () => setState(() {
-                        color = swatch;
-                        hsl = HSLColor.fromColor(Color(swatch));
-                      }),
-                    ),
-                  _Swatch(
-                    label: 'Mix a colour',
-                    icon: Icons.tune_rounded,
-                    color: color != null && !tagColors.take(12).contains(color)
-                        ? Color(color!)
-                        : null,
-                    selected:
-                        color != null && !tagColors.take(12).contains(color),
-                    onTap: () => setState(() {
-                      mixing = !mixing;
-                      color ??= tagColors.first;
-                      hsl = HSLColor.fromColor(Color(color!));
-                    }),
-                  ),
-                ],
+              ColorField(
+                value: color,
+                onChanged: (value) => setState(() => color = value),
               ),
-              if (mixing && color != null) ...[
-                const SizedBox(height: 14),
-                HslColorPicker(
-                  value: hsl,
-                  onChanged: (value) => setState(() {
-                    hsl = value;
-                    color = value.toColor().toARGB32();
-                  }),
-                ),
-              ],
               if (error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
@@ -330,49 +335,97 @@ class _DaymarkEditorState extends State<DaymarkEditor> {
   }
 }
 
-class _Swatch extends StatelessWidget {
-  const _Swatch({
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    super.key,
     required this.label,
-    required this.selected,
-    required this.onTap,
-    this.color,
-    this.icon,
+    this.detail,
+    required this.value,
+    required this.onChanged,
+    this.detailKey,
   });
   final String label;
-  final Color? color;
-  final IconData? icon;
+  final String? detail;
+  final Key? detailKey;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Row(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (detail != null)
+                  Text(
+                    detail!,
+                    key: detailKey,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: accent,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Switch(value: value, onChanged: onChanged),
+      ],
+    ),
+  );
+}
+
+class _Weekday extends StatelessWidget {
+  const _Weekday({
+    required this.day,
+    required this.selected,
+    required this.onTap,
+  });
+  final int day;
   final bool selected;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) {
-    final fill = color ?? card;
-    final mark = DaymarkInk.on(fill).main;
-    return Semantics(
-      label: label,
-      button: true,
-      selected: selected,
-      child: Tooltip(
-        message: label,
-        excludeFromSemantics: true,
+  Widget build(BuildContext context) => Semantics(
+    label: longWeekdays[day - 1],
+    button: true,
+    selected: selected,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: Tooltip(
+      message: longWeekdays[day - 1],
+      child: Material(
+        color: selected ? burgundy : sand,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Container(
+          child: SizedBox(
             width: 38,
             height: 38,
-            decoration: BoxDecoration(
-              color: fill,
-              shape: BoxShape.circle,
-              border: color == null ? Border.all(color: sandDeep) : null,
+            child: Center(
+              child: Text(
+                longWeekdays[day - 1].substring(0, 1),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? onPrimary : ink,
+                ),
+              ),
             ),
-            child: selected
-                ? Icon(Icons.check_rounded, size: 19, color: mark)
-                : icon != null
-                ? Icon(icon, size: 19, color: mark)
-                : null,
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

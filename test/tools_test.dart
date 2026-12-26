@@ -130,68 +130,94 @@ void main() {
     await close(tester, workspace);
   });
 
-  testWidgets('Daymark: add a date with a live preview, then a tracker', (
+  testWidgets('Daymark: every Sunday, a bar, then something to reset', (
     tester,
   ) async {
     size(tester, const Size(390, 844));
-    final workspace = await launch(tester, MemoryDirectory());
+    final root = MemoryDirectory();
+    final workspace = await launch(tester, root);
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    DaymarkDocument saved() =>
+        DaymarkDocument.decode(root.files['Daymark/daymark.json']!);
     await tester.tap(find.text('Daymark'));
     await tester.pumpAndSettle();
     expect(find.text('No daymarks yet'), findsOneWidget);
-    await tester.tap(find.text('Add daymark'));
-    await tester.pumpAndSettle();
+    await tap(find.text('Add daymark'));
     final preview = find.byKey(const ValueKey('count-preview'));
     expect(tester.widget<Text>(preview).data, 'Today');
-    await tester.ensureVisible(find.byType(Switch));
-    await tester.tap(find.byType(Switch));
-    await tester.pumpAndSettle();
+    final first = find.descendant(
+      of: find.byKey(const ValueKey('daymark-first')),
+      matching: find.byType(Switch),
+    );
+    await tap(first);
     expect(tester.widget<Text>(preview).data, 'Today · day 1');
+    await tap(first);
     // The one-off setting goes while it repeats.
     expect(find.text('When the day is over'), findsOneWidget);
-    await tester.ensureVisible(find.text('Yearly'));
-    await tester.tap(find.text('Yearly'));
-    await tester.pumpAndSettle();
+    await tap(find.text('Weekly'));
     expect(find.text('When the day is over'), findsNothing);
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
+    await tap(find.byTooltip('Sunday'));
+    await tap(find.byTooltip('Less often'));
+    expect(find.text('Every 2 weeks'), findsOneWidget);
+    await tap(find.byTooltip('More often'));
+    await tap(find.text('Bar'));
+    expect(find.byType(CountBar), findsOneWidget);
+    await tap(find.text('Save'));
     expect(find.text('Enter a title.'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('daymark-title')),
-      'Birthday',
+      'Long run',
     );
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('daymark-note')),
+      'Along the canal',
+    );
+    await tap(find.text('Save'));
     expect(find.text('Coming up'), findsOneWidget);
-    expect(find.text('Birthday'), findsOneWidget);
+    expect(find.text('Along the canal'), findsOneWidget);
+    expect(find.text('Reset'), findsNothing);
+    expect(saved().entries.single.weekdays, {7});
+    await tap(find.text('Long run'));
+    expect(find.text('Every Sunday'), findsOneWidget);
+    await tap(find.byTooltip('Back').last);
 
-    await tester.tap(find.byTooltip('Add daymark'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Since I last did it'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('daymark-date')), findsNothing);
+    await tap(find.byTooltip('Add daymark'));
     await tester.enterText(
       find.byKey(const ValueKey('daymark-title')),
       'Change sheets',
     );
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-    // Both in one list. Creating it recorded nothing.
+    await tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('daymark-resettable')),
+        matching: find.byType(Switch),
+      ),
+    );
+    expect(find.text('Weekly'), findsNothing);
+    await tap(find.text('Save'));
     expect(find.text('Looking back'), findsOneWidget);
-    expect(find.text('Not yet'), findsOneWidget);
-    await tester.tap(find.text('Record now'));
-    await tester.pumpAndSettle();
-    expect(find.text('Not yet'), findsNothing);
-    expect(find.text('Today'), findsNWidgets(2));
-    await tester.tap(find.text('Undo'));
-    await tester.pumpAndSettle();
-    expect(find.text('Not yet'), findsOneWidget);
+    expect(saved().entries.last.records.length, 1);
+    await tester.pump(const Duration(seconds: 2));
+    await tap(find.text('Seconds'));
+    expect(saved().unit, CountUnit.seconds);
+    expect(find.textContaining('since'), findsWidgets);
+    await tap(find.text('Days'));
 
-    await tester.tap(find.text('Change sheets'));
-    await tester.pumpAndSettle();
-    expect(find.text('–'), findsNWidgets(2));
-    await tester.tap(find.text('Record now').last);
-    await tester.pumpAndSettle();
+    await tap(find.text('Change sheets'));
     expect(find.text('History'), findsOneWidget);
+    expect(find.text('–'), findsNWidgets(2));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 1100)),
+    );
+    await tap(find.text('Reset').last);
+    expect(saved().entries.last.records.length, 2);
+    await tap(find.text('Undo'));
+    expect(saved().entries.last.records.length, 1);
     expect(tester.takeException(), isNull);
     // Home leaves the whole app, not only this screen.
     await goHome(tester);
@@ -219,7 +245,7 @@ void main() {
     final workspace = await launch(tester, root);
     await tester.tap(find.text('Daymark'));
     await tester.pumpAndSettle();
-    expect(find.text('days left'), findsOneWidget);
+    expect(find.text('days until'), findsOneWidget);
     final title = tester.widget<Text>(find.text('Kobe'));
     expect(title.style!.color, Colors.white);
     await tester.tap(find.text('Kobe'));
@@ -357,6 +383,32 @@ void main() {
       await visit(tester);
       expect(field, findsOneWidget);
       expect(find.text('Tea first'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('an emoji, colour and pattern go with the line', (
+      tester,
+    ) async {
+      size(tester, const Size(390, 844));
+      await visit(tester);
+      expect(find.byTooltip('Waves'), findsNothing);
+      await tester.tap(find.byTooltip('Emoji, colour and pattern'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('meigen-emoji')),
+        'ab🌧',
+      );
+      await tester.tap(find.byTooltip('Waves'));
+      await tester.pump();
+      await tester.enterText(field, 'Rain again');
+      await tester.tap(publish);
+      await tester.pump();
+      await tester.pump();
+      final line = model.document.visible.single;
+      expect((line.style.emoji, line.style.pattern), ('🌧', 'waves'));
+      expect(find.text('🌧'), findsOneWidget);
+      expect(find.byTooltip('Waves'), findsNothing);
+      expect(tester.takeException(), isNull);
       await close(tester);
     });
 
@@ -512,13 +564,15 @@ void main() {
     final root = MemoryDirectory();
     root.files['Daymark/daymark.json'] = DaymarkDocument(
       entries: [
-        for (final (i, kind) in DaymarkKind.values.indexed)
+        for (final (i, style) in CountStyle.values.indexed)
           Daymark(
             id: '$i',
             title: 'Descale the coffee machine',
             createdAt: '2026-12-01T00:00:00.000Z',
-            kind: kind,
-            date: kind == DaymarkKind.date
+            style: style,
+            note: 'A description that also goes on for a while',
+            resettable: style != CountStyle.bar,
+            date: style != CountStyle.blocks
                 ? addDays(dayOf(DateTime.now()), 120)
                 : null,
             countFirstDay: true,

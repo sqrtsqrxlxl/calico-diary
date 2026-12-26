@@ -60,7 +60,10 @@ class MeigenController extends DocumentController<MeigenDocument> {
 
   /// Saves one line, unless one was saved within the last hour in anything
   /// this device knows of by the time it is written.
-  Future<MeigenLine> submit(String typed) async {
+  Future<MeigenLine> submit(
+    String typed, [
+    LineStyle style = const LineStyle(),
+  ]) async {
     final text = cleanLine(typed);
     late MeigenLine line;
     await apply((doc) {
@@ -76,22 +79,24 @@ class MeigenController extends DocumentController<MeigenDocument> {
         at: DateTime.parse(written),
         written: written,
         text: text,
+        style: style,
       );
       return doc.put(line);
     });
     return line;
   }
 
-  Future<void> correct(String id, String typed) async {
+  Future<void> correct(String id, String typed, [LineStyle? style]) async {
     final text = cleanLine(typed);
     await apply((doc) {
       final line = doc.find(id);
       if (line == null || line.deleted) {
         throw const LineRefused('This line was deleted.');
       }
-      return line.text == text
+      final look = style ?? line.style;
+      return line.text == text && line.style.encode() == look.encode()
           ? doc
-          : doc.put(line.corrected(text, clock.now()));
+          : doc.put(line.corrected(text, look, clock.now()));
     });
   }
 

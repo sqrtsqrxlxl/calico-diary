@@ -160,4 +160,36 @@ void main() {
     expect(model.document.visible.single.text, 'Ends like <!-- this -->');
     model.dispose();
   });
+
+  test('a look is optional, kept in the line and survives a merge', () async {
+    final root = MemoryDirectory();
+    final clock = FakeClock(at('09:00:00'));
+    final model = await open(root, clock);
+    final line = await model.submit(
+      'Tea first',
+      const LineStyle(emoji: '👩‍🔬', color: 0xffd4a5a5, pattern: 'dots'),
+    );
+    expect(
+      root.files[path],
+      contains(
+        'Tea first <!-- ${line.id} emoji=👩‍🔬 color=#d4a5a5 pattern=dots -->',
+      ),
+    );
+    clock.pass(const Duration(minutes: 1));
+    await model.correct(
+      line.id,
+      'Tea first',
+      const LineStyle(pattern: 'waves'),
+    );
+    await model.correct(line.id, 'Tea second');
+    await model.refresh();
+    final read = MeigenDocument.decode(root.files[path]!).visible.single;
+    expect(read.text, 'Tea second');
+    expect(read.style.pattern, 'waves');
+    expect(read.style.color, null);
+    expect(read.edited, at('09:01:00'));
+    await model.remove(line.id);
+    expect(root.files[path], isNot(contains('waves')));
+    model.dispose();
+  });
 }

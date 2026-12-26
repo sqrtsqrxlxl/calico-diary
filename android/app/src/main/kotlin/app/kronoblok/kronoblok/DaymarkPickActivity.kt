@@ -46,7 +46,7 @@ class DaymarkPickActivity : Activity() {
         }
         val before = savedInstanceState?.getStringArrayList("chosen") ?: DaymarkChoice.get(this, widgetId)
         chosen.addAll(before.filter { id -> entries.any { it.id == id } })
-        showEntries(entries.map { it to it.count(today, zone).text })
+        showEntries(entries.map { it to it.count(today, zone, DaymarkChoice.unit(this)).text })
     }
 
     override fun onSaveInstanceState(state: Bundle) {

@@ -59,11 +59,16 @@ object DaymarkChoice {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     /** Every entry in the file, or null when Daymark has not been opened yet or its file is gone. */
-    fun entries(context: Context): List<DaymarkEntry>? {
+    fun entries(context: Context): List<DaymarkEntry>? = source(context)?.let(DaymarkFile::parse)
+
+    /** The unit chosen in the app. */
+    fun unit(context: Context): String = source(context)?.let(DaymarkFile::unit) ?: "days"
+
+    private fun source(context: Context): String? {
         val prefs = ToolboxWidget.prefs(context)
         val folder = prefs.getString("folder", null) ?: return null
         val path = prefs.getString("daymark", null) ?: return null
-        return DataTree(context.contentResolver).readFile(folder, path)?.let(DaymarkFile::parse)
+        return DataTree(context.contentResolver).readFile(folder, path)
     }
 }
 
@@ -87,7 +92,7 @@ class DaymarkWidget : AppWidgetProvider() {
             return if (1.05 / (l + .05) >= (l + .05) / (luminance(DARK) + .05)) Color.WHITE else DARK
         }
 
-        private fun size(context: Context, id: Int): Pair<Int, Int> {
+        fun size(context: Context, id: Int): Pair<Int, Int> {
             val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(id)
             // The narrow width goes with the tall height: that is the widget with the phone upright.
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
@@ -134,20 +139,31 @@ class DaymarkWidget : AppWidgetProvider() {
             }
             val plain = photo == null && entry.color == null
             val ink = if (photo != null) Color.WHITE else entry.color?.let(::inkOn) ?: Widgets.INK
-            val count = entry.count(today, TimeZone.getDefault())
+            val zone = TimeZone.getDefault()
+            val count = entry.count(today, zone, DaymarkChoice.unit(context))
+            val bar = entry.style == "bar" || entry.style == "blocks"
             views.setTextViewText(R.id.widget_day_emoji, entry.emoji)
             // On a small widget the title needs that room more.
             val emoji = entry.emoji.isNotEmpty() && (if (row) width >= 220 else height >= 150)
             views.setViewVisibility(R.id.widget_day_emoji, if (emoji) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.widget_day_bar, if (bar) View.VISIBLE else View.GONE)
+            if (bar) {
+                val fill = if (plain) Widgets.PRIMARY else ink
+                views.setImageViewBitmap(R.id.widget_day_bar, bar(entry, today, zone, width - 32, fill))
+            }
+            // Room for the bar along the bottom.
+            val lift = if (bar) 10 else 0
+            val px = context.resources.displayMetrics
+            fun dp(value: Int) = (value * px.density).toInt()
             if (row) {
+                views.setViewPadding(R.id.widget_day_body, dp(16), 0, dp(16), dp(lift))
                 views.setTextViewTextSize(R.id.widget_day_small, TypedValue.COMPLEX_UNIT_SP, if (width < 220) 10f else 12f)
             } else {
                 val edge = if (height < 140) 10 else 16
-                val px = context.resources.displayMetrics
-                fun dp(value: Int) = (value * px.density).toInt()
-                views.setViewPadding(R.id.widget_day_body, dp(14), dp(edge), dp(14), dp(edge))
+                val below = if (bar) maxOf(edge, 18) else edge
+                views.setViewPadding(R.id.widget_day_body, dp(14), dp(edge), dp(14), dp(below))
                 // Whole lines only: what is left above the count, in lines of the person's own text size.
-                val room = dp(height - 2 * edge - 44 - 18 - (if (emoji) 26 else 0))
+                val room = dp(height - edge - below - 44 - 18 - (if (emoji) 26 else 0))
                 val line = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 18f, px)
                 views.setInt(R.id.widget_day_title, "setMaxLines", (room / line).toInt().coerceIn(1, 4))
             }
@@ -161,6 +177,31 @@ class DaymarkWidget : AppWidgetProvider() {
             views.setContentDescription(R.id.widget_day, "${entry.title}, ${count.text}")
             views.setOnClickPendingIntent(R.id.widget_day, Widgets.open(context, id, "daymark/${entry.id}"))
             return views
+        }
+
+        /** The bar or the blocks, drawn [width] dp wide and 6 dp high. */
+        fun bar(entry: DaymarkEntry, today: Int, zone: TimeZone, width: Int, fill: Int): Bitmap {
+            val scale = 3f
+            val w = maxOf(40, width) * scale
+            val h = 6 * scale
+            val bitmap = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val on = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill }
+            val off = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (fill and 0xFFFFFF) or 0x30000000 }
+            if (entry.style == "bar") {
+                canvas.drawRoundRect(RectF(0f, 0f, w, h), h / 2, h / 2, off)
+                val end = w * entry.progress(today, zone)
+                if (end > 0) canvas.drawRoundRect(RectF(0f, 0f, maxOf(end, h), h), h / 2, h / 2, on)
+            } else {
+                val (filled, total) = entry.blocks(today, zone)
+                val gap = 2 * scale
+                val each = (w - gap * (total - 1)) / total
+                for (i in 0 until total) {
+                    val x = i * (each + gap)
+                    canvas.drawRoundRect(RectF(x, 0f, x + each, h), 2 * scale, 2 * scale, if (i < filled) on else off)
+                }
+            }
+            return bitmap
         }
 
         /** The picture cut to the widget's shape and darkened for white text, or null when it cannot be shown. */
@@ -270,6 +311,7 @@ class DaymarkListService : RemoteViewsService() {
 class DaymarkListFactory(private val context: Context, private val id: Int) : RemoteViewsService.RemoteViewsFactory {
     private var rows: List<DaymarkEntry> = emptyList()
     private var broken = false
+    private var unit = "days"
 
     override fun onCreate() {}
     override fun onDestroy() {}
@@ -277,6 +319,7 @@ class DaymarkListFactory(private val context: Context, private val id: Int) : Re
     override fun onDataSetChanged() {
         broken = false
         rows = try {
+            unit = DaymarkChoice.unit(context)
             DaymarkFile.chosen(DaymarkChoice.entries(context) ?: emptyList(), DaymarkChoice.get(context, id), Widgets.today())
         } catch (_: Exception) {
             broken = true
@@ -298,7 +341,8 @@ class DaymarkListFactory(private val context: Context, private val id: Int) : Re
                 setTextColor(R.id.widget_row_text, Widgets.MUTED)
             }
         // Worked out as it is drawn, so a list left on screen over midnight is right when it is next read.
-        val count = entry.count(Widgets.today(), TimeZone.getDefault())
+        val count = entry.count(Widgets.today(), TimeZone.getDefault(), unit)
+        val bar = entry.style == "bar" || entry.style == "blocks"
         return RemoteViews(context.packageName, R.layout.widget_row_day).apply {
             setTextViewText(R.id.widget_day_emoji, entry.emoji)
             setViewVisibility(R.id.widget_day_emoji, if (entry.emoji.isEmpty()) View.GONE else View.VISIBLE)
@@ -306,6 +350,9 @@ class DaymarkListFactory(private val context: Context, private val id: Int) : Re
             setTextViewText(R.id.widget_day_big, count.big)
             setTextViewText(R.id.widget_day_small, count.small)
             setViewVisibility(R.id.widget_day_small, if (count.small.isEmpty()) View.GONE else View.VISIBLE)
+            setViewVisibility(R.id.widget_day_bar, if (bar) View.VISIBLE else View.GONE)
+            if (bar) setImageViewBitmap(R.id.widget_day_bar, DaymarkWidget.bar(entry, Widgets.today(), TimeZone.getDefault(),
+                280, Widgets.PRIMARY))
             setOnClickFillInIntent(R.id.widget_row, Intent().putExtra(ChronoReminder.EXTRA_OPEN, "daymark/${entry.id}"))
         }
     }

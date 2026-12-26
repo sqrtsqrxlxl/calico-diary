@@ -87,14 +87,13 @@ class _DaymarkHomeState extends State<DaymarkHome>
     final entries = model.active();
     final ahead = <Daymark>[], behind = <Daymark>[];
     for (final entry in entries) {
-      final offset = entry.offset(model.clock);
-      (entry.isDate && offset! >= 0 ? ahead : behind).add(entry);
+      (entry.ahead(model.clock) ? ahead : behind).add(entry);
     }
     ahead.sort((a, b) {
       final order = a.offset(model.clock)!.compareTo(b.offset(model.clock)!);
       return order != 0 ? order : a.createdAt.compareTo(b.createdAt);
     });
-    // In the order they were added: recording one must not move it.
+    // In the order they were added: resetting one must not move it.
     behind.sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return ToolScaffold(
       title: 'Daymark',
@@ -126,8 +125,8 @@ class _DaymarkHomeState extends State<DaymarkHome>
               icon: Icons.event_rounded,
               title: 'No daymarks yet',
               detail:
-                  'Count the days to a date, or since the last time you did '
-                  'something.',
+                  'Pick a date to see how long until it comes, or how long '
+                  'since.',
               action: FilledButton.icon(
                 onPressed: _add,
                 icon: const Icon(Icons.add, size: 18),
@@ -137,6 +136,16 @@ class _DaymarkHomeState extends State<DaymarkHome>
           : ListView(
               padding: const EdgeInsets.only(bottom: 28),
               children: [
+                PillTabs(
+                  labels: [for (final unit in CountUnit.values) unit.label],
+                  selected: model.document.unit.index,
+                  onSelected: (i) => attempt(
+                    context,
+                    () => model.setUnit(CountUnit.values[i]),
+                  ),
+                  height: 42,
+                  fontSize: 13,
+                ),
                 for (final (label, group) in [
                   ('Coming up', ahead),
                   ('Looking back', behind),
@@ -154,9 +163,9 @@ class _DaymarkHomeState extends State<DaymarkHome>
                           entry: entry,
                           controller: model,
                           onTap: () => _open(entry.id),
-                          onRecord: entry.isDate
-                              ? null
-                              : () => recordNow(context, model, entry),
+                          onReset: entry.resettable
+                              ? () => resetNow(context, model, entry)
+                              : null,
                         ),
                       ),
                   ],
@@ -166,19 +175,16 @@ class _DaymarkHomeState extends State<DaymarkHome>
   }
 }
 
-Future<void> recordNow(
+Future<void> resetNow(
   BuildContext context,
   DaymarkController model,
   Daymark entry,
 ) async {
   var added = false;
-  if (await attempt(
-        context,
-        () async => added = await model.record(entry.id),
-      ) &&
+  if (await attempt(context, () async => added = await model.reset(entry.id)) &&
       added &&
       context.mounted) {
-    offerUndo(context, model, 'Recorded “${entry.title}”');
+    offerUndo(context, model, 'Reset “${entry.title}”');
   }
 }
 
@@ -354,10 +360,10 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
         children: [
           _Hero(entry: entry, controller: model),
           const SizedBox(height: 14),
-          if (entry.isDate)
-            ..._dateDetails(entry, today)
+          if (entry.resettable)
+            ..._history(entry)
           else
-            ..._history(entry),
+            ..._dateDetails(entry, today),
         ],
       ),
     );
@@ -380,8 +386,8 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
                 Expanded(
                   child: Text(
                     entry.countFirstDay
-                        ? 'Today is day ${_grouped(reached)}'
-                        : '${_grouped(reached)} days today',
+                        ? 'Today is day ${grouped(reached)}'
+                        : '${grouped(reached)} days today',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
@@ -398,15 +404,15 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
           icon: Icons.flag_rounded,
           label: 'Next milestone',
           value: entry.countFirstDay
-              ? 'Day ${_grouped(next.days)}'
-              : '${_grouped(next.days)} days',
+              ? 'Day ${grouped(next.days)}'
+              : '${grouped(next.days)} days',
           detail: longDate(next.date),
         ),
-      if (entry.repeat != Repeat.none)
+      if (entry.repeats)
         _Fact(
           icon: Icons.repeat_rounded,
           label: 'Repeats',
-          value: entry.repeat.label,
+          value: entry.repeatLabel,
           detail: 'From ${plainDate(entry.date!)}',
         ),
       if (entry.repeat == Repeat.none &&
@@ -429,9 +435,9 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
         Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: FilledButton.icon(
-            onPressed: () => recordNow(context, model, entry),
-            icon: const Icon(Icons.check_rounded, size: 20),
-            label: const Text('Record now'),
+            onPressed: () => resetNow(context, model, entry),
+            icon: const Icon(Icons.restart_alt_rounded, size: 20),
+            label: const Text('Reset'),
           ),
         ),
       Row(
@@ -461,6 +467,7 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
                 _RecordRow(
                   key: ValueKey('record-${record.id}'),
                   wall: model.clock.local(record.at),
+                  timed: record.timed,
                   onTap: () => showDialog<void>(
                     context: context,
                     builder: (_) => _RecordEditor(
@@ -480,20 +487,19 @@ class _DaymarkDetailState extends State<DaymarkDetail> {
   }
 }
 
-/// 1000 as "1,000".
-String _grouped(int n) =>
-    '$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
-
 /// The large card at the top of a daymark's own screen.
 class _Hero extends StatelessWidget {
   const _Hero({required this.entry, required this.controller});
   final Daymark entry;
   final DaymarkController controller;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      Ticking(controller: controller, builder: _build);
+
+  Widget _build(BuildContext context) {
     final clock = controller.clock;
-    final today = clock.today();
-    final latest = entry.latest;
+    final day = entry.day(clock);
+    final span = entry.style == CountStyle.number ? null : entry.span(clock);
     return DaymarkSurface(
       entry: entry,
       controller: controller,
@@ -528,24 +534,60 @@ class _Hero extends StatelessWidget {
                   color: colours.main,
                 ),
               ),
+              if (entry.note.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  entry.note,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: colours.main,
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
               CountText(
-                count: entry.count(clock),
+                count: entry.count(clock, controller.document.unit),
                 colours: colours,
                 size: 52,
                 align: CrossAxisAlignment.start,
               ),
-              if (entry.isDate || latest != null) ...[
+              if (day != null) ...[
                 const SizedBox(height: 14),
                 Text(
-                  entry.isDate
-                      ? longDate(entry.occurrence(today))
-                      : longDate(dayOf(clock.local(latest!.at))),
+                  longDate(day),
                   style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                     color: colours.quiet,
                   ),
+                ),
+              ],
+              if (span != null) ...[
+                const SizedBox(height: 16),
+                CountBar(
+                  entry: entry,
+                  controller: controller,
+                  colours: colours,
+                  height: 16,
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (final end in [span.from, span.to])
+                      Flexible(
+                        child: Text(
+                          plainDate(end),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: colours.quiet,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ],
@@ -611,8 +653,14 @@ class _Fact extends StatelessWidget {
 }
 
 class _RecordRow extends StatelessWidget {
-  const _RecordRow({super.key, required this.wall, required this.onTap});
+  const _RecordRow({
+    super.key,
+    required this.wall,
+    required this.timed,
+    required this.onTap,
+  });
   final DateTime wall;
+  final bool timed;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => ListTile(
@@ -624,7 +672,7 @@ class _RecordRow extends StatelessWidget {
       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
     ),
     trailing: Text(
-      clockLabel(wall),
+      timed ? clockLabel(wall) : '',
       style: TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.w700,

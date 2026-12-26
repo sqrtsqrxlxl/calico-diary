@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../calendar.dart';
+import '../../card_style.dart';
 import '../../document_controller.dart';
 import '../../portable.dart' show describeError;
 import '../../reminder.dart' show clockLabel;
@@ -29,7 +30,9 @@ class _MeigenHomeState extends State<MeigenHome>
   @override
   DocumentController<Object?> get source => model;
 
-  final draft = TextEditingController();
+  final draft = TextEditingController(), emoji = TextEditingController();
+  LineStyle look = const LineStyle();
+  bool styling = false;
   Timer? _second;
 
   /// This visit has had its one line, however long it stays open.
@@ -63,6 +66,7 @@ class _MeigenHomeState extends State<MeigenHome>
     launchEntry.removeListener(_follow);
     stopPage();
     draft.dispose();
+    emoji.dispose();
     super.dispose();
   }
 
@@ -91,10 +95,13 @@ class _MeigenHomeState extends State<MeigenHome>
       refusal = null;
     });
     try {
-      await model.submit(draft.text);
+      await model.submit(draft.text, look);
       if (!mounted) return;
       submitted = true;
       draft.clear();
+      emoji.clear();
+      look = const LineStyle();
+      styling = false;
       FocusScope.of(context).unfocus();
     } on LineRefused catch (e) {
       refusal = e.message;
@@ -128,12 +135,14 @@ class _MeigenHomeState extends State<MeigenHome>
         padding: const EdgeInsets.only(top: 4, bottom: 28),
         children: [
           if (composing)
-            SoftCard(
+            LineCard(
+              style: look,
               radius: 28,
               padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              builder: (context, colours) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (look.emoji.isNotEmpty) _Emoji(look.emoji),
                   LineField(
                     key: const ValueKey('meigen-line'),
                     controller: draft,
@@ -143,11 +152,37 @@ class _MeigenHomeState extends State<MeigenHome>
                     onSubmitted: _submit,
                   ),
                   const SizedBox(height: 14),
-                  FilledButton(
-                    onPressed: saving || !eligible ? null : _submit,
-                    child: const Text('Publish quote'),
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Emoji, colour and pattern',
+                        isSelected: styling,
+                        style: IconButton.styleFrom(
+                          backgroundColor: colours.wash,
+                          foregroundColor: colours.count,
+                        ),
+                        onPressed: () => setState(() => styling = !styling),
+                        icon: const Icon(Icons.palette_outlined, size: 21),
+                      ),
+                      const Spacer(),
+                      FilledButton(
+                        onPressed: saving || !eligible ? null : _submit,
+                        child: const Text('Publish quote'),
+                      ),
+                    ],
                   ),
                 ],
+              ),
+            ),
+          if (composing && styling)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: SoftCard(
+                child: StyleFields(
+                  value: look,
+                  emoji: emoji,
+                  onChanged: (next) => setState(() => look = next),
+                ),
               ),
             ),
           if (!eligible)
@@ -169,28 +204,31 @@ class _MeigenHomeState extends State<MeigenHome>
           for (final line in lines)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: SoftCard(
+              child: LineCard(
                 key: ValueKey('line-${line.id}'),
+                style: line.style,
                 onTap: () => _open(line),
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-                child: Column(
+                builder: (context, colours) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (line.style.emoji.isNotEmpty) _Emoji(line.style.emoji),
                     Text(
                       line.text,
-                      style: const TextStyle(
-                        fontSize: 16.5,
-                        height: 1.4,
+                      style: TextStyle(
+                        fontSize: 23,
+                        height: 1.35,
                         fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                        color: colours.main,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 10),
                     Text(
                       '${plainDate(line.day)}, ${line.time}',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w600,
-                        color: muted,
+                        color: colours.quiet,
                       ),
                     ),
                   ],
@@ -201,6 +239,94 @@ class _MeigenHomeState extends State<MeigenHome>
       ),
     );
   }
+}
+
+class _Emoji extends StatelessWidget {
+  const _Emoji(this.emoji);
+  final String emoji;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(emoji, style: const TextStyle(fontSize: 32, height: 1.2)),
+  );
+}
+
+/// A card in a line's own colour and pattern.
+class LineCard extends StatelessWidget {
+  const LineCard({
+    super.key,
+    required this.style,
+    required this.builder,
+    this.onTap,
+    this.radius = 22,
+    this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 14),
+  });
+  final LineStyle style;
+  final Widget Function(BuildContext context, CardInk colours) builder;
+  final VoidCallback? onTap;
+  final double radius;
+  final EdgeInsets padding;
+  @override
+  Widget build(BuildContext context) {
+    final fill = style.color == null ? null : Color(style.color!);
+    return SoftCard(
+      color: fill,
+      radius: radius,
+      onTap: onTap,
+      padding: EdgeInsets.zero,
+      child: CustomPaint(
+        painter: PatternPainter(style.pattern, patternInk(fill)),
+        child: Padding(
+          padding: padding,
+          child: builder(
+            context,
+            fill == null ? CardInk.plain : CardInk.on(fill),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The controls for how a line looks.
+class StyleFields extends StatelessWidget {
+  const StyleFields({
+    super.key,
+    required this.value,
+    required this.emoji,
+    required this.onChanged,
+  });
+  final LineStyle value;
+  final TextEditingController emoji;
+  final ValueChanged<LineStyle> onChanged;
+
+  void _set({int? color, String? pattern}) =>
+      onChanged(LineStyle(emoji: emoji.text, color: color, pattern: pattern));
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      EmojiField(
+        key: const ValueKey('meigen-emoji'),
+        controller: emoji,
+        onChanged: () => _set(color: value.color, pattern: value.pattern),
+      ),
+      const SizedBox(height: 14),
+      const FieldLabel('Colour'),
+      ColorField(
+        value: value.color,
+        onChanged: (color) => _set(color: color, pattern: value.pattern),
+      ),
+      const SizedBox(height: 14),
+      const FieldLabel('Pattern'),
+      PatternField(
+        value: value.pattern,
+        color: value.color,
+        onChanged: (pattern) => _set(color: value.color, pattern: pattern),
+      ),
+    ],
+  );
 }
 
 /// How long until the next line, and when that is here.
@@ -329,8 +455,8 @@ class LineField extends StatelessWidget {
     inputFormatters: [TextInputFormatter.withFunction(_format)],
     onEditingComplete: onSubmitted,
     style: const TextStyle(
-      fontSize: 18,
-      height: 1.4,
+      fontSize: 22,
+      height: 1.35,
       fontWeight: FontWeight.w700,
     ),
     decoration: InputDecoration(
@@ -351,12 +477,15 @@ class _LineEditor extends StatefulWidget {
 
 class _LineEditorState extends State<_LineEditor> {
   late final text = TextEditingController(text: widget.line.text);
+  late final emoji = TextEditingController(text: widget.line.style.emoji);
+  late LineStyle look = widget.line.style;
   bool saving = false;
   String? error;
 
   @override
   void dispose() {
     text.dispose();
+    emoji.dispose();
     super.dispose();
   }
 
@@ -380,7 +509,7 @@ class _LineEditorState extends State<_LineEditor> {
   }
 
   void _save() =>
-      _run(() => widget.controller.correct(widget.line.id, text.text));
+      _run(() => widget.controller.correct(widget.line.id, text.text, look));
 
   Future<void> _delete() async {
     if (await confirmDelete(
@@ -402,13 +531,34 @@ class _LineEditorState extends State<_LineEditor> {
     content: SizedBox(
       width: 440,
       child: SingleChildScrollView(
-        child: LineField(
-          key: const ValueKey('meigen-correction'),
-          controller: text,
-          enabled: !saving,
-          error: error,
-          onRefused: (message) => setState(() => error = message),
-          onSubmitted: _save,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LineCard(
+              style: look,
+              padding: const EdgeInsets.all(14),
+              builder: (context, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (look.emoji.isNotEmpty) _Emoji(look.emoji),
+                  LineField(
+                    key: const ValueKey('meigen-correction'),
+                    controller: text,
+                    enabled: !saving,
+                    error: error,
+                    onRefused: (message) => setState(() => error = message),
+                    onSubmitted: _save,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            StyleFields(
+              value: look,
+              emoji: emoji,
+              onChanged: (next) => setState(() => look = next),
+            ),
+          ],
         ),
       ),
     ),

@@ -47,24 +47,75 @@ class DaymarkController extends DocumentController<DaymarkDocument> {
         return entry == null ? doc : doc.put(change(entry));
       };
 
+  Future<void> setUnit(CountUnit unit) => apply((doc) => doc.withUnit(unit));
+
+  /// The day of the last time, as [entry] would have it from its records.
+  DateTime? _lastDay(Daymark entry) =>
+      entry.latest == null ? null : dayOf(clock.local(entry.latest!.at));
+
+  /// Puts [records] in place. A date that was the last time follows them; one
+  /// chosen for something still to come stays.
+  Daymark _withRecords(Daymark entry, List<Occurrence> records) {
+    final before = _lastDay(entry), date = entry.date;
+    final next = entry.copyWith(records: records);
+    final follows =
+        date == null ||
+        // The day may differ by one after travelling.
+        (before != null && daysBetween(date, before).abs() <= 1);
+    return follows ? next.copyWith(date: () => _lastDay(next)) : next;
+  }
+
   /// Adds [entry] or saves its edited details. Its records are left as the
-  /// file has them: they are changed only by the methods below.
+  /// file has them, except that a date chosen for something resettable, if it
+  /// is not still to come, is when it was last done.
   Future<void> save(Daymark entry) {
     final previous = document.find(entry.id);
     if (previous?.image != null && previous!.image != entry.image) {
       _dropped.add(previous.image!);
     }
+    final today = clock.today(), date = entry.date;
+    Occurrence? added, moved;
+    if (entry.resettable && date != null && !date.isAfter(today)) {
+      final wasDone = previous != null && previous.resettable;
+      final last = (previous ?? entry).latest;
+      final lastDay = _lastDay(previous ?? entry);
+      if (wasDone ? date != previous.day(clock) : date != lastDay) {
+        added = Occurrence(
+          id: newId(),
+          at: (date == today ? clock.now() : clock.startOf(date, 12)).toUtc(),
+          timed: date == today,
+        );
+        // Another date for the last time, rather than one more time.
+        if (wasDone && previous.day(clock) == lastDay) moved = last;
+      }
+    }
+    List<Occurrence> swap(
+      List<Occurrence> records,
+      Occurrence? out,
+      Occurrence? back,
+    ) => [
+      for (final record in records)
+        if (record.id != out?.id && record.id != back?.id) record,
+      ?back,
+    ];
     if (previous == null) {
+      final next = entry.copyWith(records: swap(entry.records, null, added));
       return apply(
-        (doc) => doc.put(entry),
+        (doc) => doc.put(next),
         inverse: (doc) => doc.withEntries(
           doc.entries.where((e) => e.id != entry.id).toList(),
         ),
       );
     }
     return apply(
-      _on(entry.id, (now) => entry.copyWith(records: now.records)),
-      inverse: _on(entry.id, (now) => previous.copyWith(records: now.records)),
+      _on(
+        entry.id,
+        (now) => entry.copyWith(records: swap(now.records, moved, added)),
+      ),
+      inverse: _on(
+        entry.id,
+        (now) => previous.copyWith(records: swap(now.records, added, moved)),
+      ),
     );
   }
 
@@ -97,11 +148,11 @@ class DaymarkController extends DocumentController<DaymarkDocument> {
     );
   }
 
-  /// Records that [id] was done just now. A second tap within a second of the
-  /// first is the same tap, not another occurrence; returns whether this one
-  /// was recorded.
-  Future<bool> record(String id) async {
+  /// Starts [id] over from now, because it was just done. A second tap within
+  /// a second of the first is the same tap; returns whether this one counted.
+  Future<bool> reset(String id) async {
     final record = Occurrence(id: newId(), at: clock.now().toUtc());
+    final date = document.find(id)?.date;
     try {
       await apply(
         _on(id, (now) {
@@ -111,9 +162,18 @@ class DaymarkController extends DocumentController<DaymarkDocument> {
                   const Duration(seconds: 1)) {
             throw const _SameTap();
           }
-          return now.copyWith(records: [...now.records, record]);
+          return now.copyWith(
+            records: [...now.records, record],
+            date: () => dayOf(clock.local(record.at)),
+          );
         }),
-        inverse: _without(id, record.id),
+        inverse: _on(
+          id,
+          (now) => now.copyWith(
+            records: now.records.where((r) => r.id != record.id).toList(),
+            date: () => date,
+          ),
+        ),
       );
       return true;
     } on _SameTap {
@@ -123,30 +183,31 @@ class DaymarkController extends DocumentController<DaymarkDocument> {
 
   Edit<DaymarkDocument> _without(String id, String recordId) => _on(
     id,
-    (now) => now.copyWith(
-      records: now.records.where((r) => r.id != recordId).toList(),
-    ),
+    (now) =>
+        _withRecords(now, now.records.where((r) => r.id != recordId).toList()),
   );
 
   Edit<DaymarkDocument> _with(String id, Occurrence record) => _on(
     id,
-    (now) => now.copyWith(
-      records: [
-        for (final existing in now.records)
-          if (existing.id == record.id) record else existing,
-        if (!now.records.any((r) => r.id == record.id)) record,
-      ],
-    ),
+    (now) => _withRecords(now, [
+      for (final existing in now.records)
+        if (existing.id == record.id) record else existing,
+      if (!now.records.any((r) => r.id == record.id)) record,
+    ]),
   );
 
   Future<void> correctRecord(String id, Occurrence record, DateTime at) {
     if (at.isAfter(clock.now())) {
       throw const FormatException('That time is still to come.');
     }
-    return apply(
-      _with(id, Occurrence(id: record.id, at: at.toUtc(), extra: record.extra)),
-      inverse: _with(id, record),
+    final old = clock.local(record.at), wall = clock.local(at);
+    final corrected = Occurrence(
+      id: record.id,
+      at: at.toUtc(),
+      timed: record.timed || old.hour != wall.hour || old.minute != wall.minute,
+      extra: record.extra,
     );
+    return apply(_with(id, corrected), inverse: _with(id, record));
   }
 
   Future<void> removeRecord(String id, Occurrence record) =>

@@ -890,7 +890,9 @@ class PillTabs extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.height = 48,
+    this.fontSize = 15,
   });
+  final double fontSize;
   final List<String> labels;
   final int selected;
   final ValueChanged<int> onSelected;
@@ -922,16 +924,19 @@ class PillTabs extends StatelessWidget {
                     borderRadius: BorderRadius.circular(height / 2 - 4),
                     boxShadow: i == selected ? cardShadow : null,
                   ),
-                  child: Text(
-                    labels[i],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: i == selected ? burgundy : muted,
-                      fontWeight: i == selected
-                          ? FontWeight.w800
-                          : FontWeight.w700,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      labels[i],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: fontSize,
+                        color: i == selected ? burgundy : muted,
+                        fontWeight: i == selected
+                            ? FontWeight.w800
+                            : FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),

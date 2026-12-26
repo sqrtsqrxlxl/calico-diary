@@ -3,6 +3,40 @@ import '../../calendar.dart';
 /// How long one saved line holds back the next.
 const cooldown = Duration(minutes: 60);
 
+/// How a line looks, apart from its words. All of it is optional.
+class LineStyle {
+  const LineStyle({this.emoji = '', this.color, this.pattern});
+  final String emoji;
+  final int? color;
+
+  /// A name from `patterns`. One this version does not know is kept.
+  final String? pattern;
+
+  static final _field = RegExp(r' (emoji|color|pattern)=(\S+)');
+
+  factory LineStyle.parse(String source) {
+    final fields = {
+      for (final match in _field.allMatches(source)) match[1]!: match[2]!,
+    };
+    final hex = fields['color'];
+    return LineStyle(
+      emoji: fields['emoji'] ?? '',
+      color: hex != null && RegExp(r'^#[a-f0-9]{6}$').hasMatch(hex)
+          ? 0xff000000 | int.parse(hex.substring(1), radix: 16)
+          : null,
+      pattern: fields['pattern'],
+    );
+  }
+
+  String encode() => [
+    if (emoji.trim().isNotEmpty)
+      ' emoji=${emoji.replaceAll(RegExp(r'\s'), '')}',
+    if (color != null)
+      ' color=#${(color! & 0xffffff).toRadixString(16).padLeft(6, '0')}',
+    if (pattern != null) ' pattern=$pattern',
+  ].join();
+}
+
 /// One saved line. A deleted one keeps its ID and time but not its words, so
 /// that deleting neither frees the next line early nor comes undone when an
 /// older copy of the file syncs in.
@@ -14,7 +48,9 @@ class MeigenLine {
     this.text = '',
     this.edited,
     this.deleted = false,
+    this.style = const LineStyle(),
   });
+  final LineStyle style;
   final String id;
 
   /// When it was saved.
@@ -33,20 +69,23 @@ class MeigenLine {
   DateTime get day => parseDay(written.substring(0, 10));
   String get time => written.substring(11, 16);
 
-  MeigenLine corrected(String next, DateTime now) => MeigenLine(
-    id: id,
-    at: at,
-    written: written,
-    text: next,
-    edited: now,
-    deleted: deleted,
-  );
+  MeigenLine corrected(String next, LineStyle style, DateTime now) =>
+      MeigenLine(
+        id: id,
+        at: at,
+        written: written,
+        text: next,
+        edited: now,
+        deleted: deleted,
+        style: style,
+      );
   MeigenLine asDeleted(DateTime now) =>
       MeigenLine(id: id, at: at, written: written, edited: now, deleted: true);
 
   static final _format = RegExp(
     r'^- (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}) · (.*) '
-    r'<!-- ([a-f0-9]{32})(?: (edited|deleted) (\S+))? -->$',
+    r'<!-- ([a-f0-9]{32})(?: (edited|deleted) (\S+))?'
+    r'((?: (?:emoji|color|pattern)=\S+)*) -->$',
   );
 
   static MeigenLine? parse(String source) {
@@ -68,12 +107,13 @@ class MeigenLine {
       text: deleted ? '' : match[2]!,
       edited: edited,
       deleted: deleted,
+      style: deleted ? const LineStyle() : LineStyle.parse(match[6]!),
     );
   }
 
   String encode() =>
       '- $written · ${deleted ? '(deleted)' : text} <!-- $id'
-      '${edited == null ? '' : ' ${deleted ? 'deleted' : 'edited'} ${stamp(edited!)}'} -->';
+      '${edited == null ? '' : ' ${deleted ? 'deleted' : 'edited'} ${stamp(edited!)}'}${deleted ? '' : style.encode()} -->';
 
   /// The version to keep of the same line from two devices: a deletion, or
   /// else the later correction. The choice does not depend on the order.

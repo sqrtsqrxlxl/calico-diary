@@ -7,7 +7,7 @@ calico is a small personal app for Android and Windows that keeps six everyday t
 - **Kronoblok:** paint your day in half-hour blocks to see where your time actually went.
 - **Plain Tasks:** a to-do list that lives in an ordinary text file. You get lists and folders (My Day first), due dates, reminders, stars and "later" tasks, and you can still open and edit the file by hand in any text editor.
 - **MochaList:** a log of the books, anime, films and shows you're on or want to get to, with ratings.
-- **Daymark:** the days until something, or since. A daymark counts to or from a date, or from the last time you did a thing such as changing the sheets.
+- **Daymark:** the days until something, or since. Pick a date, once or repeating, and see it as a number, a bar or blocks. A resettable one starts over whenever you do the thing again, such as changing the sheets.
 - **Tally:** counters that go up and down by any step, with a history of every change.
 - **Meigen:** one line at a time. After you publish a quote, the next one waits an hour.
 
@@ -48,9 +48,9 @@ My App Data/
 - **Kronoblok:** `kronoblok.json` contains tags and settings (`schema: 2`, `app: kronoblok`, `storage: monthly`). Its sibling `kronoblok.months/` folder contains `YYYY-MM.json` activity files (`schema: 1`, `app: kronoblok_month`). A slot key such as `2026-11-05/18` means 09:00–09:30. Painting or erasing writes only the affected month; tag changes write only settings. Empty months are retained after erasing. A custom settings filename such as `personal.json` uses `personal.months/` beside it.
 - **MochaList:** one JSON collection file; older `Media Log/media-log.json` files remain discoverable and are opened in place.
 - **Plain Tasks:** one UTF-8 text file in the original task syntax. Existing task text, headings, metadata, and dependencies are retained. See [task syntax](docs/plain_tasks/SYNTAX.md).
-- **Daymark:** one JSON file (`schema: 1`, `app: daymark`). An entry has `kind: date`, with a `YYYY-MM-DD` date, or `kind: last`, with a list of `records` in UTC. Counts are worked out from the date each time and never stored. A picture you choose is copied to `images/` beside the file, and the entry holds its relative path (`images/<id>.jpg`), so it travels with the folder. The copy is deleted when you leave Daymark after replacing the picture or deleting the entry. A missing or unreadable picture falls back to the entry's colour, or a plain card.
+- **Daymark:** one JSON file (`schema: 2`, `app: daymark`; schema 1 from 0.2.7 is opened too, and becomes 2 at the first change, after which 0.2.7 no longer opens it). `unit` is what counts are shown in. An entry has a `YYYY-MM-DD` `date`, an optional `note` and a `style` (`number`, `bar`, `blocks`). `kind: last` marks a resettable one, whose `records` hold each time in UTC; `timed: false` means only the day is known. Others have `kind: date` with `repeat` (`none`, `daily`, `weekly`, `monthly`, `yearly`), `every`, and `weekdays` (1 is Monday). Counts are worked out from the date each time and never stored. A picture you choose is copied to `images/` beside the file, and the entry holds its relative path (`images/<id>.jpg`), so it travels with the folder. The copy is deleted when you leave Daymark after replacing the picture or deleting the entry. A missing or unreadable picture falls back to the entry's colour, or a plain card.
 - **Tally:** one JSON file (`schema: 1`, `app: tally`). Each counter keeps every change with its time; the total is their sum. Amounts are exact decimals written as text, such as `"0.5"`.
-- **Meigen:** one Markdown file that reads as a list of quotes, newest first, each with its local time. The ID in the comment after each line is how calico recognises it. A deleted quote loses its words but keeps its time, so deleting does not shorten the wait. Notes you add to the file by hand are kept.
+- **Meigen:** one Markdown file that reads as a list of quotes, newest first, each with its local time. The ID in the comment after each line is how calico recognises it; a quote's `emoji`, `color` and `pattern` follow in the same comment. A deleted quote loses its words but keeps its time, so deleting does not shorten the wait. Notes you add to the file by hand are kept.
 
 If several databases for the same app are found, opening that app asks which file to use. The folder browser shows the selected folder's real contents. Other app folders are left untouched.
 
@@ -84,22 +84,26 @@ Kronoblok can remind you to fill in what you have been doing. Tap the settings b
 
 Plain Tasks retains task lists, nested categories, dependencies, My Day/Upcoming/Completed/Everything, search, stars, due/reminder fields, source editing, folding, and undo. Reminder fields are metadata; they do not schedule notifications (only Kronoblok has those).
 
-Daymark lists what is coming up, nearest first, and below it what is past, together with the things you track by when you last did them. A date can repeat monthly or yearly; one from the 31st falls on the last day of shorter months. A date that does not repeat either counts up once it is over or moves to the archive. **Count the first day** makes the day itself day 1. Dates that count up mark 100, 200, 300, 500 and 1,000 days, then every thousand. For things you do now and again, **Record now** starts the count over, and the history shows the average and longest interval.
+Daymark lists what is coming up, nearest first, and below it what is past. The tabs at the top show every count in seconds, minutes, hours, days, weeks or years. A date can repeat every so many days, weeks, months or years, and a weekly one on any days of the week; one from the 31st falls on the last day of shorter months. A date that does not repeat either counts up once it is over or moves to the archive. **Count the first day** makes the day itself day 1, when counting in days. Dates that count up mark 100, 200, 300, 500 and 1,000 days, then every thousand.
+
+**Resettable** is for things you do now and again: **Reset** starts the count over from now, and the history shows the average and longest interval.
+
+A bar or a row of blocks fills up towards a date from the day the daymark was made, or from the previous time when it repeats. Counting up, it fills towards the next milestone, and for a resettable one towards the usual time between resets, once there have been two. Up to 20 days there is one block a day.
 
 Tally counters have a name, a step and an optional unit. The plus and minus buttons use the step, or the amount typed between them. A counter's page shows today, this week and this month, and any earlier change can be corrected or deleted.
 
-Meigen takes one line of any length, without line breaks. The wait of 60 minutes counts from the latest saved quote in the file, so it also holds after a restart or on another device.
+Meigen takes one line of any length, without line breaks, and optionally an emoji, a background colour and a pattern. The wait of 60 minutes counts from the latest saved quote in the file, so it also holds after a restart or on another device.
 
 ## Android widgets
 
 Add them from the home screen's widget list. They read the data folder themselves and stay current while the app is closed.
 
 - **calico:** Plain Tasks or MochaList.
-- **Daymark:** one daymark, with its colour, emoji or picture. Tap it to open it. To show another one, touch and hold the widget and use its settings (Android 12 and later), or add it again.
+- **Daymark:** one daymark, with its colour, emoji or picture, and its bar or blocks. Tap it to open it. To show another one, touch and hold the widget and use its settings (Android 12 and later), or add it again.
 - **Daymark list:** several daymarks in the order you tap them when choosing. The pencil changes the choice.
-- **Meigen:** a random quote and its date. Another is picked about every half hour; one you delete disappears at once.
+- **Meigen:** a random quote and its date, in the quote's own colours. Another is picked about every half hour; one you delete disappears at once.
 
-Every widget keeps its own choice. Archived and deleted daymarks are left out, and a widget with none left offers to choose again. Counts change at local midnight, and are worked out again after a restart or a change of clock or time zone. Android may deliver the midnight update a little late to save battery; the widgets also refresh about every half hour.
+Every widget keeps its own choice. Archived and deleted daymarks are left out, and a widget with none left offers to choose again. Daymarks use the unit chosen in the app, except that seconds, minutes and hours are shown in days. Counts change at local midnight, and are worked out again after a restart or a change of clock or time zone. Android may deliver the midnight update a little late to save battery; the widgets also refresh about every half hour.
 
 ## MochaList data and compatibility
 

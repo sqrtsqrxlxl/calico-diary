@@ -61,7 +61,7 @@ object Civil {
     fun label(day: Int): String = parts(day).let { (y, m, d) -> "$d ${months[m - 1]} $y" }
 }
 
-/** How far away a daymark is, in the same words as the app: "9" and "days left". */
+/** How far away a daymark is, in the same words as the app: "9" and "days until". */
 data class DayCount(val big: String, val small: String) {
     val text: String get() = when {
         small.isEmpty() -> big
@@ -70,16 +70,38 @@ data class DayCount(val big: String, val small: String) {
     }
 
     companion object {
-        private fun days(n: Int) = if (n == 1) "day" else "days"
+        private fun number(n: Int) = "%,d".format(java.util.Locale.ROOT, n)
+        private fun named(n: Int, unit: String) = if (n == 1) unit else "${unit}s"
+
+        private fun of(n: Int, unit: String, until: Boolean, days: Int = 0) = DayCount(number(n), listOfNotNull(
+            named(n, unit), if (days > 0) "$days ${named(days, "day")}" else null, if (until) "until" else "since",
+        ).joinToString(" "))
 
         fun of(offset: Int, countFirstDay: Boolean): DayCount = when {
             offset == 0 -> DayCount("Today", if (countFirstDay) "day 1" else "")
-            offset > 0 -> if (countFirstDay) DayCount("${offset + 1}", "days, counting today")
-                else DayCount("$offset", "${days(offset)} left")
-            else -> if (countFirstDay) DayCount("Day ${1 - offset}", "") else DayCount("${-offset}", "${days(-offset)} ago")
+            offset > 0 -> if (countFirstDay) DayCount(number(offset + 1), "days, counting today") else of(offset, "day", true)
+            else -> if (countFirstDay) DayCount("Day ${number(1 - offset)}", "") else of(-offset, "day", false)
+        }
+
+        /** Whole weeks or years and the days left over. Less than one is in days. */
+        fun long(today: Int, day: Int, unit: String): DayCount {
+            val until = day > today
+            val from = minOf(today, day)
+            val to = maxOf(today, day)
+            if (unit == "weeks" && to - from >= 7) return of((to - from) / 7, "week", until, (to - from) % 7)
+            if (unit == "years") {
+                val (y, m, d) = Civil.parts(from)
+                var years = Civil.parts(to).first - y
+                if (Civil.inMonth(y + years, m, d) > to) years--
+                if (years > 0) return of(years, "year", until, to - Civil.inMonth(y + years, m, d))
+            }
+            return of(day - today, false)
         }
     }
 }
+
+/** One time something was done. Without [timed], only the day is known. */
+class DaymarkRecord(val at: Long, val timed: Boolean)
 
 /**
  * One entry of the Daymark file, with only what a widget shows. The app's Dart model is the full one; both are tested
@@ -87,71 +109,160 @@ data class DayCount(val big: String, val small: String) {
  */
 class DaymarkEntry(
     val id: String, val title: String, val emoji: String, val color: Int?, val image: String?, val createdAt: String,
-    private val archived: Boolean, private val date: Int?, private val countFirstDay: Boolean,
-    private val repeat: String, private val afterwards: String, private val latest: Long?,
+    val style: String, private val archived: Boolean, private val date: Int?, private val resettable: Boolean,
+    private val countFirstDay: Boolean, private val repeat: String, private val every: Int,
+    private val weekdays: Set<Int>, private val afterwards: String, private val records: List<DaymarkRecord>,
 ) {
-    fun isArchived(today: Int) =
-        archived || (date != null && repeat == "none" && afterwards == "archive" && today > date)
+    private val repeats = !resettable && repeat != "none"
 
-    /** The date to show: the chosen one, or the next time a repeating one comes round. */
-    fun occurrence(today: Int): Int? {
-        val anchor = date ?: return null
-        if (repeat == "none" || anchor >= today) return anchor
-        val step = if (repeat == "monthly") 1 else 12
+    fun isArchived(today: Int) =
+        archived || (date != null && !resettable && repeat == "none" && afterwards == "archive" && today > date)
+
+    /** Monday is 1. */
+    private fun weekday(day: Int) = Math.floorMod(day + 3, 7) + 1
+
+    /** The first day a repeating one falls on from [from] on, always worked out from the original date. */
+    private fun next(from: Int): Int {
+        val anchor = date!!
+        if (repeat == "weekly") {
+            val days = weekdays.ifEmpty { setOf(weekday(anchor)) }
+            val monday = anchor + 1 - weekday(anchor)
+            var day = maxOf(anchor, from)
+            while (weekday(day) !in days || (day - monday) / 7 % every != 0) day++
+            return day
+        }
+        if (from <= anchor) return anchor
+        if (repeat == "daily") return anchor + (from - anchor + every - 1) / every * every
+        val step = if (repeat == "monthly") every else 12 * every
         val (ay, am, ad) = Civil.parts(anchor)
-        val (ty, tm, _) = Civil.parts(today)
+        val (ty, tm, _) = Civil.parts(from)
         var steps = ((ty - ay) * 12 + tm - am) / step
-        while (Civil.inMonth(ay, am + steps * step, ad) < today) steps++
+        while (Civil.inMonth(ay, am + steps * step, ad) < from) steps++
         return Civil.inMonth(ay, am + steps * step, ad)
     }
 
-    /** Days until this, negative once past, or null with nothing recorded yet. */
-    fun offset(today: Int, zone: TimeZone): Int? =
-        if (date != null) occurrence(today)!! - today
-        else latest?.let { minOf(0, Civil.local(it, zone) - today) }
+    /** The time a repeating one came round before [day], or would have if the series had begun earlier. */
+    private fun previous(day: Int): Int {
+        val length = when (repeat) { "daily" -> every; "weekly" -> every * 7; "monthly" -> every * 31; else -> every * 366 }
+        var found = next(maxOf(date!!, day - length - 1))
+        if (found >= day) {
+            val (y, m, d) = Civil.parts(day)
+            return when (repeat) {
+                "daily", "weekly" -> day - length
+                "monthly" -> Civil.inMonth(y, m - every, d)
+                else -> Civil.inMonth(y - every, m, d)
+            }
+        }
+        while (true) {
+            val later = next(found + 1)
+            if (later >= day) return found
+            found = later
+        }
+    }
 
-    fun count(today: Int, zone: TimeZone): DayCount =
-        offset(today, zone)?.let { DayCount.of(it, date != null && countFirstDay) } ?: DayCount("Not yet", "")
+    /** The day counted to or from, or null for something never done. */
+    fun day(today: Int, zone: TimeZone): Int? = when {
+        date != null -> if (repeats) next(today) else date
+        // Saved by 0.2.7, which kept only the records.
+        else -> records.maxOfOrNull { it.at }?.let { minOf(today, Civil.local(it, zone)) }
+    }
+
+    /** Days until this, negative once past, or null for something never done. */
+    fun offset(today: Int, zone: TimeZone): Int? = day(today, zone)?.minus(today)
+
+    /** A widget is not redrawn every second, so anything shorter than a day is shown in days. */
+    fun count(today: Int, zone: TimeZone, unit: String = "days"): DayCount {
+        val day = day(today, zone) ?: return DayCount("Not yet", "")
+        return if (unit == "weeks" || unit == "years") DayCount.long(today, day, unit)
+            else DayCount.of(day - today, countFirstDay && !resettable)
+    }
 
     /** Whether it belongs under "Coming up" rather than "Looking back". */
-    fun ahead(today: Int) = date != null && occurrence(today)!! >= today
+    fun ahead(today: Int, zone: TimeZone): Boolean =
+        offset(today, zone)?.let { it > 0 || (it == 0 && !resettable) } ?: false
+
+    /** The usual number of days between two times it was done. */
+    private fun usual(): Int? {
+        val sorted = records.sortedBy { it.at }
+        if (sorted.size < 2) return null
+        val total = sorted.zipWithNext { a, b ->
+            val gap = b.at - a.at
+            if (a.timed && b.timed) gap else Math.round(gap / 60_000 / 1440.0) * Civil.DAY
+        }.sum()
+        return Math.round(total / (sorted.size - 1) / 60_000 / 1440.0).toInt()
+    }
+
+    /** What the bar runs between, as the app has it. */
+    fun span(today: Int, zone: TimeZone): Pair<Int, Int>? {
+        val day = day(today, zone) ?: return null
+        if (day > today || (!resettable && day == today)) {
+            if (repeats) return previous(day) to day
+            val made = try { Civil.local(Civil.parseInstant(createdAt), zone) } catch (_: IllegalArgumentException) { today }
+            return minOf(made, today) to day
+        }
+        val length = (if (resettable) usual() else null) ?: milestone(today - day)
+        return day to day + maxOf(1, length)
+    }
+
+    /** How many blocks are full, and how many there are. */
+    fun blocks(today: Int, zone: TimeZone): Pair<Int, Int> {
+        val (from, to) = span(today, zone) ?: return 0 to 10
+        if (to <= from) return 1 to 1
+        val total = minOf(20, to - from)
+        return (today - from).coerceIn(0, to - from) * total / (to - from) to total
+    }
+
+    /** How full the bar is, by whole days. */
+    fun progress(today: Int, zone: TimeZone): Float {
+        val (from, to) = span(today, zone) ?: return 0f
+        return if (to <= from) 1f else ((today - from) / (to - from).toFloat()).coerceIn(0f, 1f)
+    }
 
     companion object {
         private fun JSONObject.text(key: String): String? = if (isNull(key)) null else getString(key)
+        private fun <T> list(json: org.json.JSONArray?, read: org.json.JSONArray.(Int) -> T): List<T> =
+            if (json == null) emptyList() else List(json.length()) { json.read(it) }
 
-        fun parse(json: JSONObject): DaymarkEntry {
-            val records = json.optJSONArray("records")
-            return DaymarkEntry(
-                id = json.getString("id"),
-                title = json.getString("title"),
-                emoji = json.text("emoji") ?: "",
-                color = if (json.isNull("color")) null else json.getLong("color").toInt(),
-                image = json.text("image"),
-                createdAt = json.text("createdAt") ?: "",
-                archived = json.optBoolean("archived", false),
-                date = if (json.getString("kind") == "date") Civil.parse(json.getString("date")) else null,
-                countFirstDay = json.optBoolean("countFirstDay", false),
-                repeat = json.text("repeat") ?: "none",
-                afterwards = json.text("afterwards") ?: "count",
-                latest = records?.let { list ->
-                    (0 until list.length()).maxOfOrNull { Civil.parseInstant(list.getJSONObject(it).getString("at")) }
-                },
-            )
-        }
+        private fun milestone(after: Int): Int =
+            listOf(100, 200, 300, 500, 1000).firstOrNull { it > after } ?: ((after / 1000 + 1) * 1000)
+
+        fun parse(json: JSONObject): DaymarkEntry = DaymarkEntry(
+            id = json.getString("id"),
+            title = json.getString("title"),
+            emoji = json.text("emoji") ?: "",
+            color = if (json.isNull("color")) null else json.getLong("color").toInt(),
+            image = json.text("image"),
+            createdAt = json.text("createdAt") ?: "",
+            style = json.text("style") ?: "number",
+            archived = json.optBoolean("archived", false),
+            date = json.text("date")?.let(Civil::parse),
+            resettable = json.getString("kind") == "last",
+            countFirstDay = json.optBoolean("countFirstDay", false),
+            repeat = json.text("repeat") ?: "none",
+            every = maxOf(1, json.optInt("every", 1)),
+            weekdays = list(json.optJSONArray("weekdays")) { getInt(it) }.filter { it in 1..7 }.toSet(),
+            afterwards = json.text("afterwards") ?: "count",
+            records = list(json.optJSONArray("records")) { i ->
+                getJSONObject(i).let { DaymarkRecord(Civil.parseInstant(it.getString("at")), it.optBoolean("timed", true)) }
+            },
+        )
     }
 }
 
 object DaymarkFile {
     fun parse(source: String): List<DaymarkEntry> {
         val json = JSONObject(source.removePrefix("\uFEFF"))
-        check(json.getString("app") == "daymark" && json.getInt("schema") == 1) { "Unsupported Daymark file" }
+        check(json.getString("app") == "daymark" && json.getInt("schema") in 1..2) { "Unsupported Daymark file" }
         val entries = json.getJSONArray("entries")
         return (0 until entries.length()).map { DaymarkEntry.parse(entries.getJSONObject(it)) }
     }
 
+    /** What the app shows its counts in. */
+    fun unit(source: String): String = JSONObject(source.removePrefix("\uFEFF")).optString("unit", "days")
+
     /** What can be chosen, in the app's own order: the nearest first, then what is past. */
     fun active(entries: List<DaymarkEntry>, today: Int, zone: TimeZone): List<DaymarkEntry> {
-        val (ahead, behind) = entries.filter { !it.isArchived(today) }.partition { it.ahead(today) }
+        val (ahead, behind) = entries.filter { !it.isArchived(today) }.partition { it.ahead(today, zone) }
         return ahead.sortedWith(compareBy({ it.offset(today, zone) }, { it.createdAt })) + behind.sortedBy { it.createdAt }
     }
 
@@ -161,15 +272,22 @@ object DaymarkFile {
 }
 
 /** One saved line of the Meigen file. */
-data class MeigenQuote(val id: String, val text: String, val day: Int)
+data class MeigenQuote(val id: String, val text: String, val day: Int, val emoji: String = "", val color: Int? = null,
+    val pattern: String? = null)
 
 object MeigenFile {
-    private val line = Regex("""^- (\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2} · (.*) <!-- ([a-f0-9]{32})(?: (edited|deleted) \S+)? -->$""")
+    private val line = Regex("""^- (\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2} · (.*) <!-- ([a-f0-9]{32})(?: (edited|deleted) \S+)?((?: (?:emoji|color|pattern)=\S+)*) -->$""")
+    private val field = Regex(""" (emoji|color|pattern)=(\S+)""")
+    private val hex = Regex("^#[a-f0-9]{6}$")
 
     fun parse(source: String): List<MeigenQuote> = source.removePrefix("\uFEFF").split('\n').mapNotNull { raw ->
         val match = line.find(raw.removeSuffix("\r"))?.groupValues ?: return@mapNotNull null
         if (match[4] == "deleted") null
-        else try { MeigenQuote(match[3], match[2], Civil.parse(match[1])) } catch (_: IllegalArgumentException) { null }
+        else try {
+            val look = field.findAll(match[5]).associate { it.groupValues[1] to it.groupValues[2] }
+            MeigenQuote(match[3], match[2], Civil.parse(match[1]), look["emoji"] ?: "",
+                look["color"]?.takeIf(hex::matches)?.let { 0xFF000000.toInt() or it.drop(1).toInt(16) }, look["pattern"])
+        } catch (_: IllegalArgumentException) { null }
     }
 
     /**
