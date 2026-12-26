@@ -16,6 +16,7 @@ import 'package:calico/workspace.dart';
 
 import 'dart:io';
 
+import 'language_test.dart' show loadFonts;
 import 'support/memory_directory.dart';
 
 void phone(WidgetTester tester) {
@@ -84,6 +85,73 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     workspace.dispose();
+  });
+
+  testWidgets('the arrows stay put and Today sits left of Select', (
+    tester,
+  ) async {
+    await tester.runAsync(loadFonts);
+    addTearDown(() => setLanguage(Language.english));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final language in Language.values) {
+      setLanguage(language);
+      for (final (width, scale) in [
+        (320.0, 1.0),
+        (411.0, 1.0),
+        (360.0, 2.0),
+        (1280.0, 1.0),
+      ]) {
+        tester.view.physicalSize = Size(width, 844);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        final journal = Journal(
+          file: DataFile(MemoryDirectory(), 'kronoblok.json'),
+        );
+        await journal.initialize();
+        await tester.pumpWidget(
+          KronoblokApp(key: UniqueKey(), journal: journal),
+        );
+        await tester.pumpAndSettle();
+        final next = find.byTooltip(tr.kronoNextDay);
+        final previous = find.byTooltip(tr.kronoPreviousDay);
+        final today = find.text(tr.commonToday);
+        final places = (tester.getRect(previous), tester.getRect(next));
+        expect(today, findsNothing);
+        // Tapping the same spot again and again keeps moving forward.
+        final spot = tester.getCenter(next);
+        for (var i = 0; i < 9; i++) {
+          await tester.tapAt(spot);
+          await tester.pumpAndSettle();
+          expect((tester.getRect(previous), tester.getRect(next)), places);
+          expect(today, findsOneWidget);
+        }
+        final select = tester.getRect(find.text(tr.commonSelect));
+        final button = tester.getRect(today);
+        expect(button.right, lessThan(select.left));
+        expect(button.center.dy, closeTo(select.center.dy, 1));
+        expect(button.top, greaterThan(places.$2.bottom));
+        await tester.tap(today);
+        await tester.pumpAndSettle();
+        expect(today, findsNothing);
+        // The same in the week view.
+        await tester.tap(find.text(tr.kronoWeek));
+        await tester.pumpAndSettle();
+        final weekSpot = tester.getCenter(find.byTooltip(tr.kronoNextWeek));
+        for (var i = 0; i < 9; i++) {
+          await tester.tapAt(weekSpot);
+          await tester.pumpAndSettle();
+          expect(
+            tester.getRect(find.byTooltip(tr.kronoNextWeek)).contains(weekSpot),
+            isTrue,
+          );
+        }
+        expect(today, findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        journal.dispose();
+      }
+    }
   });
 
   testWidgets('hours and filters stay whole at the largest text size', (
